@@ -11,11 +11,12 @@ from torchvision import transforms
 from typing import Tuple, List, Union, Optional
 from transformers import GPT2Tokenizer, GPT2LMHeadModel
 
+import hashlib
 import skimage.io as io
 from PIL import Image
 
-from function.gpt_captioning import generate_gpt_caption
-from function.gpt_models import GPT_MODELS
+from function.gpt_captioning import CAPTION_PROMPT, CaptionError, generate_gpt_caption
+from function.gpt_models import GPT_MODELS, completion_kwargs
 
 N = type(None)
 V = np.array
@@ -280,7 +281,16 @@ def generate2(  # TL: This methode is used
 
 #@title CLIP model + GPT2 tokenizer
 clip_device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-clip_model, preprocess = clip.load("ViT-B/32", device=clip_device, jit=False)
+CLIP_BACKBONE = "ViT-B/32"
+CLIPCAP_WEIGHTS = 'function/clipcap.pt'
+# generate2 arguments per ClipCap mode. Part of the caption pool's meta.json, so changing them
+# makes b2t.py refuse to mix the new captions with the ones already in the pool.
+CLIPCAP_GENERATION = {
+    "clipcap": dict(top_p=0.8, temperature=1.0, entry_length=67, stop_token='.'),
+    "multicap": dict(top_p=0.8, temperature=0.4, entry_length=67, stop_token='.',
+                     multiple_captions=True, num_captions=10),
+}
+clip_model, preprocess = clip.load(CLIP_BACKBONE, device=clip_device, jit=False)
 tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
 
 #@title Load model weights
@@ -290,7 +300,7 @@ prefix_length = 10
 
 caption_model = ClipCaptionModel(prefix_length)
 
-state_dict = torch.load('function/clipcap.pt', map_location=CPU)
+state_dict = torch.load(CLIPCAP_WEIGHTS, map_location=CPU)
 #print(state_dict.keys())
 # Filter and print keys and values for keys containing 'masked_bias' or 'bias'
 #with open('masked_bias_and_bias_values.txt', 'w') as f:
@@ -302,21 +312,38 @@ caption_model.load_state_dict(state_dict, strict=False)
 caption_model = caption_model.eval()
 caption_model = caption_model.to(clip_device)
 
-def extract_caption(image_path, model):
+def _sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def caption_params(model):
+    """Everything besides the image that shapes a caption of this model, for the caption pool's meta.json."""
     if model in GPT_MODELS:
-        return generate_gpt_caption(image_path, model=model)
-    elif model in ("clipcap", "multicap"):
+        return {"prompt": CAPTION_PROMPT, "completion_kwargs": completion_kwargs(model)}
+    if model in CLIPCAP_GENERATION:
+        return {"weights_sha256": _sha256(CLIPCAP_WEIGHTS), "clip_backbone": CLIP_BACKBONE,
+                "prefix_length": prefix_length, "generation": CLIPCAP_GENERATION[model]}
+    raise ValueError(f"Unknown captioning model: '{model}'")
+
+
+def extract_caption(image_path, model):
+    """Raises CaptionError when the model gives no usable caption."""
+    if model in GPT_MODELS:
+        return generate_gpt_caption(image_path, prompt=CAPTION_PROMPT, model=model)
+    elif model in CLIPCAP_GENERATION:
         image = io.imread(image_path)
         pil_image = Image.fromarray(image)
         image = preprocess(pil_image).unsqueeze(0).to(clip_device)
         with torch.no_grad():
             prefix = clip_model.encode_image(image).to(clip_device, dtype=torch.float32)
             prefix_embed = caption_model.clip_project(prefix).reshape(1, prefix_length, -1)
-        if model == "multicap":
-            # Use clipcap model but generate n captions that are concatenated together to form the final more robust description
-            generated_text_prefix = generate2(caption_model, tokenizer, embed=prefix_embed, multiple_captions=True, temperature=0.4, top_p=0.8, num_captions=10)
-        else:
-            generated_text_prefix = generate2(caption_model, tokenizer, embed=prefix_embed)
-        return generated_text_prefix
+        caption = generate2(caption_model, tokenizer, embed=prefix_embed, **CLIPCAP_GENERATION[model])
+        if not caption.strip():
+            raise CaptionError("empty caption")
+        return caption
     else:
         raise ValueError(f"Unknown captioning model: '{model}'")

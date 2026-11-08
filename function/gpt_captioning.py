@@ -22,6 +22,15 @@ default_prompt_4 = ("Generate a caption to the given image that is descriptive a
                     "Please respond only with the caption!")
 
 
+# Prompt used for every GPT caption. Part of the caption pool's meta.json, so changing it
+# makes b2t.py refuse to mix the new captions with the ones already in the pool.
+CAPTION_PROMPT = default_prompt_2
+
+
+class CaptionError(Exception):
+    """The model gave no usable caption (empty answer, refusal, cut off). Nothing is cached for the image."""
+
+
 _client = None
 
 
@@ -69,14 +78,20 @@ def construct_message(prompt, image_path):
     return message
 
 
-def generate_gpt_caption(img_path, prompt=default_prompt_2, model="gpt-4o-mini"):
+def generate_gpt_caption(img_path, prompt=CAPTION_PROMPT, model="gpt-4o-mini"):
     message = construct_message(prompt, img_path)
     chat_completion = _get_client().chat.completions.create(
         messages=message,
         model=model,
         **completion_kwargs(model),
     )
-    if chat_completion.choices[0].finish_reason == "length":
-        tqdm.write(f"WARNING: {model} hit the output token limit for '{img_path}'; the caption was cut off.")
-    # print(chat_completion.choices[0].message.content)
-    return chat_completion.choices[0].message.content
+    choice = chat_completion.choices[0]
+    caption = choice.message.content
+    if choice.finish_reason == "length":
+        raise CaptionError("cut off at the output token limit")
+    if caption is None or not caption.strip():
+        refusal = getattr(choice.message, "refusal", None)
+        if refusal:
+            raise CaptionError(f"refused: {refusal}")
+        raise CaptionError(f"empty answer (finish_reason={choice.finish_reason})")
+    return caption

@@ -11,6 +11,7 @@ depends on, so steps 2-4 are computed once per configuration and reused by later
 
     outputs/<dataset>[_<celeba_variant>]/
       _cache/captions/<captioning_model>/<image>.txt   caption pool, shared by all models and subsets
+      _cache/captions/<captioning_model>/meta.json     parameters the pool was made with (prompt, weights, ...)
       <model>/<n_all | n<N>>/
         predictions.csv                                step 2
         <captioning_model>/
@@ -58,7 +59,7 @@ from data.celeba import CelebA, get_transform_celeba
 from data.waterbirds import Waterbirds, get_transform_cub
 
 # for various functions
-from function.extract_caption import extract_caption ## default-> cuda:0/ clip:ViT-B/32
+from function.extract_caption import CaptionError, caption_params, extract_caption ## default-> cuda:0/ clip:ViT-B/32
 from function.extract_keyword import extract_keyword
 from function.gpt_keywords import extract_gpt_keywords
 from function.gpt_models import GPT_MODELS
@@ -266,17 +267,80 @@ def caption_path_for(caption_dir, image):
     return caption_dir + image.split("/")[-1][:-4] + ".txt"
 
 
+CAPTION_META_SCHEMA = 1
+CAPTION_ATTEMPTS = 3
+
+
+def _flatten(d, prefix=""):
+    flat = {}
+    for key, value in d.items():
+        if isinstance(value, dict):
+            flat.update(_flatten(value, f"{prefix}{key}."))
+        else:
+            flat[f"{prefix}{key}"] = value
+    return flat
+
+
+def check_caption_pool(caption_dir, captioning_model):
+    """Makes sure the pool only holds captions made with the current parameters.
+
+    The pool is keyed by model name and image only, so a changed prompt, generation argument or
+    ClipCap checkpoint would otherwise mix old and new captions without notice. On a mismatch it stops
+    instead of captioning again, because GPT captions cost money: delete the pool to start over."""
+    meta_path = caption_dir + "meta.json"
+    current = {"schema": CAPTION_META_SCHEMA, "captioning_model": captioning_model,
+               "params": caption_params(captioning_model)}
+
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8") as f:
+            stored = json.load(f)
+        if stored == current:
+            print(f"Caption pool parameters match \"{meta_path}\"")
+            return
+        old, new = _flatten(stored), _flatten(current)
+        changed = "\n".join(f"  {key}:\n    pool:    {old.get(key, '<missing>')!r}\n"
+                            f"    current: {new.get(key, '<missing>')!r}"
+                            for key in sorted(old.keys() | new.keys()) if old.get(key) != new.get(key))
+        sys.exit(f"ERROR: the caption pool '{caption_dir}' was made with different parameters:\n{changed}\n"
+                 f"Delete the pool to caption the images again with the current parameters.")
+
+    if any(name.endswith(".txt") for name in os.listdir(caption_dir)):
+        print(f"WARNING: the caption pool '{caption_dir}' has no meta.json, so its parameters can't be checked. "
+              f"Assuming it was made with the current ones and storing them.")
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(current, f, indent=2)
+    print(f"Caption pool parameters stored in \"{meta_path}\"")
+
+
 def extract_captions(images, image_dir, caption_dir, captioning_model):
-    """Writes one caption .txt per image into caption_dir, skipping images an earlier run already captioned."""
+    """Writes one caption .txt per image into caption_dir, skipping images an earlier run already captioned.
+
+    An image without a usable caption (CaptionError) is tried CAPTION_ATTEMPTS times and then left
+    without a .txt, so the next run tries it again. The other images are still captioned and kept,
+    then the run stops: leaving such images out would change the set the keywords come from."""
     missing = [image for image in images if not os.path.exists(caption_path_for(caption_dir, image))]
     print(f"{len(images) - len(missing)} captions loaded from '{caption_dir}', {len(missing)} to extract")
     if not missing:
         return
+    failed = {}
     for image in tqdm(missing):
-        caption = extract_caption(image_dir + image, captioning_model)
+        for attempt in range(1, CAPTION_ATTEMPTS + 1):
+            try:
+                caption = extract_caption(image_dir + image, captioning_model)
+                break
+            except CaptionError as e:
+                reason = str(e)
+                tqdm.write(f"WARNING: no caption for '{image}' (attempt {attempt}/{CAPTION_ATTEMPTS}): {reason}")
+        else:
+            failed[image] = reason
+            continue
         with open(caption_path_for(caption_dir, image), 'w') as f:
             f.write(caption)
-    print("Captions of {} images extracted".format(len(missing)))
+    print("Captions of {} images extracted".format(len(missing) - len(failed)))
+    if failed:
+        listed = "\n".join(f"  {image}: {reason}" for image, reason in failed.items())
+        sys.exit(f"ERROR: {len(failed)} images have no caption after {CAPTION_ATTEMPTS} attempts:\n{listed}\n"
+                 f"The other captions are stored. Run again to retry these images only.")
 
 
 def read_captions(images, caption_dir):
@@ -416,6 +480,7 @@ if __name__ == "__main__":  #MR added this to prevent an error
     needs_caption = df['correct'] == 0 if args.score == "vqa" else pd.Series(True, index=df.index)
     images_to_caption = df.loc[needs_caption, 'image'].tolist()
     print(f"Captions needed for {len(images_to_caption)} of {len(df)} images ({args.score.upper()} score)")
+    check_caption_pool(caption_dir, args.captioning_model)
     extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model)
     df.loc[needs_caption, 'caption'] = read_captions(images_to_caption, caption_dir)
     save_captions(df, caption_dir, paths["captions"])
