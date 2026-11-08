@@ -253,10 +253,10 @@ def main():
         epoch_bar.set_postfix(best_wg=f'{best_val_acc:.2f}@{best_epoch+1}')
 
     print('[5/5] Summary', flush=True)
-    print(f'Best worst group accuracy (val) at epoch {best_epoch}: {best_val_acc}')
-    print(f'Best average accuracy (val) at epoch {best_epoch}: {best_val_avg_acc}')
-    print(f'Best worst group accuracy (test) at epoch {best_epoch}: {best_test_acc}')
-    print(f'Best average accuracy (test) at epoch {best_epoch}: {best_test_avg_acc}')
+    print(f'Best worst group accuracy (val) at epoch {best_epoch + 1}: {best_val_acc}')
+    print(f'Best average accuracy (val) at epoch {best_epoch + 1}: {best_val_avg_acc}')
+    print(f'Best worst group accuracy (test) at epoch {best_epoch + 1}: {best_test_acc}')
+    print(f'Best average accuracy (test) at epoch {best_epoch + 1}: {best_test_avg_acc}')
     print('Done.', flush=True)
 
 
