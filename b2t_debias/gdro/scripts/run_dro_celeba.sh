@@ -1,7 +1,7 @@
 DATA_ROOT=$1
 SEED=$2
 
-python gdro/group_dro.py --name gdro_resnet50_lr_1e-5_wd_1e-1_epoch_50_seed_$SEED \
+python "$(dirname "$0")/../group_dro.py" --name gdro_resnet50_lr_1e-5_wd_1e-1_epoch_50_seed_$SEED \
 --dataset celeba --image_size 224 \
 --data_root $DATA_ROOT \
 --model resnet50 --pretrained imagenet --num_classes 2 \

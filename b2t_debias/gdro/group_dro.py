@@ -167,12 +167,27 @@ def train(train_loader, model, optimizer, group_weight_ema, epoch):
     return train_loss/(batch_idx+1)
 
 
+def print_args(args):
+    params = vars(args)
+    width = max(len(k) for k in params)
+    print('Parameters:')
+    for key, value in params.items():
+        if isinstance(value, str) and os.path.isabs(value):
+            value = os.path.normpath(value)
+        print(f'  {key:<{width}} : {value}')
+    print('', flush=True)
+
+
 def main():
-    print(args)
+    print_args(args)
     torch.manual_seed(args.seed)
 
+    print(f'[1/5] Loading {args.dataset} data from {args.data_root} (pseudo bias: {args.pseudo_bias})...', flush=True)
     train_loader, _, valid_loader, test_loader = prepare_data(args)
-    # create model
+    print(f'      train: {len(train_loader.dataset)} images, {len(train_loader)} batches; '
+          f'valid: {len(valid_loader.dataset)}; test: {len(test_loader.dataset)}', flush=True)
+
+    print(f'[2/5] Building model on {device}...', flush=True)
     model = build_model()
 
     if args.optimizer == 'sgd':
@@ -191,7 +206,9 @@ def main():
         os.makedirs(log_dir)
 
     writer = SummaryWriter(log_dir)
+    print(f'[3/5] Logging to {log_dir} (optimizer: {args.optimizer}, lr: {args.lr})', flush=True)
 
+    print(f'[4/5] Training for {args.epochs} epochs...', flush=True)
     best_val_acc, best_val_avg_acc = 0, 0
     best_test_acc, best_test_avg_acc = 0, 0
     best_epoch = 0
@@ -207,12 +224,16 @@ def main():
             best_test_acc, best_test_avg_acc = test_acc, test_avg_acc
             best_epoch = epoch
             state_dict = {'model': model.state_dict(), 'group_weights': group_weight_ema.group_weights}
-            torch.save(state_dict, os.path.join(log_dir, f'epoch_{epoch+1}.pth'))
+            ckpt_path = os.path.join(log_dir, f'epoch_{epoch+1}.pth')
+            torch.save(state_dict, ckpt_path)
+            print(f'      new best worst-group val acc {valid_acc:.4f}%, saved {ckpt_path}', flush=True)
 
+    print('[5/5] Summary', flush=True)
     print(f'Best worst group accuracy (val) at epoch {best_epoch}: {best_val_acc}')
     print(f'Best average accuracy (val) at epoch {best_epoch}: {best_val_avg_acc}')
     print(f'Best worst group accuracy (test) at epoch {best_epoch}: {best_test_acc}')
     print(f'Best average accuracy (test) at epoch {best_epoch}: {best_test_avg_acc}')
+    print('Done.', flush=True)
 
 
 if __name__ == '__main__':

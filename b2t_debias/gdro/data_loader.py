@@ -67,6 +67,7 @@ def prepare_cub(args):
     for g in np.unique(group):
         group_sample_count[g] = len(np.where(group == g)[0])
         weight[g] = 1. / group_sample_count[g]
+    print(f'      train group counts (y*2+a): {group_sample_count.astype(int).tolist()}', flush=True)
     samples_weight = np.array([weight[g] for g in group])
 
     samples_weight = torch.from_numpy(samples_weight)
@@ -155,6 +156,7 @@ def prepare_celeba(args):
     for g in np.unique(group):
         group_sample_count[g] = len(np.where(group == g)[0])
         weight[g] = 1. / group_sample_count[g]
+    print(f'      train group counts (y*2+a): {group_sample_count.astype(int).tolist()}', flush=True)
     samples_weight = np.array([weight[g] for g in group])
 
     samples_weight = torch.from_numpy(samples_weight)
