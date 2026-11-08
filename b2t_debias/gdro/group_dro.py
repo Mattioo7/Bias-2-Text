@@ -13,6 +13,7 @@ import torch.optim
 import torch.utils.data
 import numpy as np
 from torch.utils.tensorboard import SummaryWriter
+from tqdm import tqdm
 
 from resnet import get_model
 from data_loader import prepare_data
@@ -75,7 +76,7 @@ def test(model, test_loader, writer, epoch, log='valid'):
     corrects = []
 
     with torch.no_grad():
-        for batch_idx, batch in enumerate(test_loader):
+        for batch_idx, batch in enumerate(tqdm(test_loader, desc=f'  eval {log}', leave=False, dynamic_ncols=True)):
             inputs, targets = batch['x'].to(device), batch['y'].to(device)
             y_hat = model(inputs)
             test_loss = F.cross_entropy(y_hat, targets, reduction='none')
@@ -98,41 +99,30 @@ def test(model, test_loader, writer, epoch, log='valid'):
     for i in range(num_groups):
         group_indices[i] = np.where(group == i)[0]
     
-    print('')
     worst_accuracy = 100
+    group_accs = []
     for i in range(num_groups):
-        loss = test_losses[group_indices[i]].mean().item()
         correct = corrects[group_indices[i]].sum().item()
         accuracy = 100. * correct / len(group_indices[i])
-        if accuracy < worst_accuracy:
-            worst_accuracy = accuracy
-            worst_loss = loss
-            worst_correct = correct
-            worst_len = len(group_indices[i])
-        
+        group_accs.append(accuracy)
+        worst_accuracy = min(worst_accuracy, accuracy)
         writer.add_scalar(f'{log}/accuracy_group{i}', accuracy, epoch)
-        print(f'{log} set - group {i}: Average loss: {loss:.4f}, Accuracy: {correct}/{len(group_indices[i])}({accuracy:.4f}%)')
 
     writer.add_scalar(f'{log}/accuracy_worst_group', worst_accuracy, epoch)
-    print(f'{log} set - worst group: Average loss: {worst_loss:.4f}, Accuracy: {worst_correct}/{worst_len}({worst_accuracy:.4f}%)\n')
-    
-    loss = test_losses.mean().item()
-    correct = corrects.sum().item()
+
     accuracy = 100. * corrects.sum().item() / len(test_loader.dataset)
     writer.add_scalar(f'{log}/accuracy_average', accuracy, epoch)
-    print(f'{log} set: Average loss: {loss:.4f}, Accuracy: {correct}/{len(test_loader.dataset)} ({accuracy:.4f}%)\n')
 
-    return worst_accuracy, accuracy
+    return worst_accuracy, accuracy, group_accs
 
 
 def train(train_loader, model, optimizer, group_weight_ema, epoch):
-    print('\nEpoch: %d' % epoch)
-    
     train_loss = 0
     criterion = nn.CrossEntropyLoss(reduction='none')
     num_groups = 4
 
-    for batch_idx, batch in enumerate(train_loader):
+    pbar = tqdm(train_loader, desc=f'  train ep {epoch+1}', leave=False, dynamic_ncols=True)
+    for batch_idx, batch in enumerate(pbar):
         model.train()
         inputs, targets, biases = batch['x'].to(device), batch['y'].to(device), batch['a'].to(device)
 
@@ -154,16 +144,8 @@ def train(train_loader, model, optimizer, group_weight_ema, epoch):
         optimizer.step()
         
         train_loss += cost_y.mean().item()
+        pbar.set_postfix(loss=f'{train_loss / (batch_idx + 1):.4f}', acc=f'{float(prec_train):.2f}')
 
-        if (batch_idx + 1) % 50 == 0:
-            print('Epoch: [%d/%d]\t'
-                  'Iters: [%d/%d]\t'
-                  'Loss: %.4f\t'
-                  'Prec@1 %.2f\t' % (
-                      (epoch + 1), args.epochs, batch_idx + 1, len(train_loader.dataset)/args.batch_size, (train_loss / (batch_idx + 1)),
-                      prec_train)
-                  )
-                
     return train_loss/(batch_idx+1)
 
 
@@ -212,21 +194,31 @@ def main():
     best_val_acc, best_val_avg_acc = 0, 0
     best_test_acc, best_test_avg_acc = 0, 0
     best_epoch = 0
-    for epoch in range(args.epochs):
+    epoch_bar = tqdm(range(args.epochs), desc='Epochs', dynamic_ncols=True)
+    for epoch in epoch_bar:
         train_loss = train(train_loader, model, optimizer, group_weight_ema, epoch)
         writer.add_scalar(f'train/train_loss', train_loss, epoch)
 
-        valid_acc, valid_avg_acc = test(model, valid_loader, writer, epoch, 'valid')
-        test_acc, test_avg_acc = test(model, test_loader, writer, epoch, 'test')
-        
+        valid_acc, valid_avg_acc, val_groups = test(model, valid_loader, writer, epoch, 'valid')
+        test_acc, test_avg_acc, test_groups = test(model, test_loader, writer, epoch, 'test')
+
+        saved = ''
         if valid_acc >= best_val_acc:
             best_val_acc, best_val_avg_acc = valid_acc, valid_avg_acc
             best_test_acc, best_test_avg_acc = test_acc, test_avg_acc
             best_epoch = epoch
-            state_dict = {'model': model.state_dict(), 'group_weights': group_weight_ema.group_weights}
-            ckpt_path = os.path.join(log_dir, f'epoch_{epoch+1}.pth')
+            state_dict = {'model': model.state_dict(), 'group_weights': group_weight_ema.group_weights,
+                          'epoch': epoch + 1, 'val_worst_acc': valid_acc}
+            ckpt_path = os.path.join(log_dir, 'best.pth')
             torch.save(state_dict, ckpt_path)
-            print(f'      new best worst-group val acc {valid_acc:.4f}%, saved {ckpt_path}', flush=True)
+            saved = '  * saved'
+
+        tqdm.write(f'ep {epoch+1:3d} | loss {train_loss:.4f} '
+                   f'| val wg {valid_acc:.2f} avg {valid_avg_acc:.2f} '
+                   f'| test wg {test_acc:.2f} avg {test_avg_acc:.2f} '
+                   f'| val g: {"/".join(f"{a:.1f}" for a in val_groups)} '
+                   f'| test g: {"/".join(f"{a:.1f}" for a in test_groups)}{saved}')
+        epoch_bar.set_postfix(best_wg=f'{best_val_acc:.2f}@{best_epoch+1}')
 
     print('[5/5] Summary', flush=True)
     print(f'Best worst group accuracy (val) at epoch {best_epoch}: {best_val_acc}')
