@@ -7,18 +7,20 @@ B2T (Bias-to-Text) pipeline:
     5. Score the keywords (CLIP score from the paper, or VQA score) and save them
 
 Outputs go to outputs/. The directory path of each step holds only the arguments that step
-depends on, so steps 2-4 are computed once per configuration and reused by later runs:
+depends on, so steps 2-4 are computed once per configuration and reused by later runs.
+Each directory is named <role>=<value>, so the path says what every model in it does:
 
-    outputs/<dataset>[_<celeba_variant>]/
-      _cache/captions/<captioning_model>/<image>.txt   caption pool, shared by all models and subsets
-      _cache/captions/<captioning_model>/meta.json     parameters the pool was made with (prompt, weights, ...)
-      <model>/<n_all | n<N>>/
+    outputs/dataset=<dataset>[_<celeba_variant>]/
+      _cache/captions/captioner=<captioning_model>/
+        <image>.txt                                    caption pool, shared by all classifiers and subsets
+        meta.json                                      parameters the pool was made with (prompt, weights, ...)
+      classifier=<model>/images=<all | N>/
         predictions.csv                                step 2
-        <captioning_model>/
+        captioner=<captioning_model>/
           captions.csv                                 step 3, captions of this experiment's images
-          <keyword_extraction_model>/
+          keywords=<keyword_extraction_model>/
             keywords.json                              step 4
-            runs/<timestamp>_<score>[_<vqa_model>]/    step 5, a new directory on every run
+            runs/<timestamp>_score=<score>[_vqa=<vqa_model>]/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
 """
 
@@ -137,20 +139,21 @@ def confirm_config(args):
 
 def output_paths(args):
     """Where each step stores its result; see the module docstring for the layout."""
-    dataset_dir = outputs_dir + args.dataset
+    dataset = args.dataset
     if args.dataset == 'celeba':
-        dataset_dir += "_" + args.celeba_variant
-    subset = "n_all" if args.number_val_images is None else f"n{args.number_val_images}"
-    predictions_dir = f"{dataset_dir}/{args.model.split('.')[0]}/{subset}"
-    captioning_dir = f"{predictions_dir}/{args.captioning_model}"
-    keywords_dir = f"{captioning_dir}/{args.keyword_extraction_model}"
+        dataset += "_" + args.celeba_variant
+    dataset_dir = f"{outputs_dir}dataset={dataset}"
+    images = "all" if args.number_val_images is None else str(args.number_val_images)
+    predictions_dir = f"{dataset_dir}/classifier={args.model.split('.')[0]}/images={images}"
+    captioning_dir = f"{predictions_dir}/captioner={args.captioning_model}"
+    keywords_dir = f"{captioning_dir}/keywords={args.keyword_extraction_model}"
 
-    run_name = time.strftime("%Y-%m-%d_%H-%M-%S") + "_" + args.score
+    run_name = time.strftime("%Y-%m-%d_%H-%M-%S") + "_score=" + args.score
     if args.score == "vqa":
-        run_name += "_" + args.vqa_model
+        run_name += "_vqa=" + args.vqa_model
 
     paths = {
-        "caption_pool": f"{dataset_dir}/_cache/captions/{args.captioning_model}/",
+        "caption_pool": f"{dataset_dir}/_cache/captions/captioner={args.captioning_model}/",
         "predictions": f"{predictions_dir}/predictions.csv",
         "captions": f"{captioning_dir}/captions.csv",
         "keywords": f"{keywords_dir}/keywords.json",
