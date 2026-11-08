@@ -1,5 +1,6 @@
 import argparse
 import os
+import warnings
 
 import torch
 import torchvision.transforms as transforms
@@ -26,11 +27,16 @@ DEFAULT_DATA_DIRS = {
 
 
 def main(args):
-    model, preprocess = clip.load('RN50', 'cuda', jit=False)  # RN50, RN101, RN50x4, ViT-B/32
+    print(f'[1/5] Loading CLIP RN50 on cuda...', flush=True)
+    with warnings.catch_warnings():
+        # clip.load always opens the checkpoint with torch.jit.load, even with jit=False
+        warnings.filterwarnings('ignore', message='.*torch.jit.load.*', category=FutureWarning)
+        model, preprocess = clip.load('RN50', 'cuda', jit=False)  # RN50, RN101, RN50x4, ViT-B/32
 
     crop = transforms.Compose([transforms.Resize(224), transforms.CenterCrop(224)])
     transform = transforms.Compose([crop, preprocess])
 
+    print(f'[2/5] Loading {args.dataset} train split from {args.data_dir}...', flush=True)
     if args.dataset == 'waterbirds':
         data_dir = os.path.join(args.data_dir, 'waterbird_complete95_forest2water2')
         train_dataset = Waterbirds(data_dir=data_dir, split='train', transform=transform)
@@ -47,12 +53,15 @@ def main(args):
         raise NotImplementedError
 
     train_dataloader = torch.utils.data.DataLoader(train_dataset, batch_size=256, num_workers=4, drop_last=False)
+    print(f'      {len(train_dataset)} images, {len(train_dataloader)} batches', flush=True)
     temperature = 0.02  # redundant parameter
 
+    print(f'[3/5] Building zero-shot text embeddings for {len(class_keywords_all)} classes...', flush=True)
     with torch.no_grad():
         zeroshot_weights = []
         for class_keywords in class_keywords_all:
             texts = [template.format(class_template.format(class_keyword)) for template in templates for class_template in class_templates for class_keyword in class_keywords]
+            print(f'      class {len(zeroshot_weights)}: {len(texts)} prompts (keywords: {class_keywords})', flush=True)
             texts = clip.tokenize(texts).cuda()
 
             class_embeddings = model.encode_text(texts)
@@ -63,6 +72,7 @@ def main(args):
             zeroshot_weights.append(class_embedding)
         zeroshot_weights = torch.stack(zeroshot_weights, dim=1).cuda()
 
+    print('[4/5] Inferring pseudo bias labels on train images...', flush=True)
     preds_minor, preds, targets_minor = [], [], []
     with torch.no_grad():
         for (image, (target, target_g, target_s), _) in tqdm(train_dataloader):
@@ -93,11 +103,15 @@ def main(args):
 
     preds_minor, preds, targets_minor = torch.cat(preds_minor), torch.cat(preds), torch.cat(targets_minor)
 
+    print(f'      pred distribution: {torch.bincount(preds).tolist()}; predicted minority: {int(preds_minor.sum())}, true minority: {int(targets_minor.sum())}', flush=True)
+    print('Minority-group detection report:')
     print(classification_report(targets_minor, preds_minor))
 
     # Save pseudo labels
     os.makedirs(os.path.dirname(args.save_path), exist_ok=True)
+    print(f'[5/5] Saving pseudo labels to {args.save_path}', flush=True)
     torch.save(preds, args.save_path)
+    print('Done.', flush=True)
 
 
 if __name__ == "__main__":
