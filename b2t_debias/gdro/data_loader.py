@@ -9,6 +9,21 @@ from celeba_dataset import CustomCelebA
 from cub_dataset import CUBDataset
 
 
+def loader_kwargs(args, num_workers):
+    """DataLoader options shared by every loader.
+
+    persistent_workers keeps worker processes alive between epochs. On Windows each worker is a
+    fresh interpreter that re-imports torch, so restarting them costs ~13 s per loader per epoch.
+    Every live worker also commits ~1.4 GB, which is why eval loaders get fewer of them.
+    pin_memory lets the training loop copy batches to the GPU with non_blocking=True.
+    """
+    kwargs = dict(batch_size=args.batch_size, num_workers=num_workers,
+                  pin_memory=torch.cuda.is_available())
+    if num_workers > 0:
+        kwargs['persistent_workers'] = True
+    return kwargs
+
+
 def prepare_data(args):
     if args.dataset == 'celeba':
         return prepare_celeba(args)
@@ -74,24 +89,20 @@ def prepare_cub(args):
     sampler = WeightedRandomSampler(samples_weight, len(samples_weight), replacement=True)
 
     train_labeled_loader = DataLoader(dataset=train_labeled_dataset,
-                                      batch_size=args.batch_size,
                                       sampler=sampler,
-                                      num_workers=args.num_workers,
-                                      drop_last=True)
-        
-    train_unlabeled_loader = DataLoader(dataset=train_unlabeled_dataset, 
-                                        batch_size=args.batch_size, 
-                                        shuffle=True, 
-                                        num_workers=args.num_workers, 
-                                        drop_last=True)
+                                      drop_last=True,
+                                      **loader_kwargs(args, args.num_workers))
+    # Never iterated by group_dro.py, so it never starts its workers.
+    train_unlabeled_loader = DataLoader(dataset=train_unlabeled_dataset,
+                                        shuffle=True,
+                                        drop_last=True,
+                                        **loader_kwargs(args, args.num_workers))
     valid_loader = DataLoader(dataset=valid_dataset,
-                              batch_size=args.batch_size,
                               shuffle=False,
-                              num_workers=args.num_workers)
-    test_loader = DataLoader(dataset=test_dataset, 
-                             batch_size=args.batch_size, 
-                             shuffle=False, 
-                             num_workers=args.num_workers)
+                              **loader_kwargs(args, args.eval_workers))
+    test_loader = DataLoader(dataset=test_dataset,
+                             shuffle=False,
+                             **loader_kwargs(args, args.eval_workers))
     
     return train_labeled_loader, train_unlabeled_loader, valid_loader, test_loader
 
@@ -163,23 +174,19 @@ def prepare_celeba(args):
     sampler = WeightedRandomSampler(samples_weight, len(samples_weight), replacement=True)
 
     train_labeled_loader = DataLoader(dataset=train_labeled_dataset,
-                                      batch_size=args.batch_size,
                                       sampler=sampler,
-                                      num_workers=args.num_workers,
-                                      drop_last=True)
-        
-    train_unlabeled_loader = DataLoader(dataset=train_unlabeled_dataset, 
-                                        batch_size=args.batch_size, 
-                                        shuffle=True, 
-                                        num_workers=args.num_workers, 
-                                        drop_last=True)
+                                      drop_last=True,
+                                      **loader_kwargs(args, args.num_workers))
+    # Never iterated by group_dro.py, so it never starts its workers.
+    train_unlabeled_loader = DataLoader(dataset=train_unlabeled_dataset,
+                                        shuffle=True,
+                                        drop_last=True,
+                                        **loader_kwargs(args, args.num_workers))
     valid_loader = DataLoader(dataset=valid_dataset,
-                              batch_size=args.batch_size,
                               shuffle=False,
-                              num_workers=args.num_workers)
-    test_loader = DataLoader(dataset=test_dataset, 
-                             batch_size=args.batch_size, 
-                             shuffle=False, 
-                             num_workers=args.num_workers)
+                              **loader_kwargs(args, args.eval_workers))
+    test_loader = DataLoader(dataset=test_dataset,
+                             shuffle=False,
+                             **loader_kwargs(args, args.eval_workers))
     
     return train_labeled_loader, train_unlabeled_loader, valid_loader, test_loader

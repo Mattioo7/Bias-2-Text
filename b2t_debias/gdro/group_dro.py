@@ -30,12 +30,30 @@ device = torch.device("cuda" if use_cuda else "cpu")
 
 def build_model():
     model = get_model(args)
-        
+
     if torch.cuda.is_available():
         model.cuda()
         torch.backends.cudnn.benchmark = True
+    if args.amp:
+        # NHWC layout is what Tensor Core convolutions run fastest on; the math is unchanged.
+        model = model.to(memory_format=torch.channels_last)
 
     return model
+
+
+def autocast():
+    """bfloat16 autocast when --amp is set. bf16 has float32's exponent range, so gradients
+    cannot underflow and no GradScaler is needed; weights and optimizer steps stay float32."""
+    return torch.autocast(device_type='cuda', dtype=torch.bfloat16, enabled=args.amp)
+
+
+def to_device(batch):
+    """Move a batch to the GPU without blocking (needs pin_memory in the DataLoader)."""
+    memory_format = torch.channels_last if args.amp else torch.contiguous_format
+    inputs = batch['x'].to(device, non_blocking=True, memory_format=memory_format)
+    targets = batch['y'].to(device, non_blocking=True)
+    biases = batch['a'].to(device, non_blocking=True)
+    return inputs, targets, biases
 
 
 def accuracy(output, target, topk=(1,)):
@@ -77,8 +95,10 @@ def test(model, test_loader, writer, epoch, log='valid'):
 
     with torch.no_grad():
         for batch_idx, batch in enumerate(tqdm(test_loader, desc=f'  eval {log}', leave=False, dynamic_ncols=True)):
-            inputs, targets = batch['x'].to(device), batch['y'].to(device)
-            y_hat = model(inputs)
+            inputs, targets, _ = to_device(batch)
+            with autocast():
+                y_hat = model(inputs)
+            y_hat = y_hat.float()
             test_loss = F.cross_entropy(y_hat, targets, reduction='none')
             _, predicted = y_hat.cpu().max(1)
             correct = predicted.eq(batch['y'])
@@ -124,9 +144,12 @@ def train(train_loader, model, optimizer, group_weight_ema, epoch):
     pbar = tqdm(train_loader, desc=f'  train ep {epoch+1}', leave=False, dynamic_ncols=True)
     for batch_idx, batch in enumerate(pbar):
         model.train()
-        inputs, targets, biases = batch['x'].to(device), batch['y'].to(device), batch['a'].to(device)
+        inputs, targets, biases = to_device(batch)
 
-        y_hat = model(inputs)
+        with autocast():
+            y_hat = model(inputs)
+        # Loss and group-weight math run in float32 outside autocast.
+        y_hat = y_hat.float()
         cost_y = criterion(y_hat, targets)
         prec_train = accuracy(y_hat.data, targets.data, topk=(1,))[0]
 
@@ -200,10 +223,20 @@ def main():
         writer.add_scalar(f'train/train_loss', train_loss, epoch)
 
         valid_acc, valid_avg_acc, val_groups = test(model, valid_loader, writer, epoch, 'valid')
-        test_acc, test_avg_acc, test_groups = test(model, test_loader, writer, epoch, 'test')
+
+        # The reported test numbers come only from epochs with a new best valid score, so the test
+        # set is evaluated there, plus every --test_freq epochs to keep a sparse curve in TensorBoard.
+        new_best = valid_acc >= best_val_acc
+        periodic = args.test_freq > 0 and (epoch + 1) % args.test_freq == 0
+        if new_best or periodic:
+            test_acc, test_avg_acc, test_groups = test(model, test_loader, writer, epoch, 'test')
+            test_log = (f'| test wg {test_acc:.2f} avg {test_avg_acc:.2f} '
+                        f'| test g: {"/".join(f"{a:.1f}" for a in test_groups)}')
+        else:
+            test_log = '| test skipped'
 
         saved = ''
-        if valid_acc >= best_val_acc:
+        if new_best:
             best_val_acc, best_val_avg_acc = valid_acc, valid_avg_acc
             best_test_acc, best_test_avg_acc = test_acc, test_avg_acc
             best_epoch = epoch
@@ -215,9 +248,8 @@ def main():
 
         tqdm.write(f'ep {epoch+1:3d} | loss {train_loss:.4f} '
                    f'| val wg {valid_acc:.2f} avg {valid_avg_acc:.2f} '
-                   f'| test wg {test_acc:.2f} avg {test_avg_acc:.2f} '
                    f'| val g: {"/".join(f"{a:.1f}" for a in val_groups)} '
-                   f'| test g: {"/".join(f"{a:.1f}" for a in test_groups)}{saved}')
+                   f'{test_log}{saved}')
         epoch_bar.set_postfix(best_wg=f'{best_val_acc:.2f}@{best_epoch+1}')
 
     print('[5/5] Summary', flush=True)

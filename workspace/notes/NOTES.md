@@ -4,5 +4,3 @@
 
 - w output mam tylko nazwy modeli, ale nie wiem czego to jest model - captioner/words extraction itd
 
-- dodać do infer_group_label.py wypisywanie etapów co się dzieje
-- FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
