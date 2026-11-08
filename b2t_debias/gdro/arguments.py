@@ -4,6 +4,9 @@ import os
 # Default --data_root per dataset, matching the repo layout: data/cub/data/waterbird_complete95_forest2water2/
 # and data/celeba/. Resolved from this file, so it does not depend on the working directory.
 REPO_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
+# Base for relative paths (--data_root, --pseudo_bias, results/): the b2t_debias/ folder,
+# so runs behave the same no matter which directory they are started from.
+B2T_DEBIAS_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 DEFAULT_DATA_ROOTS = {
     'cub': os.path.join(REPO_DATA_DIR, 'cub', 'data'),
     'celeba': REPO_DATA_DIR,
@@ -44,4 +47,8 @@ def get_arguments():
     args = parser.parse_args()
     if args.data_root is None:
         args.data_root = DEFAULT_DATA_ROOTS[args.dataset]
+    # os.path.join keeps absolute paths unchanged and anchors relative ones at b2t_debias/
+    args.data_root = os.path.join(B2T_DEBIAS_DIR, args.data_root)
+    if args.pseudo_bias is not None:
+        args.pseudo_bias = os.path.join(B2T_DEBIAS_DIR, args.pseudo_bias)
     return args

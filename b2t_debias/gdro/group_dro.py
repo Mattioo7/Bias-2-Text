@@ -16,7 +16,7 @@ from torch.utils.tensorboard import SummaryWriter
 
 from resnet import get_model
 from data_loader import prepare_data
-from arguments import get_arguments
+from arguments import get_arguments, B2T_DEBIAS_DIR
 
 torch.multiprocessing.set_sharing_strategy('file_system')
 
@@ -186,7 +186,7 @@ def main():
     num_groups = 4
     group_weight_ema = GroupEMA(size=num_groups, step_size=0.01)
 
-    log_dir = os.path.join('results', args.dataset, args.name)
+    log_dir = os.path.join(B2T_DEBIAS_DIR, 'results', args.dataset, args.name)
     if not os.path.exists(log_dir):
         os.makedirs(log_dir)
 

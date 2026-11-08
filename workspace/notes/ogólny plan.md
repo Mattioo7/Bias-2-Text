@@ -14,8 +14,11 @@ Dobra, muszę spisać ogólny plan działania. Co wgl chcę, po kolei, w punktac
        - Mogę to wykorzystać do oceny, które słowa kluczowe są lepsze w kontekście debiasingu. Mogę też porównać wyniki debiasingu z różnymi zestawami słów kluczowych i zobaczyć, które dają lepsze rezultaty.
 
 2. Debiasing:
+   - Etapy:
+     - Etap 1 - infer_group_label.py - przypisanie pseudo-etykiet grup do danych treningowych
+     - Etap 2 - gdro/group_dro.py - trening debiased classifier
    - Wykorzystanie słów kluczowych do debiasingu modeli.
-   - 
+   - Na razie zostanę przy debiasingu taki jaki jest teraz, czyli przy ręcznym definiowaniu class_keywords_all, ponieważ powiem, że przecież jak trenujemy sieć specjalistyczną to mamy wiedzę domenową i możemy sami ocenić słowa kluczowe, i jaki bias definiują
 
 
 # Plan szczegółowy:

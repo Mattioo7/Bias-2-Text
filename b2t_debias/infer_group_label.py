@@ -126,6 +126,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.data_dir is None:
         args.data_dir = DEFAULT_DATA_DIRS[args.dataset]
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    # relative paths are anchored at this script's folder, not the working directory
+    args.data_dir = os.path.join(script_dir, args.data_dir)
     if args.save_path is None:
-        args.save_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pseudo_bias', f'{args.dataset}.pt')
+        args.save_path = os.path.join('pseudo_bias', f'{args.dataset}.pt')
+    args.save_path = os.path.join(script_dir, args.save_path)
     main(args)
