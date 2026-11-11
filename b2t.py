@@ -20,7 +20,7 @@ Each directory is named <role>=<value>, so the path says what every model in it 
           captions.csv                                 step 3, captions of this experiment's images
           keywords=<keyword_extraction_model>/
             keywords.json                              step 4
-            runs/<timestamp>_score=<score>[_vqa=<vqa_model>]/   step 5, a new directory on every run
+            score=<score>/[vqa=<vqa_model>/]<timestamp>/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
 """
 
@@ -148,16 +148,17 @@ def output_paths(args):
     captioning_dir = f"{predictions_dir}/captioner={args.captioning_model}"
     keywords_dir = f"{captioning_dir}/keywords={args.keyword_extraction_model}"
 
-    run_name = time.strftime("%Y-%m-%d_%H-%M-%S") + "_score=" + args.score
+    run_dir = f"{keywords_dir}/score={args.score}"
     if args.score == "vqa":
-        run_name += "_vqa=" + args.vqa_model
+        run_dir += f"/vqa={args.vqa_model}"
+    run_dir += "/" + time.strftime("%Y-%m-%d_%H-%M-%S")
 
     paths = {
         "caption_pool": f"{dataset_dir}/_cache/captions/captioner={args.captioning_model}/",
         "predictions": f"{predictions_dir}/predictions.csv",
         "captions": f"{captioning_dir}/captions.csv",
         "keywords": f"{keywords_dir}/keywords.json",
-        "run": f"{keywords_dir}/runs/{run_name}/",
+        "run": f"{run_dir}/",
     }
     # The run directory is created in step 5, so a run that fails earlier leaves no empty one behind.
     for directory in (paths["caption_pool"], keywords_dir):

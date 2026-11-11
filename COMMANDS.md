@@ -72,7 +72,7 @@ outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
       captions.csv                                # krok 3: image, caption dla obrazów tego eksperymentu
       <keyword_extraction_model>/
         keywords.json                             # krok 4: słowa kluczowe per klasa
-        runs/<data_godzina>_<score>[_<vqa_model>]/  # krok 5: nowy katalog przy każdym runie
+        score=<score>/[vqa=<vqa_model>/]<data_godzina>/  # krok 5: nowy katalog przy każdym runie
           config.json                             # wszystkie argumenty + ścieżki użytych plików
           diff_<klasa>.csv                        # --score clip
           vqa_scores.csv                          # --score vqa
@@ -186,7 +186,7 @@ uv run python analysis.py
 
 Jeśli pliki wyjściowe już istnieją, skrypt pyta `Do you want to overwrite the file [Y,N]:` — dlatego uruchamiaj go interaktywnie.
 
-Typowy przebieg: `b2t.py --score vqa` → skopiuj `vqa_scores.csv` z katalogu runu w `outputs/.../runs/` do `result_vqa_<run>/` → ustaw `run` → `analysis.py`.
+Typowy przebieg: `b2t.py --score vqa` → skopiuj `vqa_scores.csv` z katalogu runu w `outputs/.../score=vqa/vqa=<model>/<data_godzina>/` do `result_vqa_<run>/` → ustaw `run` → `analysis.py`.
 
 ---
 
