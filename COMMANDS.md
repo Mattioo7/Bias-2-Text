@@ -16,7 +16,7 @@ Wymagane pliki (nie są w repo):
 | Co | Gdzie |
 |---|---|
 | Klucz OpenAI (tylko dla opcji `gpt-*`) | `.env` → `OPENAI_API_KEY=sk-...` |
-| Model ClipCap (Conceptual Captions) | `function/clipcap.pt` |
+| Model ClipCap (Conceptual Captions) | `function/captioning/clipcap.pt` |
 | Checkpointy klasyfikatorów | `model/best_model_CelebA_erm.pth`, `model/best_model_CelebA_dro.pth`, `model/best_model_Waterbirds_erm.pth`, `model/best_model_Waterbirds_dro.pth` |
 | Waterbirds | `data/cub/data/waterbird_complete95_forest2water2/` |
 | CelebA (wyrównane) | `data/celeba/img_align_celeba/data/` |

@@ -5,9 +5,9 @@ import time
 import pandas as pd
 
 from data.waterbirds import Waterbirds, get_transform_cub
-from function.gpt_keywords import extract_gpt_keywords
-from function.extract_keyword import extract_keyword
-from function.vqa_score import calculate_vqa_score # typo vsq
+from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
+from function.keyword_extraction.extract_keyword import extract_keyword
+from function.scoring.vqa_score import calculate_vqa_score # typo vsq
 
 
 if __name__ == "__main__":

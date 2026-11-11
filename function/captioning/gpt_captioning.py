@@ -1,9 +1,5 @@
-from openai import OpenAI
-import os
-import base64
-from dotenv import load_dotenv
-from tqdm import tqdm
-from function.gpt_models import completion_kwargs
+from function.common.gpt_models import completion_kwargs
+from function.common.openai_utils import get_client, encode_image
 
 default_prompt = "Generate a descriptive caption for the given image. Please respond only with the caption!"
 default_prompt_2 = ("Generate a caption to the given image that is descriptive and precise."
@@ -31,30 +27,6 @@ class CaptionError(Exception):
     """The model gave no usable caption (empty answer, refusal, cut off). Nothing is cached for the image."""
 
 
-_client = None
-
-
-def _get_client():
-    # Lazy init: only touches OPENAI_API_KEY when a gpt-* option is actually used,
-    # so importing this module doesn't require a key.
-    global _client
-    if _client is None:
-        current_script_dir = os.path.dirname(os.path.abspath(__file__))
-        env_path = os.path.join(current_script_dir, "..", ".env")
-        load_dotenv(dotenv_path=env_path)
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY is not set in the .env file")
-        _client = OpenAI(api_key=api_key)
-    return _client
-
-
-def encode_image(image_path):
-  with open(image_path, "rb") as image_file:
-    return base64.b64encode(image_file.read()).decode('utf-8')
-
-
-
 def construct_message(prompt, image_path):
     # Getting the base64 string
     base64_image = encode_image(image_path)
@@ -80,7 +52,7 @@ def construct_message(prompt, image_path):
 
 def generate_gpt_caption(img_path, prompt=CAPTION_PROMPT, model="gpt-4o-mini"):
     message = construct_message(prompt, img_path)
-    chat_completion = _get_client().chat.completions.create(
+    chat_completion = get_client().chat.completions.create(
         messages=message,
         model=model,
         **completion_kwargs(model),

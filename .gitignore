@@ -15,7 +15,7 @@ data/cub/
 
 # Model artifacts
 model/*
-function/clipcap.pt
+function/captioning/clipcap.pt
 
 # Outputs
 outputs/*/_cache/

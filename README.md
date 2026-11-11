@@ -34,7 +34,7 @@ Run commands inside the environment with `uv run`, e.g. `uv run python b2t.py --
 <sub>The project previously used Pipenv (`Pipfile`/`Pipfile.lock`); those files are kept temporarily for branches not yet migrated to uv, but `pyproject.toml`/`uv.lock` are now the source of truth.</sub>
 
 To run our code, you need to place datasets and model checkpoints to right directory.  
-You can download the ClipCap pretrained model [here](https://github.com/rmokady/CLIP_prefix_caption) and place the model to ```[root_dir]/function```. (Note that our paper uses the model that trained on Conceptual Captions)  
+You can download the ClipCap pretrained model [here](https://github.com/rmokady/CLIP_prefix_caption) and place the model to ```[root_dir]/function/captioning```. (Note that our paper uses the model that trained on Conceptual Captions)  
 The main point of entry to the code is ```b2t.py```
 
 ## Arguments

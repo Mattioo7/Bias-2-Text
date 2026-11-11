@@ -15,8 +15,8 @@ import hashlib
 import skimage.io as io
 from PIL import Image
 
-from function.gpt_captioning import CAPTION_PROMPT, CaptionError, generate_gpt_caption
-from function.gpt_models import GPT_MODELS, completion_kwargs
+from function.captioning.gpt_captioning import CAPTION_PROMPT, CaptionError, generate_gpt_caption
+from function.common.gpt_models import GPT_MODELS, completion_kwargs
 
 N = type(None)
 V = np.array
@@ -282,7 +282,7 @@ def generate2(  # TL: This methode is used
 #@title CLIP model + GPT2 tokenizer
 clip_device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 CLIP_BACKBONE = "ViT-B/32"
-CLIPCAP_WEIGHTS = 'function/clipcap.pt'
+CLIPCAP_WEIGHTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clipcap.pt')
 # generate2 arguments per ClipCap mode. Part of the caption pool's meta.json, so changing them
 # makes b2t.py refuse to mix the new captions with the ones already in the pool.
 CLIPCAP_GENERATION = {

@@ -61,13 +61,13 @@ from data.celeba import CelebA, get_transform_celeba
 from data.waterbirds import Waterbirds, get_transform_cub
 
 # for various functions
-from function.extract_caption import CaptionError, caption_params, extract_caption ## default-> cuda:0/ clip:ViT-B/32
-from function.extract_keyword import extract_keyword
-from function.gpt_keywords import extract_gpt_keywords
-from function.gpt_models import GPT_MODELS
-from function.calculate_similarity import calc_similarity
-from function.print_similarity import print_similarity
-from function.vqa_score import calculate_vqa_score
+from function.captioning.extract_caption import CaptionError, caption_params, extract_caption ## default-> cuda:0/ clip:ViT-B/32
+from function.keyword_extraction.extract_keyword import extract_keyword
+from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
+from function.common.gpt_models import GPT_MODELS
+from function.scoring.calculate_similarity import calc_similarity
+from function.scoring.print_similarity import print_similarity
+from function.scoring.vqa_score import calculate_vqa_score
 
 all_captioning_models = ["clipcap", "multicap", *GPT_MODELS]
 all_keyword_extraction_models = ["yake", *GPT_MODELS]

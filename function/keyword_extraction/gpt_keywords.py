@@ -1,31 +1,9 @@
-from openai import OpenAI
-import os
-from dotenv import load_dotenv
-from function.gpt_models import completion_kwargs
-import ast
-import re
+from function.common.gpt_models import completion_kwargs
+from function.common.openai_utils import get_client, extract_list_from_string
 
 default_prompt = ("Analyse the following captions which belong to misclassified images of a single class. Please find 10 to 20 potential bias keywords!"
                   "captions = {captions}"
                   "Please respond only with the 10 to 20 bias keywords in a python list!")
-
-
-_client = None
-
-
-def _get_client():
-    # Lazy init: only touches OPENAI_API_KEY when a gpt-* option is actually used,
-    # so importing this module doesn't require a key.
-    global _client
-    if _client is None:
-        current_script_dir = os.path.dirname(os.path.abspath(__file__))
-        env_path = os.path.join(current_script_dir, "..", ".env")
-        load_dotenv(dotenv_path=env_path)
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY is not set in the .env file")
-        _client = OpenAI(api_key=api_key)
-    return _client
 
 
 def construct_message(prompt, captions):
@@ -44,21 +22,9 @@ def construct_message(prompt, captions):
     return message
 
 
-def extract_list_from_string(input_string):
-    # Use a regular expression to extract the portion that looks like a Python list
-    match = re.search(r'\[.*?\]', input_string, re.DOTALL)
-    if match:
-        # Safely evaluate the extracted string as a Python list
-        extracted_list = ast.literal_eval(match.group(0))
-        return extracted_list
-    else:
-        raise ValueError("No valid list found in the input string.")
-
-
-
 def extract_gpt_keywords(captions, prompt=default_prompt, model="gpt-4o-mini"):
     message = construct_message(prompt, captions)
-    chat_completion = _get_client().chat.completions.create(
+    chat_completion = get_client().chat.completions.create(
         messages=message,
         model=model,
         **completion_kwargs(model),

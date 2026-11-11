@@ -1,11 +1,6 @@
 from collections import Counter
-from openai import OpenAI
-import os
-import base64
-from dotenv import load_dotenv
-from function.gpt_models import completion_kwargs
-import ast
-import re
+from function.common.gpt_models import completion_kwargs
+from function.common.openai_utils import get_client, encode_image, extract_list_from_string
 from tqdm import tqdm
 
 
@@ -16,29 +11,6 @@ default_prompt = ("You are a Visual Question Answering Model with the task to id
                   "Given the current image presented to you, which of the keywords are clearly visible in the scene of the image. "
                   "keywords = {keywords} "
                   "Please respond only with the python list containing the occurring keywords!")
-
-
-_client = None
-
-
-def _get_client():
-    # Lazy init: only touches OPENAI_API_KEY when a GPT VQA model is actually queried,
-    # so importing this module doesn't require a key.
-    global _client
-    if _client is None:
-        current_script_dir = os.path.dirname(os.path.abspath(__file__))
-        env_path = os.path.join(current_script_dir, "..", ".env")
-        load_dotenv(dotenv_path=env_path)
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY is not set in the .env file")
-        _client = OpenAI(api_key=api_key)
-    return _client
-
-
-def encode_image(image_path):
-  with open(image_path, "rb") as image_file:
-    return base64.b64encode(image_file.read()).decode('utf-8')
 
 
 def construct_message(prompt, image_path, keywords):
@@ -65,17 +37,6 @@ def construct_message(prompt, image_path, keywords):
     return message
 
 
-def extract_list_from_string(input_string):
-    # Use a regular expression to extract the portion that looks like a Python list
-    match = re.search(r'\[.*?\]', input_string, re.DOTALL)
-    if match:
-        # Safely evaluate the extracted string as a Python list
-        extracted_list = ast.literal_eval(match.group(0))
-        return extracted_list
-    else:
-        raise ValueError("No valid list found in the input string.")
-
-
 def get_binary_from_string_list(str_list, keywords):
     binary_list = []
     for kw in keywords:
@@ -89,7 +50,7 @@ def get_binary_from_string_list(str_list, keywords):
 def query_gpt_as_vqa(image_path, keywords, model="gpt-4o-mini"):
     message = construct_message(default_prompt, image_path, keywords)
     #print("Input: ", message)
-    chat_completion = _get_client().chat.completions.create(
+    chat_completion = get_client().chat.completions.create(
         messages=message,
         model=model,
         **completion_kwargs(model),
