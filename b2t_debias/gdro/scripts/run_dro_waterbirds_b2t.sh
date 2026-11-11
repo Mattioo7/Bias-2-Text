@@ -6,4 +6,4 @@ python "$(dirname "$0")/../group_dro.py" --name gdro_resnet50_lr_1e-5_wd_1_epoch
 --data_root $DATA_ROOT \
 --model resnet50 --pretrained imagenet --num_classes 2 \
 --epochs 300 --lr 1e-5 --weight-decay 1 --seed $SEED --amp \
---pseudo_bias pseudo_bias/waterbirds.pt
+--pseudo_bias pseudo_bias/waterbirds.pt --patience 50

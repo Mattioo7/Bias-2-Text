@@ -33,6 +33,8 @@ parser.add_argument('--pretrained', default='imagenet', type=str)
 # optimization configuration
 parser.add_argument('--optimizer', default='sgd', type=str)
 parser.add_argument('--epochs', default=50, type=int, help='number of total epochs to run')
+parser.add_argument('--patience', default=0, type=int,
+                    help='stop after this many epochs without a new best valid worst-group accuracy (0 = off, run all epochs)')
 parser.add_argument('--batch_size', '--batch-size', default=64, type=int, help='mini-batch size')
 parser.add_argument('--num_workers', default=4, type=int, help='DataLoader workers for training')
 parser.add_argument('--eval_workers', default=2, type=int, help='DataLoader workers for each of the valid and test loaders')

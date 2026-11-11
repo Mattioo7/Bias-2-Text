@@ -252,6 +252,11 @@ def main():
                    f'{test_log}{saved}')
         epoch_bar.set_postfix(best_wg=f'{best_val_acc:.2f}@{best_epoch+1}')
 
+        if args.patience > 0 and epoch - best_epoch >= args.patience:
+            tqdm.write(f'Early stopping at epoch {epoch+1}: no new best valid worst-group accuracy '
+                       f'for {args.patience} epochs (best at epoch {best_epoch+1}).')
+            break
+
     print('[5/5] Summary', flush=True)
     print(f'Best worst group accuracy (val) at epoch {best_epoch + 1}: {best_val_acc}')
     print(f'Best average accuracy (val) at epoch {best_epoch + 1}: {best_val_avg_acc}')
