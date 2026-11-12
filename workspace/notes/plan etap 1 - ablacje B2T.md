@@ -12,40 +12,28 @@
 - **Sanity checks** (P1): model po DRO, losowe słowa i losowa permutacja correct/wrong powinny dawać słabe wyniki, czyli dolną granicę.
 
 ### Etap 1: captioning
-- **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP.
-- **MultiCap** (P1): wariant już obecny w repo.
-- **BLIP base/large** (P1): szybki, lokalny captioner dający krótkie opisy.
-- **BLIP-2** (P2): mocniejszy captioner z dużym LLM-em (OPT/Flan-T5).
-- **GIT, CoCa, OFA** (P3): inne klasyczne captionery, dla szerszego porównania.
-- **Florence-2** (P1): mały VLM z trzema gotowymi poziomami szczegółowości opisu.
-- **Moondream2, SmolVLM, PaliGemma 2** (P3): inne małe VLM-y uruchamiane lokalnie.
-- **Qwen2.5-VL 3B/7B** (P1): średni otwarty VLM, który generuje szczegółowe opisy sterowane promptem.
-- **LLaVA, InternVL2.5, Llama 3.2 Vision, Gemma 3, MiniCPM-V** (P2): alternatywne otwarte VLM-y.
-- **GPT-4o-mini / 4o / 5.6-luna** (P1, już jest): płatne API jako górna półka jakości.
-- **Claude** (P2), **Gemini Flash** (P3): inne płatne API.
-- **RAM / RAM++, Tag2Text** (P2): zwracają od razu tagi, więc można pominąć ekstrakcję.
+- **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
+- **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; oś „liczba opisów i sampling”.
+- **BLIP-large + BLIP-large-multi** (P1): czy efekt MultiCap działa też na innym krótkim captionerze.
+- **Tag2Text** (P1/P2): opis i tagi z jednego modelu, czyli porównanie tagów i zdań.
+- **Florence-2-large** (P1): trzy gotowe poziomy szczegółowości; oś długości opisu.
+- **Qwen3-VL-4B (8-bit) / Qwen2.5-VL-7B (4-bit)** (P1): otwarty VLM do ablacji promptu.
+- **gpt-5.6-luna** (P1, już jest): jedyny model API; gpt-4o-mini i gpt-4o tylko z istniejącymi wynikami.
+- **RAM++** (P2): tagi zamiast ekstrakcji (sekcja 2.3).
 - **Prompt ogólny vs ukierunkowany na kontekst** (P1): sprawdza, czy prośba o opis tła i otoczenia poprawia wykrywanie biasu.
-- **Długość opisu, dekodowanie (beam vs sampling), liczba opisów na obraz, rozdzielczość**: osobne osie ablacji, które wpływają na dalsze kroki.
+- **Długość opisu, liczba opisów na obraz**: osobne osie ablacji; rozdzielczość pominięta (P3).
 - **Ocena captionów bez referencji** (P1): pokrycie atrybutu biasu zgodnie z GT, CLIPScore/PAC-S, halucynacje według LLM-judge i statystyki tekstu.
 
 ### Etap 2: ekstrakcja słów kluczowych
-- **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu, plus ablacja jej parametrów.
-- **TF-IDF** (P1): słowa częste w danej grupie opisów, a rzadkie w pozostałych.
-- **RAKE** (P2): frazy wyznaczane przez podział na stop-words i współwystępowanie.
-- **TextRank, SingleRank, PositionRank, TopicRank, MultipartiteRank** (P2): grafowe rankingi fraz z biblioteki `pke`.
-- **KeyBERT + MMR** (P1): wybiera frazy najbliższe embeddingowi całego dokumentu, z karą za powtórzenia.
-- **KeyBERT z enkoderem tekstu CLIP** (P2): to samo, ale w przestrzeni CLIP-a, czyli tej samej co scorer.
-- **Noun chunks w spaCy + częstość** (P1): proste zliczanie fraz rzeczownikowych, jako tani baseline.
-- **Nadzorowane modele keyphrase z HF** (P3): modele wytrenowane na tekstach naukowych, możliwy domain shift.
-- **GPT** (P1, już jest), **Claude** (P2): LLM wyciąga słowa kluczowe z opisów.
-- **Qwen2.5-7B, Llama 3.1 8B, Mistral 7B** (P2): lokalne LLM-y, powtarzalne przy temperaturze 0.
-- **Log-odds z priorem Dirichleta, „Fightin' Words”** (P1): słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy.
-- **χ² / TF-IDF kontrastowe** (P1): to samo, ale z klasycznym testem lub wagą TF-IDF dla dwóch grup.
-- **LLM kontrastowy** (P1): LLM dostaje obie grupy opisów i wskazuje, co je różni.
-- **Słownik + scoring bez captioningu** (P2): stały słownik pojęć oceniany bezpośrednio przez CLIP, jako kontrola sensu captioningu.
-- **SpLiCE** (P3): rozkłada embeddingi CLIP błędnych obrazów na rzadkie pojęcia tekstowe.
-- **VLM na zbiorach obrazów, w stylu VisDiff** (P3): VLM widzi siatki obrazów błędnych i poprawnych i opisuje różnicę.
-- **Post-processing** (P2): lematyzacja, usuwanie słów opisujących samą klasę, klastrowanie synonimów i dobór top-k.
+- **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu.
+- **Noun chunks w spaCy + częstość** (P1): najprostsze zliczanie fraz rzeczownikowych, tani baseline.
+- **Log-odds z priorem Dirichleta** (P1): kontrastowa wersja noun chunks; słowa nadreprezentowane w błędnych opisach względem poprawnych.
+- **KeyBERT + MMR** (P1): frazy najbliższe znaczeniowo całemu tekstowi, z karą za powtórzenia.
+- **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1): LLM wyciąga słowa z błędnych opisów albo wskazuje różnicę między błędnymi i poprawnymi.
+- **KeyBERT z enkoderem tekstu CLIP** (P2): ekstrakcja w przestrzeni scorera.
+- **Słownik + scoring bez captioningu** (P1): kontrola, czy captioning w ogóle jest potrzebny.
+- **Wspólny post-processing** dla wszystkich metod: lematyzacja, usuwanie słów opisujących klasę, top-k = 20.
+- Ekstraktory porównywane na dwóch zestawach captionów: ClipCap (krótkie) i Florence-2 (długie).
 
 ### Etap 3: scoring
 - **CLIP ViT-B/32 z różnicą średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
@@ -110,26 +98,46 @@ Kluczowa obserwacja: **Waterbirds i CelebA mają ground truth biasu** (kolumna `
 
 ## 1. Captioning
 
-### 1.1 Modele do porównania
+### 1.1 Wybrany zestaw
 
-| Grupa | Model | Uwagi |
-|---|---|---|
-| Baseline | **ClipCap** (COCO, ViT-B/32) [P1] | z pracy; krótkie opisy, GPT-2 |
-| Baseline+ | **MultiCap** [P1] | już w repo |
-| Klasyczne captionery | **BLIP** (base/large) [P1], **BLIP-2** (OPT-2.7b / Flan-T5-XL) [P2], GIT, CoCa (open_clip), OFA [P3] | szybkie, lokalne, krótkie opisy |
-| Małe VLM (lokalnie) | **Florence-2** (base 0.23B / large 0.77B; tryby `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) [P1], Moondream2, SmolVLM, PaliGemma 2 [P3] | Florence-2: bardzo dobry stosunek jakości do kosztu, mieści się na małym GPU |
-| Średnie VLM open source | **Qwen2.5-VL 3B/7B** (lub nowszy Qwen3-VL) [P1], LLaVA-1.6 / LLaVA-OneVision, InternVL2.5, Llama 3.2 Vision 11B, Gemma 3, MiniCPM-V [P2] | 7B+ w 4-bit przy ograniczonym VRAM |
-| Płatne API | **GPT-4o-mini / GPT-4o / gpt-5.6-luna** [P1, już jest], **Claude** (Haiku/Sonnet) [P2], Gemini Flash [P3] | koszt liczyć na 1000 obrazów |
-| Tagging zamiast opisu | **RAM / RAM++** (Recognize Anything), Tag2Text [P2] | daje od razu tagi → można pominąć krok ekstrakcji |
+Zasada: jeden przedstawiciel każdej rodziny, a każdy model odpowiada za jedną oś ablacji. Sprzęt: RTX 4070 Laptop (8 GB VRAM), 16 GB RAM.
+
+| Model | Oś / rola | Priorytet | Uwagi |
+|---|---|---|---|
+| **ClipCap** (COCO, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
+| **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | liczba opisów i sampling | P1 | Już w repo. **Brak seeda** (`torch.multinomial`), więc do oceny stabilności trzeba ustawić seed per obraz. |
+| **BLIP-large** + **BLIP-large-multi** (`do_sample=True`, N próbek) | czy efekt MultiCap działa też na innym krótkim captionerze | P1 | Lepszy niż ClipCap captioner z krótkimi opisami. Oddziela efekt „lepszy model” od efektu „dłuższy opis”. |
+| **Tag2Text** (opis + tagi z tego samego modelu) | tagi vs zdania | P1/P2 | Opis wchodzi w normalny pipeline (YAKE). Tagi pomijają ekstrakcję. Tagi scen (lake, forest, beach) są w słowniku. |
+| **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | długość opisu | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. ok. 2 GB VRAM w fp16. |
+| **Qwen3-VL-4B** (8-bit); w razie problemów **Qwen2.5-VL-7B** (4-bit NF4) | prompt ogólny vs ukierunkowany na kontekst | P1 | Potrzebny model, który wykonuje instrukcje. 7B w bf16 (ok. 16 GB) się nie mieści. Ograniczyć `max_pixels`, batch 1, `max_new_tokens` ok. 150. Kwantyzację zapisać w `meta.json`. |
+| **gpt-5.6-luna** | jedyny model API, górna półka | P1 | Już w repo, `reasoning_effort: "none"`. Wysyłać obrazy z `detail="low"`. Koszt na obraz zmierzyć z `usage`. |
+| gpt-4o-mini, gpt-4o | archiwalne | — | Tylko istniejące wyniki, bez nowych przebiegów. |
+| RAM++ (tagi, rozpoznawanie poza słownikiem) | wariant bez ekstrakcji | P2 | Opisany w sekcji 2.3. Porównywać z kontrolą słownikową. |
+
+Odrzucone, z uzasadnieniem:
+- **BLIP-2**: pośrodku między BLIP a VLM-ami, nie wnosi nowej osi.
+- **GIT, CoCa, OFA**: ta sama rodzina co BLIP.
+- **Moondream2, SmolVLM, PaliGemma 2, LLaVA, InternVL, Llama 3.2 Vision, Gemma 3, MiniCPM-V**: ta sama rodzina co Qwen.
+- **Inne modele GPT, Claude, Gemini**: API jest tu punktem odniesienia, nie osią badania.
+- **Florence-2-base, Qwen 3B**: słabsze, a nie potrzebujemy osi „rozmiar modelu”.
+
+**Uwagi do Tag2Text i RAM++:**
+- Zamknięty słownik słabo radzi sobie z atrybutami jakości (blurry, dark, close-up).
+- Na CelebA tagi `man`/`woman` prawdopodobnie wskażą płeć wprost. Bias się znajdzie, ale niewiele to mówi o odkrywaniu biasów nieoczywistych.
 
 ### 1.2 Czynniki poza samym modelem
-- **Prompt** (dla VLM) [P1]:
+- **Prompt** (Qwen, opcjonalnie gpt-5.6-luna) [P1]:
   - ogólny („Describe the image”),
   - **ukierunkowany na kontekst**: „Describe the image in detail, including background, setting, other objects, people, lighting and image quality”,
   - „opisz wszystko oprócz obiektu głównego” [P3; ryzyko: wymaga znajomości klasy, więc wprowadza wiedzę domenową — zaznaczyć w pracy].
-- **Długość / szczegółowość**: krótki vs szczegółowy opis (Florence-2 ma 3 tryby gotowe). Uwaga: długość opisu silnie wpływa na YAKE, więc to musi być osobna oś ablacji.
-- **Dekodowanie** (ClipCap/BLIP): beam search vs nucleus sampling; **liczba opisów na obraz** (1 vs 3–5 próbek).
-- **Rozdzielczość / preprocessing** obrazu (zwłaszcza CelebA align 178×218).
+- **Długość / szczegółowość** (Florence-2, 3 tryby) [P1]. Długość opisu silnie wpływa na YAKE, więc to osobna oś ablacji.
+- **Liczba opisów i sampling** (ClipCap vs MultiCap, BLIP vs BLIP-multi) [P1]:
+  - Ma sens tylko dla krótkich captionerów. Szczegółowe opisy VLM-ów już wymieniają tło.
+  - Sklejanie zawyża częstości powtarzanych słów, z których korzysta YAKE. Wynik MultiCap łączy więc efekt pokrycia i efekt zmiany statystyk dla YAKE.
+  - Kontrola: MultiCap vs jeden długi opis o podobnej liczbie tokenów (Florence-2 `<MORE_DETAILED_CAPTION>`).
+  - Na VLM-ach (np. Qwen, 3 próbki, T = 0.7) tylko jako P2, raczej w celu oceny stabilności.
+- **Rozdzielczość / preprocessing** (zwłaszcza CelebA align 178×218) [P3]: pominięte. Mniejszy wpływ niż prompt i długość.
+- **CelebA val** (ok. 20 tys. obrazów): Qwen i gpt-5.6-luna tylko na stałej podpróbce, tej samej dla wszystkich modeli. Na Waterbirds val (ok. 1200) Qwen to szacunkowo 1–2 h na jeden prompt.
 
 ### 1.3 Ocena captionów — odpowiedź na „czy da się obiektywnie?”
 - **BLEU/ROUGE/METEOR/CIDEr: nie** — wymagają opisów referencyjnych, a Waterbirds/CelebA ich nie mają (opisy CUB od Reed i in. 2016 opisują tylko ptaka, nie tło, więc mierzyłyby coś innego niż potrzeba).
@@ -144,40 +152,52 @@ Kluczowa obserwacja: **Waterbirds i CelebA mają ground truth biasu** (kolumna `
 
 ## 2. Ekstrakcja słów kluczowych
 
-### 2.1 Metody do porównania
+### 2.1 Wybrany zestaw
 
-| Grupa | Metoda | Uwagi |
-|---|---|---|
-| Baseline | **YAKE** (n ≤ 3, dedupLim 0.9, top 20) [P1] | z pracy; też ablacja parametrów n, top-k |
-| Statystyczne | **RAKE** [P2], **TF-IDF** [P1] | proste, deterministyczne |
-| Grafowe (biblioteka `pke`) | TextRank, SingleRank, PositionRank, TopicRank, MultipartiteRank [P2] | jedna biblioteka, wiele metod tanim kosztem |
-| Embeddingowe | **KeyBERT** (+ MMR dla różnorodności) [P1]; wariant z **enkoderem tekstu CLIP** zamiast sentence-transformera [P2] | KeyBERT + KeyphraseVectorizers dla fraz rzeczownikowych |
-| Lingwistyczne (spaCy) | frazy rzeczownikowe (noun chunks) + częstość [P1] | bardzo dobry, tani baseline; captiony to proste zdania |
-| Nadzorowane | modele keyphrase z HF (np. `ml6team/keyphrase-extraction-kbir-inspec`) [P3] | trenowane na tekstach naukowych, możliwy domain shift |
-| LLM płatne | **GPT** [P1, już jest], Claude [P2] | |
-| LLM open source | **Qwen2.5-7B-Instruct**, Llama 3.1 8B, Mistral 7B [P2] | lokalnie, powtarzalne przy temp. 0 |
+Zasada: każda metoda odpowiada na inne pytanie badawcze. Dwie pary „zwykła vs kontrastowa” testują najważniejszą hipotezę tego kroku.
+
+| Metoda | Rodzina | Pytanie badawcze | Priorytet | Uwagi |
+|---|---|---|---|---|
+| **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | statystyczna, jeden tekst | Czy da się poprawić baseline? | P1 | Z pracy. Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). |
+| **spaCy noun chunks + częstość** | lingwistyczna | Czy złożoność jest potrzebna? | P1 | Najtańszy sensowny baseline; captiony to proste zdania. Jeśli dorówna YAKE, to wartościowy wynik negatywny. |
+| **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | statystyczna, **kontrastowa** | Czy kontrast powinien być już przy ekstrakcji? | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z noun chunks różni się **wyłącznie** kontrastem. |
+| **KeyBERT + MMR** | embeddingowa | Czy znaczenie słów pomaga bardziej niż liczenie? | P1 | Jedyny przedstawiciel metod opartych na znaczeniu. MMR ogranicza powtórzenia (bird / birds / small bird). |
+| **gpt-5.6-luna, prompt zwykły** | LLM | Czy LLM wygrywa ze statystyką? | P1 | Już w repo; ten sam model API co w captioningu. |
+| **gpt-5.6-luna, prompt kontrastowy** | LLM, **kontrastowa** | Czy efekt kontrastu zależy od metody? | P1 | Prompt z dwiema grupami opisów (błędne i poprawne) i pytaniem „co odróżnia grupę A od B?”. |
+| KeyBERT z enkoderem tekstu CLIP | embeddingowa | Czy ekstrakcja w przestrzeni scorera pomaga? | P2 | Ryzyko zamkniętego koła: CLIP wybiera słowa, które sam potem wysoko oceni. |
+
+Odrzucone, z uzasadnieniem:
+- **TF-IDF, χ²**: robią to samo co log-odds, ale gorzej radzą sobie z rzadkimi słowami.
+- **RAKE, TextRank, SingleRank, PositionRank, TopicRank, MultipartiteRank** (`pke`): ta sama rodzina co YAKE, czyli ranking fraz z jednego tekstu.
+- **Lokalne LLM-y** (Qwen2.5-7B, Llama 3.1 8B, Mistral 7B), **Claude**: powtarzają oś GPT.
+- **Nadzorowane modele keyphrase z HF**: trenowane na tekstach naukowych; spodziewany domain shift bez nowej informacji.
+- **SpLiCE, VisDiff**: osobne systemy odkrywania biasu, a nie warianty tego kroku. Przeniesione do sekcji 5.
 
 ### 2.2 Najważniejsza oś: ekstrakcja kontrastowa [P1]
-Baseline wyciąga słowa **tylko z błędnych** opisów, a kontrast z poprawnymi pojawia się dopiero w scoringu. Alternatywa: kontrast już przy ekstrakcji.
-- **Log-odds ratio z informacyjnym priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008): słowa nadreprezentowane w opisach błędnych vs poprawnych tej samej klasy.
-- **χ² / TF-IDF**, gdzie „dokumenty” to: błędne vs poprawne tej klasy.
-- **LLM kontrastowy**: prompt z dwiema grupami opisów („co odróżnia grupę A od B?”) zamiast jednej sklejonej grupy.
-- Porównanie: zwykła vs kontrastowa wersja tej samej metody (YAKE/KeyBERT/LLM).
+Baseline wyciąga słowa **tylko z błędnych** opisów, a kontrast z poprawnymi pojawia się dopiero w scoringu. Na górę trafiają więc słowa częste wszędzie (np. „bird”), a nie słowa odróżniające błędy od sukcesów.
 
-### 2.3 Warianty bez osobnego kroku ekstrakcji [P2]
-- **Tagi z RAM++** (sekcja 1.1) — captioning i ekstrakcja w jednym.
-- **Słownik + scoring** (bez captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników/przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Ważna kontrola**: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik.
-- **SpLiCE** (sparse linear concept embeddings, 2024): rozkład embeddingów CLIP błędnych obrazów na rzadkie pojęcia tekstowe [P3].
-- **VLM na zbiorach obrazów** (w stylu VisDiff, Dunlap i in. 2024): VLM dostaje siatkę obrazów błędnych i poprawnych i proponuje różnice [P3].
+Dwie pary porównań:
+- **noun chunks + częstość vs log-odds na tych samych noun chunks**: wariant statystyczny,
+- **gpt-5.6-luna, prompt zwykły vs kontrastowy**: wariant LLM.
 
-### 2.4 Post-processing (osobna mała ablacja) [P2]
-- lematyzacja i deduplikacja (bird / birds),
-- **usuwanie słów opisujących klasę** (podobieństwo CLIP/embeddingów do nazwy klasy) — automatyzuje krok „odrzuć bird, wading” z notatki 03,
-- klastrowanie synonimów (embeddingi + k-means / HDBSCAN),
-- liczba słów top-k (10 / 20 / 50) — wpływa na recall vs szum.
+Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody.
+
+### 2.3 Warianty bez osobnego kroku ekstrakcji
+- **Tagi z Tag2Text i RAM++** (sekcja 1.1): captioning i ekstrakcja w jednym [P1/P2].
+- **Słownik + scoring** (bez captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P1].
+
+### 2.4 Elementy wspólne dla wszystkich metod
+- **Post-processing taki sam dla wszystkich metod**: lematyzacja, deduplikacja (bird / birds) i **usuwanie słów opisujących klasę** (podobieństwo embeddingów do nazwy klasy). To automatyzuje krok „odrzuć bird, wading” z notatki 03. Bez wspólnego post-processingu metody różniłyby się ilością szumu, a nie jakością.
+- **Stałe top-k = 20**. Ablacja top-k (10 / 20 / 50) tylko dla zwycięzcy [P2].
+- Klastrowanie synonimów (embeddingi + k-means / HDBSCAN) [P3].
 
 ### 2.5 Ocena
-Metryki z sekcji 0.1–0.2 (Precision@k, rank pierwszego słowa biasowego, pokrycie, pseudo-etykiety) + stabilność (0.4). Żeby rozdzielić wpływ captionera i ekstraktora: porównywać ekstraktory **na tych samych captionach** (ClipCap i jeden silny VLM).
+- Metryki z sekcji 0.1–0.2 (Precision@k, rank pierwszego słowa biasowego, pokrycie, pseudo-etykiety) + stabilność (0.4).
+- Żeby rozdzielić wpływ captionera i ekstraktora, ekstraktory porównuje się **na tych samych dwóch zestawach captionów**:
+  - krótkie: ClipCap,
+  - długie: Florence-2 `<MORE_DETAILED_CAPTION>`.
+- YAKE i częstości silnie zależą od długości opisu, więc ranking ekstraktorów może się między zestawami odwrócić.
+- Razem: 6 wariantów × 2 zestawy captionów = 12 przebiegów. Wszystkie poza GPT są lokalne i tanie.
 
 ---
 
@@ -231,8 +251,8 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ### 4.3 Proponowana kolejność
 1. Zaimplementować metryki z sekcji 0 (bez nich ablacje są tylko subiektywne). [P1]
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
-3. Captioning: BLIP, Florence-2, Qwen2.5-VL (+ prompt ogólny vs ukierunkowany).
-4. Ekstrakcja: TF-IDF, noun chunks, KeyBERT, kontrastowy log-odds, LLM kontrastowy.
+3. Captioning: BLIP(-multi), Tag2Text, Florence-2, Qwen3-VL-4B / Qwen2.5-VL-7B (+ prompt ogólny vs ukierunkowany), gpt-5.6-luna.
+4. Ekstrakcja: noun chunks, log-odds, KeyBERT, gpt-5.6-luna zwykły i kontrastowy (na captionach ClipCap i Florence-2).
 5. Scoring: backbone'y, ensemble promptów, AUROC/Cohen's d, VQAScore.
 6. Kontrole: model DRO, losowe słowa, słownik bez captioningu.
 7. Kombinacje najlepszych → GroupDRO.
@@ -248,4 +268,4 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ## 5. Otwarte pytania
 - Czy LLM-judge do etykietowania słów (0.1) jest wystarczająco wiarygodny? → zweryfikować na próbce ręcznie i podać zgodność (Cohen's kappa).
 - Czy wyniki z Waterbirds/CelebA przeniosą się na zbiory z wieloma biasami? Kandydaci [P3]: **UrbanCars** (tło + współwystępujący obiekt), MetaShift, ImageNet-9 Backgrounds, NICO++, bFFHQ.
-- Porównanie z innymi metodami odkrywania biasu na poziomie całego systemu [P3]: Domino (Eyuboglu i in. 2022), Jain i in. 2022 (kierunki błędów w przestrzeni CLIP), VisDiff (Dunlap i in. 2024).
+- Porównanie z innymi metodami odkrywania biasu na poziomie całego systemu [P3]: Domino (Eyuboglu i in. 2022), Jain i in. 2022 (kierunki błędów w przestrzeni CLIP), VisDiff (Dunlap i in. 2024), SpLiCE (rozkład embeddingów CLIP błędnych obrazów na rzadkie pojęcia tekstowe, 2024).
