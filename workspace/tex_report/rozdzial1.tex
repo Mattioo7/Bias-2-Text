@@ -1,0 +1,216 @@
+% =====================================================================
+% ROZDZIAŁ 1 — WSTĘP
+% Klucze \cite odpowiadają plikowi biblio.bib
+% =====================================================================
+
+\chapter{Wstęp}
+\markboth{}{Wstęp}
+
+\section{Kontekst i motywacja}
+
+Modele klasyfikacji obrazów osiągają na standardowych zbiorach testowych
+dokładność porównywalną ze skutecznością człowieka, a architektury takie jak
+sieci rezydualne \cite{he2016resnet} stały się rutynowym składnikiem systemów
+wdrażanych produkcyjnie. Dokładność uśredniona po zbiorze testowym nie
+informuje jednak o tym, na jakiej podstawie model podejmuje decyzję. Jeżeli w
+danych uczących pewien atrybut współwystępuje systematycznie z etykietą klasy,
+a jego rozpoznanie jest łatwiejsze niż rozpoznanie cechy właściwej dla zadania,
+to minimalizacja funkcji straty prowadzi do wyuczenia atrybutu pobocznego
+zamiast cechy docelowej. Zjawisko to określa się jako uczenie na skróty (ang.
+\emph{shortcut learning}) \cite{geirhos2020shortcut}, a leżącą u jego podstaw
+własność danych --- jako korelację pozorną, czyli zależność statystyczną
+pozbawioną związku przyczynowego \cite{simon1954spurious}.
+
+Samo słowo \emph{bias} jest w literaturze obciążone kilkoma niezgodnymi
+znaczeniami, dlatego wymaga doprecyzowania już na wstępie. Parraga i in.
+\cite{parraga2023fairness} wyróżniają trzy: parametr przesunięcia w warstwie
+sieci neuronowej, obciążenie indukcyjne wynikające z architektury modelu ---
+takie jak założenie lokalności w sieciach konwolucyjnych --- oraz obciążenie
+korelacyjne, powstające, gdy model przejmuje ukryte zależności obecne w zbiorze
+danych. Niniejsza praca dotyczy wyłącznie tego trzeciego znaczenia i to ono
+jest dalej określane terminem \emph{bias}. Termin \emph{korelacja pozorna}
+zostaje zarezerwowany dla własności danych, a \emph{uczenie na skróty} --- dla
+zachowania modelu.
+
+Skutki obciążenia korelacyjnego są udokumentowane i wykraczają poza obniżenie
+dokładności. Pierwszym z nich jest nierówne traktowanie grup: systemy
+rozpoznawania twarzy wykazują istotnie zróżnicowaną skuteczność w zależności od
+płci i koloru skóry \cite{buolamwini2018gender, grother2019frvt}, co w
+zastosowaniach takich jak monitoring prowadzi do realnej szkody
+\cite{general2021false}. Analogiczne zjawiska opisano dla reprezentacji
+językowych \cite{bolukbasi2016man} oraz dla modeli generatywnych
+\cite{jalal2021fairness}, a systematyczny przegląd tej problematyki
+przedstawiają Mehrabi i in. \cite{mehrabi2021survey}. Drugim skutkiem jest
+utrata zdolności do generalizacji: model oparty na cesze pobocznej zawodzi przy
+przesunięciu rozkładu danych, na przykład przy przejściu od fotografii do
+ilustracji \cite{muandet2013domain, hendrycks2021manyfaces}, co bezpośrednio
+ogranicza użyteczność praktyczną takiego systemu.
+
+Skalę problemu dobrze ilustruje zbiór Waterbirds \cite{sagawa2019dro},
+skonstruowany przez nałożenie zdjęć ptaków \cite{wah2011cub} na tła
+przedstawiające wodę albo ląd \cite{zhou2017places}, w proporcjach
+wprowadzających silną korelację między gatunkiem a tłem. Klasyfikator uczony na
+takich danych rozpoznaje w praktyce tło, a nie ptaka. Konsekwencją jest rozjazd
+dwóch metryk: dokładność uśredniona po zbiorze testowym pozostaje wysoka,
+podczas gdy dokładność na grupie sprzecznej z korelacją --- ptak wodny
+sfotografowany na tle lądu --- spada drastycznie. Miarą, która ten rozjazd
+ujawnia, jest dokładność najgorszej grupy (ang. \emph{worst-group accuracy}),
+definiowana jako najniższa dokładność wśród grup wyznaczonych przez iloczyn
+kartezjański etykiety klasy i wartości atrybutu \cite{sagawa2019dro}. Miara ta
+pojawia się w dalszej części pracy jako kryterium skuteczności metod redukcji
+biasu.
+
+Wyznaczenie tej miary wymaga jednak znajomości podziału na grupy, ten zaś
+wymaga uprzedniej wiedzy o tym, który atrybut jest problematyczny --- czyli
+dokładnie tego, czego szukamy. Istniejące metody rozwiązują to błędne koło na
+kilka sposobów, różniących się rodzajem wymaganego nadzoru. Najstarsza rodzina
+zakłada, że etykiety atrybutów są dostępne z góry \cite{balakrishnan2021causal,
+buolamwini2018gender, manjunatha2019explicit, wang2020vibe}; podejście to jest
+kosztowne przy dużych zbiorach i z definicji nie odkrywa biasów wcześniej
+nieprzewidzianych. Część prac obchodzi to ograniczenie, wprowadzając dodatkowy
+model uczony równolegle z klasyfikatorem \cite{li2022discover} albo model
+pomocniczy wybierający próbki sprzeczne z dominującą korelacją
+\cite{zhao2023combating}. Inna rodzina włącza człowieka w przebieg analizy
+\cite{singla2021salient, singla2021understanding, li2021discover,
+jain2022missingness, zheng2025benchmarking}; reprezentatywne są tu prace Singli
+i Feiziego \cite{singla2021salient}, w których najsilniej aktywowane neurony
+zostają przedstawione anotatorowi do zaklasyfikowania jako cechy rdzeniowe albo
+poboczne. Rozwiązanie to daje wynik dobrze uzasadniony, lecz nie skaluje się,
+ponieważ wymaga anotacji dla każdej rozważanej klasy.
+
+Kolejna rodzina wykorzystuje wstępnie wytrenowane modele wizualno-językowe,
+rezygnując z anotacji ludzkiej \cite{eyuboglu2022domino, jain2022distilling,
+zhang2022drml, zhang2024discover}. Jain i in. \cite{jain2022distilling}
+wyznaczają w przestrzeni multimodalnej kierunki odpowiadające błędom
+klasyfikatora, a następnie dopasowują do nich najbardziej podobny podpis z
+wcześniej przygotowanego zbioru. Ograniczeniem tego podejścia jest słownik
+zamknięty: metoda potrafi wskazać wyłącznie bias dający się wyrazić jednym z
+przewidzianych opisów, a ponadto zwraca pojedynczy kierunek, co jest założeniem
+nierealistycznym dla danych rzeczywistych \cite{zhang2024discover}. Osobno
+rozwija się nurt w pełni nienadzorowany, oparty na klasteryzacji
+\cite{barbano2022unsupervised, krishnakumar2021udis}, szacowaniu obciążenia
+\cite{giloni2022benn} lub samonadzorze \cite{park2024selfsupervised}, którego
+wyniki są jednak trudniejsze do interpretacji.
+
+Mimo różnic wszystkie wymienione podejścia mają wspólną cechę: zwracają obiekt,
+który dopiero człowiek musi przetłumaczyć na zdanie o świecie --- klaster w
+przestrzeni reprezentacji, kierunek w przestrzeni utajonej, zbiór trudnych
+przykładów albo mapę aktywacji. Krok interpretacji pozostaje poza metodą.
+
+Odpowiedzią na to ograniczenie jest metoda Bias-to-Text (B2T)
+\cite{kim2024b2t}, która opisuje bias bezpośrednio w języku naturalnym i nie
+wymaga ani anotacji ludzkiej, ani zamkniętego słownika opisów. Przebieg składa
+się z trzech kroków: obrazy błędnie sklasyfikowane przez badany model zostają
+opisane automatycznie generowanymi podpisami \cite{mokady2021clipcap}, z
+podpisów wydobywa się powtarzające się słowa kluczowe, na przykład metodą YAKE
+\cite{campos2020yake}, a następnie każde słowo zostaje ocenione miarą opartą na
+modelu CLIP \cite{radford2021clip}, porównującą jego podobieństwo do obrazów
+błędnych i poprawnych. Wynikiem jest uporządkowana lista słów, stanowiąca
+hipotezę o źródle błędu czytelną bez oglądania obrazów i bez wiedzy
+dziedzinowej. Wykryte słowa mogą następnie posłużyć do wyznaczenia etykiet
+podgrup na potrzeby optymalizacji odpornej dystrybucyjnie \cite{sagawa2019dro,
+rahimian2019dro} albo do modyfikacji zapytań tekstowych klasyfikatora CLIP
+\cite{zhang2022contrastive}.
+
+Problemem, którego ta rodzina metod nie rozwiązuje, jest ocena własnego wyniku.
+Ostatni krok przebiegu --- uporządkowanie słów --- jest w istocie odrębną
+metryką, a nie szczegółem implementacyjnym, i zaproponowano dla niego różne
+realizacje dające różne uporządkowania tego samego zbioru słów. Praca źródłowa
+nie podaje kryterium pozwalającego rozstrzygnąć, które z tych uporządkowań jest
+lepsze; brak wystarczających metryk ilościowych do oceny jakości wykrytych
+biasów jest zresztą wskazywany jako jedno z głównych ograniczeń metody. W jego
+miejsce stosowana jest ocena jakościowa: wynik uznaje się za dobry, gdy
+zwrócone słowa zgadzają się z tym, czego oczekiwał analizujący zbiór. Jest to
+jednak ocena \emph{przekonywalności} wyjaśnienia, a nie jego \emph{trafności}
+--- rozróżnienie ugruntowane w literaturze dotyczącej wyjaśnialności
+\cite{jacovi2020faithfully}. Lista może wyglądać sensownie i jednocześnie nie
+odpowiadać temu, na czym klasyfikator faktycznie się myli.
+
+Brak takiego kryterium ma trzy konsekwencje praktyczne. Po pierwsze,
+uniemożliwia porównywanie metod odkrywania biasu inaczej niż przez oglądanie i
+subiektywną ocenę wyników. Po drugie, uniemożliwia ocenę pełności: raportowane
+są wyłącznie słowa znalezione, a nigdy liczba biasów pominiętych. Po trzecie,
+czyni nierozstrzygalną każdą propozycję ulepszenia --- innego generatora
+podpisów, innego ekstraktora słów, innej miary --- ponieważ nie istnieje skala,
+na której można by zmierzyć jej efekt.
+
+\section{Cel pracy i pytania badawcze}
+
+Celem pracy jest opracowanie kryterium oceny jakości rankingów słów kluczowych
+opisujących bias klasyfikatora obrazów, niewymagającego ręcznie zdefiniowanych
+etykiet biasu, oraz zastosowanie tego kryterium do porównania istniejących i
+proponowanych miar scoringowych. Punktem odniesienia jest metoda B2T
+\cite{kim2024b2t}, której przebieg zostaje rozłożony na niezależnie wymienialne
+komponenty.
+
+W praktyce obejmuje to odtworzenie pełnego przebiegu metody B2T na zbiorach o
+jawnie zdefiniowanej strukturze podgrup, implementację wspólnego interfejsu dla
+miar scoringowych, zdefiniowanie i zaimplementowanie miary zgodności rankingu z
+rzeczywistym rozkładem błędów klasyfikatora, a następnie zbadanie, w jakim
+stopniu wynik zależy od pozostałych komponentów przebiegu oraz czy przekłada
+się na skuteczność metody redukcji biasu.
+
+Pytania badawcze sformułowano w następujący sposób.
+
+\begin{enumerate}
+\item \textbf{Kryterium oceny:} czy zgodność rankingu słów kluczowych z~mierzalną
+różnicą skuteczności klasyfikatora między podgrupami wyznaczonymi przez te
+słowa stanowi użyteczne kryterium jakości, i~czy jest ono spójne z~oceną opartą
+na znanych etykietach atrybutów tam, gdzie takie etykiety są dostępne?
+
+\item \textbf{Porównanie miar:} które z~rozważanych miar scoringowych --- miara
+oparta na modelu CLIP \cite{radford2021clip}, miara oparta na wizualnym
+systemie pytająco-odpowiadającym \cite{antol2015vqa} oraz miary odniesienia
+oparte na częstości występowania --- dają rankingi najlepiej zgodne z~przyjętym
+kryterium, i~czy uporządkowanie miar jest stabilne między zbiorami danych?
+
+\item \textbf{Wrażliwość na komponenty:} w~jakim stopniu ranking słów zależy od
+wyboru generatora podpisów, metody ekstrakcji słów kluczowych, schematu
+zadawania pytań oraz liczności próbki obrazów błędnie sklasyfikowanych, i~czy
+różnice między miarami scoringowymi przewyższają rozrzut wynikający z~tych
+wyborów?
+
+\item \textbf{Użyteczność:} czy ranking wyżej oceniony przyjętym kryterium
+prowadzi do wyższej dokładności najgorszej grupy po zastosowaniu optymalizacji
+odpornej dystrybucyjnie \cite{sagawa2019dro} z~etykietami podgrup wyznaczonymi
+automatycznie na podstawie wykrytych słów?
+\end{enumerate}
+
+Odrębnym wymiarem raportowanym przy każdym eksperymencie jest koszt: liczba
+wywołań modeli pomocniczych, czas obliczeń oraz konsekwencje dla
+odtwarzalności, ponieważ część rozważanych komponentów jest dostępna wyłącznie
+przez interfejs zdalny.
+
+\section{Zakres pracy i przyjęte ograniczenia}
+
+Praca dotyczy klasyfikacji obrazów i~biasu rozumianego zgodnie z~definicją
+przyjętą w~metodzie B2T \cite{kim2024b2t}, to jest jako atrybut skorelowany z~błędem
+klasyfikatora. Jest to definicja behawioralna i~korelacyjna, a~więc
+węższa niż pojęcie korelacji pozornej w~sensie Simona \cite{simon1954spurious},
+które zakłada brak związku przyczynowego. Relacja między tymi dwoma ujęciami
+została omówiona w~podrozdziale~\ref{sec:definicje}.
+
+Eksperymenty przeprowadzono na zbiorach Waterbirds \cite{sagawa2019dro} i~CelebA
+\cite{liu2015celeba} w~wersji przyjętej przez Sagawę i~in.
+\cite{sagawa2019dro}. Wybór ten wynika z~faktu, że oba zbiory posiadają jawne
+etykiety atrybutów, co pozwala wyznaczyć niezależny punkt odniesienia dla słów
+wykrytych automatycznie --- bez takiego odniesienia pytanie badawcze nr~1
+byłoby nierozstrzygalne.
+
+Poza zakresem pracy pozostają domeny, w~których automatyczne generowanie
+podpisów zawodzi z~powodu braku odpowiednich danych uczących dla generatora, w~szczególności
+obrazowanie medyczne i~satelitarne; ograniczenie to zostało
+udokumentowane przez autorów metody B2T \cite{kim2024b2t}. Poza zakresem
+pozostaje także problem kompromisu między redukcją biasu a~skutecznością ogólną
+modelu, sygnalizowany w~literaturze jako odrębne zagadnienie.
+
+\section{Struktura pracy}
+
+Rozdział~\ref{rozdz:literatura} przedstawia przegląd literatury: definicje
+korelacji pozornej i~biasu, metody ich wykrywania uporządkowane według
+wymaganego rodzaju nadzoru, metody opisujące bias w~języku naturalnym, miary
+scoringowe słów kluczowych oraz istniejące podejścia do oceny jakości takich
+opisów. Rozdział~[UZUPEŁNIĆ] opisuje przyjętą metodykę: formalizację problemu,
+definicję kryterium oceny oraz szczegóły eksperymentalne. Rozdział~[UZUPEŁNIĆ]
+zawiera wyniki, a~rozdział~[UZUPEŁNIĆ] --- ich dyskusję wraz z~omówieniem
+ograniczeń i~kierunków dalszych prac.

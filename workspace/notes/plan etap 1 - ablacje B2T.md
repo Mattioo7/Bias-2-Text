@@ -2,47 +2,54 @@
 
 ## TLDR
 
+✅ = już zaimplementowane w repo, ◐ = częściowo.
+
+### Datasety
+- ✅ **Waterbirds**: bias tła (land/water), GT w kolumnie `spurious`.
+- ✅ **CelebA aligned** (`-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
+- Planowane: **Colored MNIST** (bias koloru cyfry, kontrolowana siła biasu), **UrbanCars** (dwa biasy naraz: tło + współwystępujący obiekt), **bFFHQ** (twarze, bias wiek ↔ płeć).
+
 ### Etap 0: ocena (przyrządy pomiarowe)
 - **Bias-AUROC słowa** (P1): mierzy, jak dobrze podobieństwo CLIP danego słowa do obrazów oddziela prawdziwy atrybut `spurious`.
 - **Etykietowanie słów jako biasowe** (P1): każde słowo dostaje oznaczenie „dotyczy biasu / nie dotyczy”, automatycznie (próg AUROC albo LLM-judge) lub ręcznie na ślepo.
 - **Precision@k, MRR, pokrycie A/B, szum** (P1): oceniają ranking słów, czyli ile słów biasowych jest w top-k, jak wysoko jest pierwsze z nich, czy wskazane są obie wartości biasu i ile jest śmieci.
-- **Pseudo-etykiety grup** (P1): top-k słów trafia do zero-shot CLIP (`infer_group_label.py`), a wynik porównuje się z prawdziwym `spurious`.
-- **GroupDRO** (P2): trening z pseudo-etykietami dla 3–5 najlepszych konfiguracji i pomiar worst-group accuracy.
+- ◐ **Pseudo-etykiety grup** (P1): top-k słów trafia do zero-shot CLIP (`infer_group_label.py`), a wynik porównuje się z prawdziwym `spurious`. Jest `infer_group_label.py` i pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
+- ◐ **GroupDRO** (P2): trening z pseudo-etykietami dla 3–5 najlepszych konfiguracji i pomiar worst-group accuracy. Jest `gdro/group_dro.py` (z `--patience`); brak przebiegów dla konfiguracji z ablacji.
 - **Stabilność i koszt** (P1): Jaccard i Spearman między seedami, bootstrapem i różnym `-n`, plus czas GPU i koszt API na 1000 obrazów.
-- **Sanity checks** (P1): model po DRO, losowe słowa i losowa permutacja correct/wrong powinny dawać słabe wyniki, czyli dolną granicę.
+- ◐ **Sanity checks** (P1): model po DRO, losowe słowa i losowa permutacja correct/wrong powinny dawać słabe wyniki, czyli dolną granicę. Jest losowy VQA (`-q random`) i checkpointy `*_dro.pth`.
 
 ### Etap 1: captioning
-- **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
-- **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; oś „liczba opisów i sampling”.
+- ✅ **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
+- ✅ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; oś „liczba opisów i sampling”.
 - **BLIP-large + BLIP-large-multi** (P1): czy efekt MultiCap działa też na innym krótkim captionerze.
 - **Tag2Text** (P1/P2): opis i tagi z jednego modelu, czyli porównanie tagów i zdań.
 - **Florence-2-large** (P1): trzy gotowe poziomy szczegółowości; oś długości opisu.
 - **Qwen3-VL-4B (8-bit) / Qwen2.5-VL-7B (4-bit)** (P1): otwarty VLM do ablacji promptu.
-- **gpt-5.6-luna** (P1, już jest): jedyny model API; gpt-4o-mini i gpt-4o tylko z istniejącymi wynikami.
+- ✅ **gpt-5.6-luna** (P1): jedyny model API; gpt-4o-mini i gpt-4o tylko z istniejącymi wynikami.
 - **RAM++** (P2): tagi zamiast ekstrakcji (sekcja 2.3).
 - **Prompt ogólny vs ukierunkowany na kontekst** (P1): sprawdza, czy prośba o opis tła i otoczenia poprawia wykrywanie biasu.
 - **Długość opisu, liczba opisów na obraz**: osobne osie ablacji; rozdzielczość pominięta (P3).
 - **Ocena captionów bez referencji** (P1): pokrycie atrybutu biasu zgodnie z GT, CLIPScore/PAC-S, halucynacje według LLM-judge i statystyki tekstu.
 
 ### Etap 2: ekstrakcja słów kluczowych
-- **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu.
+- ✅ **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu.
 - **Noun chunks w spaCy + częstość** (P1): najprostsze zliczanie fraz rzeczownikowych, tani baseline.
 - **Log-odds z priorem Dirichleta** (P1): kontrastowa wersja noun chunks; słowa nadreprezentowane w błędnych opisach względem poprawnych.
 - **KeyBERT + MMR** (P1): frazy najbliższe znaczeniowo całemu tekstowi, z karą za powtórzenia.
-- **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1): LLM wyciąga słowa z błędnych opisów albo wskazuje różnicę między błędnymi i poprawnymi.
+- ◐ **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): LLM wyciąga słowa z błędnych opisów albo wskazuje różnicę między błędnymi i poprawnymi.
 - **KeyBERT z enkoderem tekstu CLIP** (P2): ekstrakcja w przestrzeni scorera.
 - **Słownik + scoring bez captioningu** (P1): kontrola, czy captioning w ogóle jest potrzebny.
 - **Wspólny post-processing** dla wszystkich metod: lematyzacja, usuwanie słów opisujących klasę, top-k = 20.
 - Ekstraktory porównywane na dwóch zestawach captionów: ClipCap (krótkie) i Florence-2 (długie).
 
 ### Etap 3: scoring
-- **CLIP ViT-B/32 z różnicą średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
+- ✅ **CLIP ViT-B/32 z różnicą średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
 - **ViT-L/14** (P1), **SigLIP / SigLIP 2** (P1), **OpenCLIP ViT-H/14** (P2), **EVA-CLIP, MetaCLIP** (P3): inne backbone'y, różniące się rozumieniem atrybutów.
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
 - **Cohen's d / AUROC zamiast różnicy średnich** (P1): statystyki niezależne od skali, więc porównywalne między backbone'ami.
 - **Korelacja z marginesem klasyfikatora** (P2): wykorzystuje pewność modelu zamiast samego „błąd / nie błąd”.
 - **Score tekstowy, log-odds częstości** (P1): tani ranking z samych opisów, bez użycia obrazów.
-- **VQA przez GPT-4o-mini** (P1, już jest), **Claude/Gemini** (P3): VLM binarnie odpowiada, czy słowo widać na obrazie.
+- ✅ **VQA przez GPT-4o-mini** (P1), **Claude/Gemini** (P3): VLM binarnie odpowiada, czy słowo widać na obrazie.
 - **VQAScore (CLIP-FlanT5)** (P2): miękkie P(„Yes”) na pytanie, czy obraz pokazuje dane słowo.
 - **Qwen2.5-VL / LLaVA z P(yes) z logitów** (P2): ta sama idea na lokalnym VLM-ie.
 - **OWLv2 / Grounding DINO** (P3): maksymalna pewność detekcji obiektu nazwanego słowem.
