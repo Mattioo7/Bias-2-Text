@@ -3,6 +3,8 @@
 ## Projekt
 - Repo: C:\Users\mateu\PycharmProjects\Bias-2-Text (Windows 11, PowerShell + Git Bash, git branch master)
 - Implementacja artykułu Bias-to-Text (B2T). Katalog b2t_debias/ zawiera debiasing klasyfikatorów.
+- Projekt ma dwa etapy: etap 1 — odkrywanie słów kluczowych biasu przez B2T (b2t.py),
+  etap 2 — trening bez biasu (b2t_debias/). Ten plik dotyczy etapu 2.
 - Środowisko przez uv: Python 3.11.15, torch 2.14.0+cu130, torchvision 0.29, pandas 3.0.5,
   tensorboard, scikit-learn. CUDA działa (torch.cuda.is_available() == True).
 - Komendy uruchamia użytkownik samodzielnie (wkleja z `!` w Claude Code). Asystent ich nie odpala.
@@ -14,7 +16,7 @@
   Brakuje identity_CelebA.txt, list_bbox_celeba.txt, list_landmarks_align_celeba.txt.
 - Checkpointy ERM/DRO: model/*.pth
 
-## Jak działa pipeline (2 etapy)
+## Jak działa etap 2 (2 kroki)
 1. b2t_debias/infer_group_label.py — CLIP RN50 zero-shot przypisuje każdemu zdjęciu treningowemu
    atrybut biasu (0/1) na podstawie list słów w waterbirds_templates.py / celeba_templates.py
    (class_keywords_all). Zapisuje tensor 0/1 do pseudo_bias/<dataset>.pt. Wypisuje classification_report

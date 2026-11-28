@@ -3,3 +3,21 @@
 - jakoś wypadałoby lepiej ustrukturyzować notatki albo kod, aby jasno było widać kroki
 
 
+
+- mogę przyjąć, że na początku człowiek musi sam spojrzeć na listę słów kluczowych i nazwać bias. Natomiast jako kolejne 
+"badanie" sprawdzić czy można to zautomatyzować
+
+
+
+- dobra muszę wybrać mniej metod na ablacje
+- [WAŻNE] muszę zdecydować się na jakieś "obiektywne" metryki do oceny jakości słów kluczowych, obok subiektywnej własnej oceny
+- spiąć to z etapem 2
+  - najpierw z ręcznym nazywaniem biasu na podstawie słów kluczowych
+  - zastanowić się nad automatycznym nazywaniem biasu na podstawie słów kluczowych
+- dodać nowy dataset
+  - np. UrbanCars
+- wytrenować model na UrbanCars i sprawdzić czy da się odkryć bias w tym datasetcie i czy da się go zredukować przy pomocy B2T
+
+- a jutro muszę ogarnąć latex'a
+
+

@@ -4,8 +4,14 @@ Notatki, podsumowania i skrypty pomocnicze powstające we współpracy z Claude 
 Nie jest to część pipeline'u B2T — kod projektu żyje w b2t.py, function/, data/,
 b2t_debias/ i b2t_diffusion/.
 
+Projekt ma dwa etapy, a każdy etap składa się z kroków:
+- etap 1 — odkrywanie słów kluczowych biasu przez B2T (`b2t.py`); kroki: captioning, ekstrakcja słów
+  kluczowych, scoring,
+- etap 2 — trening bez biasu (`b2t_debias/`); kroki: pseudo-etykiety grup, trening GroupDRO.
+
 ## Układ
 
+- `notes/` — plany i robocze notatki. `plan.md` to szczegółowy plan obu etapów.
 - `summaries/` — samodzielne podsumowania do wklejenia na starcie nowej rozmowy.
   Każdy plik zawiera kontekst repo, środowiska i dotychczasowych ustaleń, więc nie
   trzeba dołączać niczego więcej. Na końcu jest sekcja `## Zadanie` do wypełnienia.

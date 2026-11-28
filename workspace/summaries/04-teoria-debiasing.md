@@ -1,5 +1,7 @@
 # Kontekst: jak działa debiasing oparty na B2T (pseudo-etykiety CLIP + GroupDRO)
 
+Ten plik opisuje etap 2 projektu (trening bez biasu). Etap 1 to odkrywanie słów kluczowych biasu przez B2T.
+
 ## Problem
 Klasyfikator uczy się skrótu (fałszywej korelacji): w Waterbirds 95% ptaków wodnych jest na tle wody,
 więc model rozpoznaje TŁO zamiast ptaka. Średnia poprawność ~97%, ale na nietypowych kombinacjach
@@ -10,7 +12,7 @@ Każdy obraz ma klasę y (to, co przewidujemy) i atrybut biasu a (to, czego mode
 Grupa = 2*y + a → 4 grupy: dwie liczne (typowe) i dwie małe (nietypowe).
 Problem praktyczny: atrybutu a zwykle nikt nie opisał. Tę lukę zamyka B2T.
 
-## Etap 1 — pseudo-etykiety (b2t_debias/infer_group_label.py)
+## Krok 1 — pseudo-etykiety (b2t_debias/infer_group_label.py)
 - CLIP zamienia obraz i tekst na wektory (embeddingi) w jednej przestrzeni; podobne znaczenie = podobny kierunek.
 - Ze słów kluczowych (class_keywords_all) i ~80 szablonów zdań x class_templates powstają tysiące zdań
   na wartość atrybutu; ich embeddingi są normalizowane i uśredniane → 2 "wzorce tekstowe".
@@ -20,7 +22,7 @@ Problem praktyczny: atrybutu a zwykle nikt nie opisał. Tę lukę zamyka B2T.
 - Skrypt wypisuje classification_report (precision/recall wykrywania grupy mniejszościowej) —
   tylko diagnostyka, możliwa wyłącznie tam, gdzie istnieją prawdziwe etykiety.
 
-## Etap 2 — trening (b2t_debias/gdro/group_dro.py)
+## Krok 2 — trening (b2t_debias/gdro/group_dro.py)
 - Dane treningowe dostają 'a' z pliku .pt zamiast prawdziwego atrybutu.
 - WeightedRandomSampler: waga 1/liczność grupy → każda grupa równie często w batchu.
 - GroupDRO (klasa GroupEMA): loss liczony osobno per grupa; wagi grup w_g ← w_g * exp(0.01 * loss_g),

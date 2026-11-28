@@ -41,7 +41,7 @@
 ## Uwagi dla Colored MNIST
 - Bias = kolor skorelowany z klasą. Największe ryzyko: domyślny captioner (ClipCap, Conceptual Captions)
   generuje bełkot dla cyfr — użyć ścieżki GPT (function/gpt_captioning.py) lub trybu --score vqa.
-- CLIP dobrze rozpoznaje kolory, więc etap etykietowania powinien działać.
+- CLIP dobrze rozpoznaje kolory, więc krok pseudo-etykietowania (infer_group_label.py) powinien działać.
 - 10 klas x 10 kolorów = 100 grup; prościej użyć wariantu binarnego (cyfry 0-4 vs 5-9, 2 kolory)
   albo atrybutu "kolor typowy dla klasy / nietypowy".
 - Oczekiwane wyniki: ERM ~99% na typowych kolorach i 20-40% (czasem <10%) na losowych;

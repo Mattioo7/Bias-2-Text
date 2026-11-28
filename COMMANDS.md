@@ -40,7 +40,7 @@ Uruchom raz, przed pierwszym `b2t.py --dataset celeba`.
 
 ---
 
-## 2. `b2t.py` — główny pipeline B2T
+## 2. `b2t.py` — główny pipeline B2T (etap 1 projektu)
 
 Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazów potrzebnych do score (wszystkie przy CLIP, tylko źle sklasyfikowane przy VQA) → wyciąganie słów kluczowych z opisów źle sklasyfikowanych obrazów → liczenie score (CLIP albo VQA).
 
@@ -208,7 +208,7 @@ Nie generuje opisów — muszą już istnieć w `caption_dir`. Zapisuje do `resu
 
 ---
 
-## 5. `b2t_debias/` — trenowanie klasyfikatorów bez biasu
+## 5. `b2t_debias/` — trenowanie klasyfikatorów bez biasu (etap 2 projektu)
 
 Komendy uruchamiamy **z katalogu `b2t_debias/`**.
 

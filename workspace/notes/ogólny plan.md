@@ -1,8 +1,10 @@
 Dobra, muszę spisać ogólny plan działania. Co wgl chcę, po kolei, w punktach, wykonać.
 
+Projekt ma dwa etapy, a każdy etap składa się z kroków. Szczegółowy plan: `plan.md`.
+
 # Plan ogólny:
-1. Ablation studies nad samym B2T:
-   - Porównanie różnych technik i modeli:
+1. Etap 1 — odkrywanie biasu przez B2T (ablacje):
+   - Porównanie różnych technik i modeli w krokach:
      - Captioning
      - Ekstrakcja słów kluczowych
      - Scoring
@@ -13,17 +15,17 @@ Dobra, muszę spisać ogólny plan działania. Co wgl chcę, po kolei, w punktac
      - Mają różne słowa kluczowe, powiedzmy baseline z pracy oraz moje różne warianty to do czego mogę to wykorzystać? 
        - Mogę to wykorzystać do oceny, które słowa kluczowe są lepsze w kontekście debiasingu. Mogę też porównać wyniki debiasingu z różnymi zestawami słów kluczowych i zobaczyć, które dają lepsze rezultaty.
 
-2. Debiasing:
-   - Etapy:
-     - Etap 1 - infer_group_label.py - przypisanie pseudo-etykiet grup do danych treningowych
-     - Etap 2 - gdro/group_dro.py - trening debiased classifier
+2. Etap 2 — trening bez biasu (debiasing):
+   - Kroki:
+     - Krok 1 - infer_group_label.py - przypisanie pseudo-etykiet grup do danych treningowych
+     - Krok 2 - gdro/group_dro.py - trening debiased classifier
    - Wykorzystanie słów kluczowych do debiasingu modeli.
    - Na razie zostanę przy debiasingu taki jaki jest teraz, czyli przy ręcznym definiowaniu class_keywords_all, ponieważ powiem, że przecież jak trenujemy sieć specjalistyczną to mamy wiedzę domenową i możemy sami ocenić słowa kluczowe, i jaki bias definiują
 
 
 # Plan szczegółowy:
-1. Ablation studies nad samym B2T:
-   - Porównanie różnych technik i modeli:
+1. Etap 1 — odkrywanie biasu przez B2T (ablacje):
+   - Porównanie różnych technik i modeli w krokach:
      - Captioning
        - Wykorzystanie różnych modeli captioningu
          - Baseline z pracy - ClipCap
@@ -51,5 +53,5 @@ Dobra, muszę spisać ogólny plan działania. Co wgl chcę, po kolei, w punktac
          - jak to jest wgl liczone?
        - Inne metody scoringu
        - LLM?
-2. Debiasing:
+2. Etap 2 — trening bez biasu (debiasing):
    - ...
