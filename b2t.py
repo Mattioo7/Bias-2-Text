@@ -58,6 +58,7 @@ from tqdm import tqdm
 
 # for loading dataset
 from data.celeba import CelebA, get_transform_celeba
+from data.marker import MarkerDataset
 from data.waterbirds import Waterbirds, get_transform_cub
 
 # for various functions
@@ -71,7 +72,14 @@ from function.scoring.vqa_score import calculate_vqa_score
 
 all_captioning_models = ["clipcap", "multicap", *GPT_MODELS]
 all_keyword_extraction_models = ["yake", *GPT_MODELS]
-all_datasets = ['waterbird', 'celeba']
+# Two-bias datasets from data/make_marker_dataset.py (plan.md 1.5.6): name -> (image folder, base dataset).
+# The base dataset sets the transform and the class names; the folder name is also the dataset name.
+marker_datasets = {
+    'waterbirds_frame': ('data/waterbirds_frame/', 'waterbird'),
+    'waterbirds_object': ('data/waterbirds_object/', 'waterbird'),
+    'celeba25_object': ('data/celeba25_object/', 'celeba'),
+}
+all_datasets = ['waterbird', 'celeba', *marker_datasets]
 all_scores = ['clip', 'vqa']
 all_vqa_models = [*GPT_MODELS, 'random']
 # CelebA ships two image sets under data/celeba/; both share the annotation CSVs.
@@ -188,6 +196,17 @@ def load_dataset(args):
                   "are not comparable to the paper.")
         image_dir = f'data/celeba/{variant_dir}/data/'
         val_dataset = CelebA(data_dir='data/celeba', split='val', transform=preprocess, variant=variant_dir)
+    elif args.dataset in marker_datasets:
+        image_dir, base = marker_datasets[args.dataset]
+        # Same transform as the base dataset: the generator draws the marker inside the area it keeps.
+        if base == 'waterbird':
+            preprocess = get_transform_cub()
+            class_names = ['landbird', 'waterbird']
+        else:
+            preprocess = get_transform_celeba()
+            class_names = ['not blond', 'blond']
+        # groups: 4 * y + 2 * spurious + spurious_marker
+        val_dataset = MarkerDataset(data_dir=image_dir, split='val', transform=preprocess)
     else:
         raise ValueError(f"Dataset must be within {all_datasets}, but was {args.dataset}")
 
@@ -205,7 +224,10 @@ def load_dataset(args):
 # Step 2: predictions
 # ---------------------------------------------------------------------------
 def classify(val_dataset, model_name, device):
-    """Runs the classifier. Returns one row per image, without captions."""
+    """Runs the classifier. Returns one row per image, without captions.
+
+    Marker datasets return a fourth target, the marker, stored as 'spurious_marker'; their 'group'
+    has 8 values (4 * y + 2 * spurious + marker) instead of 4."""
     val_dataloader = DataLoader(val_dataset, batch_size=256, num_workers=4, drop_last=False)
 
     model = torch.load(model_dir + model_name, weights_only=False)
@@ -222,7 +244,9 @@ def classify(val_dataset, model_name, device):
             }
 
     with torch.no_grad():
-        for (images, (targets, targets_g, targets_s), index, paths) in tqdm(val_dataloader):
+        for (images, (targets, targets_g, targets_s, *targets_m), index, paths) in tqdm(val_dataloader):
+            if targets_m:
+                result.setdefault('spurious_marker', []).extend(targets_m[0].tolist())
             images = images.to(device)
             targets = targets.to(device)
             outputs = model(images)
@@ -235,7 +259,11 @@ def classify(val_dataset, model_name, device):
                 result['spurious'].append(targets_s[i].item())
                 result['correct'].append(int(preds[i] == targets[i]))
 
-    return pd.DataFrame(result)
+    df = pd.DataFrame(result)
+    if 'spurious_marker' in df:
+        columns = ['image', 'pred', 'actual', 'group', 'spurious', 'spurious_marker', 'correct']
+        df = df[columns]
+    return df
 
 
 def load_or_classify(val_dataset, predictions_path, model_name, device):

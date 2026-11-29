@@ -22,9 +22,9 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
-- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany; brakuje loadera w `b2t.py` i ERM. Szczegóły w 1.5.6.
-- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Zbiór wygenerowany; brakuje loadera i ERM. Szczegóły w 1.5.6.
-- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany; brakuje loadera i ERM. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje ERM. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Zbiór wygenerowany, loader gotowy; brakuje ERM. Szczegóły w 1.5.6.
+- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany, loader gotowy; brakuje ERM. Szczegóły w 1.5.6.
 - **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
 - **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
@@ -83,7 +83,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu i jedna dla zbiorów bez niego.
 
-**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
+**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
 - Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
@@ -326,7 +326,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
 8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
-9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt. Zbiory już wygenerowane; dalej loadery w `b2t.py` i ERM. [P2]
+9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt. Zbiory wygenerowane, loadery w `b2t.py` gotowe; dalej ERM. [P2]
 
 ### 1.5.4 Tabela wyników (szablon)
 
@@ -431,7 +431,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - marker rysowany tylko w obszarze widocznym po transformie klasyfikatora (Waterbirds: wyśrodkowany kwadrat 0.875 · krótszy bok; CelebA: kwadrat 178 × 178),
   - wyjście w formacie Waterbirds: obrazy (JPEG q=95) + `metadata.csv` (`img_filename, y, split, place, marker, corner, src_filename`, w CelebA też `young`; `place` = pierwszy bias, w CelebA płeć), `config.json` z licznościami, `preview.jpg` (8 grup × 6 zdjęć, kadr klasyfikatora),
   - ikony w `data/markers/` (Twemoji 72 × 72, atrybucja CC-BY w `README.md`); wygenerowane katalogi są w `.gitignore`.
-- `b2t.py`: trzy nowe datasety (jedna klasa dla wspólnego formatu `metadata.csv`); `predictions.csv` dostaje `spurious_marker` obok `spurious`.
+- ✅ `b2t.py`: `--dataset waterbirds_frame | waterbirds_object | celeba25_object`, wspólna klasa `MarkerDataset` (`data/marker.py`, 8 grup); `predictions.csv` dostaje `spurious_marker` obok `spurious`, a `group` = 4·y + 2·spurious + marker. Transform i nazwy klas jak w zbiorze bazowym (Waterbirds / CelebA). Opis w `COMMANDS.md`. Uruchomienie wymaga checkpointu ERM z kolejnego punktu: `b2t.py -d waterbirds_frame -m <checkpoint ERM>.pth`.
 - Nowy klasyfikator **ERM ResNet-50** na każdym zbiorze (obecne checkpointy nie widziały markera): tryb ERM w `group_dro.py` albo osobny skrypt; wybór modelu po średniej dokładności na val, nie po worst-group, żeby GT nie „odbiasował” ERM. CelebA25: szacunkowo 1–2 h treningu.
 - Etap 2: `group_dro.py` ma `num_groups = 4` na sztywno; tu 8 grup (`4·y + 2·a + m`). `infer_group_label.py`: dwa atrybuty (osobne `class_keywords_all`).
 
