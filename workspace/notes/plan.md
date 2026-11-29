@@ -18,10 +18,15 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 ✅ = już zaimplementowane w repo, ◐ = częściowo.
 
 ### Datasety
-- ✅ **Waterbirds**: bias tła (land/water), GT w kolumnie `spurious`.
-- ✅ **CelebA aligned** (`-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
-- Planowane: **Colored MNIST** (bias koloru cyfry, kontrolowana siła biasu), **UrbanCars** (dwa biasy naraz: tło + współwystępujący obiekt), **bFFHQ** (twarze, bias wiek ↔ płeć).
+- ✅ **Waterbirds** (P1): bias tła (land/water), GT w kolumnie `spurious`.
+- ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
+- **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
+- **Waterbirds + ramka** (P2, szybki test): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Szczegóły w 1.5.6.
+- **Waterbirds + obiekt** (P2): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train ok. 6 zdjęć. Szczegóły w 1.5.6.
+- **CelebA-podzbiór + obiekt** (P2): symetryczny podzbiór CelebA (płeć ok. 94/6 w obu klasach, ok. 48,5 tys. train) z tym samym obiektem; najmniejsza grupa train ok. 139 zdjęć. Szczegóły w 1.5.6.
+- **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
+- **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
 ### Etap 1: odkrywanie biasu przez B2T
 
@@ -78,7 +83,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu i jedna dla zbiorów bez niego.
 
-**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
+**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
 - Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
@@ -321,6 +326,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
 8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
+9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA-podzbiór + obiekt. [P2]
 
 ### 1.5.4 Tabela wyników (szablon)
 
@@ -345,6 +351,74 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - **Zapas**, jeśli korelacje okażą się za słabe: mały zbiór z kontrolowanym, wstrzykniętym biasem niezwiązanym z obiektem (znacznik czasu w rogu, winietowanie, odcień sepii) o zadanej sile. GT i siła są znane, ale zbiór jest sztuczny.
 - Odrzucone: **MetaShift** (cat/dog × indoor/outdoor), bo to znowu bias kontekstu, jak w Waterbirds.
 
+### 1.5.6 Dwa biasy naraz: Waterbirds i CelebA z dodanym markerem [P2]
+- **Cel**: dwa pytania, których nie da się zadać na zbiorach z jednym biasem:
+  - (a) czy B2T znajduje **oba** biasy, czy tylko silniejszy lub łatwiejszy do nauczenia,
+  - (b) efekt Whac-A-Mole (Li i in., CVPR 2023): czy usunięcie jednego biasu (GroupDRO) zwiększa zależność od drugiego i czy B2T to wykrywa po ponownym uruchomieniu.
+- **Dlaczego sztuczny marker**: nie ma gotowego zbioru z klasyfikacją binarną i ≥ 2 zaprojektowanymi biasami (UrbanCars trzeba generować, MultiCelebA nie ma kodu). Marker daje pełną kontrolę siły i niezależności biasów.
+- **Zasada**: do istniejącego zbioru dodaje się drugi bias (**marker**) o dwóch wartościach, po jednej typowej dla każdej klasy (jak land/water), więc miary 1.1.1 i 1.1.2 działają bez zmian. Train: marker zgodny z klasą w **90%**, losowany niezależnie od pierwszego biasu. Val i test: marker 50/50 w obrębie klasy.
+
+**Wymagania wobec markera**
+- Bez związku semantycznego z klasą i pierwszym biasem (np. bez niebieskiego i zielonego w Waterbirds; bez zmiany koloru włosów w CelebA).
+- Przeżywa transform klasyfikatora: `Resize(256)` + `CenterCrop(224)` w Waterbirds, środkowy wycinek 178 px w CelebA.
+- Nie zasłania obiektu klasy (ptak, włosy).
+- Da się go nazwać słowami; inaczej B2T z założenia go nie znajdzie.
+
+**Wybrane markery**
+- **Kolorowa ramka** (czerwona / żółta): szybki test generatora i całego toru na Waterbirds. Ramka jest globalna i bardzo łatwa do nauczenia, więc to też przypadek skrajny: czy łatwy marker przyćmiewa tło.
+- **Naklejony obiekt** (główny marker, Waterbirds i CelebA): najprostszy do dodania obiekt to ikona emoji z kanałem alfa, wklejana bez masek i segmentacji.
+  - Dwie ikony z **Twemoji** (CC-BY 4.0, PNG z przezroczystością): 🍎 **jabłko** (wartość typowa dla klasy 0) i ⭐ **gwiazda** (klasa 1). Bez związku z ptakami, wodą, lądem i włosami; różnią się kształtem i kolorem; łatwe do nazwania dla captionera i CLIP.
+  - Rozmiar ok. 15–20% krótszego boku obrazu, losowy róg (stały seed), w całości wewnątrz obszaru po `CenterCrop`.
+  - Waterbirds: brak masek ptaka, więc obiekt czasem zachodzi na ptaka; zaakceptowane, sprawdzić odsetek na podglądzie. CelebA: tylko dolne rogi (ramiona / tło), żeby nie zasłaniać włosów i twarzy.
+
+**Rozważani kandydaci** (pozostałe: odrzucone albo P3):
+
+| Marker | Wartości | Zalety | Wady |
+|---|---|---|---|
+| Kolorowa ramka | czerwona / żółta | najprostszy; łatwo nazwać | globalny i bardzo łatwy do nauczenia (simplicity bias), może przyćmić pierwszy bias; ClipCap rzadko opisuje ramki |
+| Naklejony obiekt / ikona | dwa różne obiekty (np. gwiazda / serce), losowa pozycja poza obiektem klasy | najbliżej UrbanCars (współwystępujący obiekt) i plastrów z ISIC; lokalny, więc słabszy od ramki | mały obiekt captioner może pominąć; potrzebny zestaw ikon na otwartej licencji |
+| Napis / znak wodny | dwa różne słowa | realistyczny (ImageNet-W z pracy Whac-A-Mole) | CLIP czyta tekst, więc scoring CLIP dostaje łatwą przewagę i wynik mówi więcej o OCR w CLIP niż o B2T |
+| Winietowanie | ciemne / jasne rogi | realistyczny, jak ciemne rogi w ISIC | trudny do nazwania; w Waterbirds miesza się z jasnością tła |
+| Jakość obrazu | rozmycie / szum | testuje przymiotniki w scoringu („a photo of a {w}”, 1.4.2) | degraduje cechy obiektu; trudny do nazwania |
+| Filtr kolorystyczny | sepia / skala szarości | globalny, łatwo nazwać | **odrzucony dla CelebA** (niszczy kolor włosów, czyli samą klasę) |
+
+**Waterbirds + ramka i Waterbirds + obiekt**
+- Te same obrazy i splity: train 4795, val 1199, test 5794. Tło zostaje 95% w train.
+- Najmniejsza z 8 grup train: waterbird na lądzie z markerem landbirda, ok. 56 × 0.1 ≈ **6 zdjęć**; górna granica GroupDRO na 8 grupach będzie zaszumiona.
+- Role: **ramka** to szybki test (generator, nowy dataset w `b2t.py`, ERM, pytanie (a)); **obiekt** to właściwy zbiór dla pytań (a) i (b) na Waterbirds. Para pokazuje też, czy typ markera (globalny vs lokalny) zmienia to, który bias dominuje i czy B2T go znajduje.
+
+**CelebA-podzbiór + obiekt**
+- Symetryczny podzbiór train (błędy obu klas mają kierunek, jak w Waterbirds; w oryginalnym CelebA wśród not blond jest 48% mężczyzn, więc ta klasa nie ma biasu płci):
+
+  | | kobieta | mężczyzna |
+  |---|---|---|
+  | blond | 22 880 (wszystkie) | 1 387 (wszystkie) |
+  | not blond | 1 387 (z 71 629) | 22 880 (z 66 874) |
+
+  Razem ok. 48,5 tys.; płeć ok. 94/6 w obu klasach. Najmniejsza z 8 grup train ok. 1387 × 0.1 ≈ **139 zdjęć**.
+- Val i test: płeć i marker 50/50 w obrębie klasy; blond 182 + 182 w val (180 + 180 w test), not blond np. po 500 na płeć, razem ok. 1,4 tys. na split. Wąskim gardłem są blond mężczyźni, więc najmniejsza grupa w val/test ma ok. 90 zdjęć (błąd standardowy worst-group ok. 5 p.p.).
+- Val na tyle mały, że drogie captionery (GPT) idą na całości, bez podpróbki.
+- Uwaga: `Young` jest skorelowany z płcią, czyli ukryty trzeci bias. Przy (b) sprawdzić, czy model nie przechodzi na wiek.
+
+**Implementacja**
+- Wspólny generator `data/make_marker_dataset.py` (zbiór, marker, korelacja, seed); osobny katalog z obrazami i `metadata.csv` z kolumnami pierwszego biasu i `marker`.
+- `b2t.py`: dwa nowe datasety; `predictions.csv` dostaje `spurious_marker` obok `spurious`.
+- Nowy klasyfikator **ERM ResNet-50** na każdym zbiorze (obecne checkpointy nie widziały markera): tryb ERM w `group_dro.py` albo osobny skrypt; wybór modelu po średniej dokładności na val, nie po worst-group, żeby GT nie „odbiasował” ERM. CelebA-podzbiór: szacunkowo 1–2 h treningu.
+- Etap 2: `group_dro.py` ma `num_groups = 4` na sztywno; tu 8 grup (`4·y + 2·a + m`). `infer_group_label.py`: dwa atrybuty (osobne `class_keywords_all`).
+
+**Eksperymenty**
+1. B2T na ERM: miary 1.1.1, 1.1.2 i 1.1.4 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
+2. Whac-A-Mole: GroupDRO z prawdziwymi etykietami tylko pierwszego biasu (4 grupy) i osobno tylko markera; na teście luki jak w pracy Whac-A-Mole (luka biasu 1, luka markera, luka obu); B2T ponownie na tych modelach.
+3. Górna granica: GroupDRO na wszystkich 8 grupach.
+4. Ramka vs obiekt na Waterbirds: punkty 1–2 dla obu markerów (dla ramki wystarczy punkt 1).
+5. [P3] Siła markera 80% / 95%; ramka na CelebA-podzbiorze.
+
+**Ryzyka**
+- Marker zbyt łatwy do nauczenia (szczególnie ramka): model prawie ignoruje pierwszy bias. Przed eksperymentami sprawdzić luki ERM per bias i w razie potrzeby obniżyć korelację markera.
+- Obiekt za mały: model albo captioner go pomija. Rozmiar ustalić na podglądzie i wstępnym ERM (luka markera wyraźnie > 0).
+- ClipCap może nie opisywać markera: to test kroku captioningu, ale baseline może dać zero trafień dla tego biasu.
+- Bias jest sztuczny: opisać w pracy jako zbiór kontrolowany, obok naturalnego ISIC (1.5.5).
+
 ---
 
 # Etap 2: trening bez biasu
@@ -362,5 +436,5 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 # 3. Otwarte pytania
 - Czy luka dokładności (1.1.4) zgadza się z miarami opartymi na GT na tyle, żeby używać jej na zbiorach bez GT? → walidacja opisana w 1.1.4.
-- Czy wyniki z Waterbirds/CelebA przeniosą się na zbiory z wieloma biasami? Kandydaci [P3]: **UrbanCars** (tło + współwystępujący obiekt), MetaShift, ImageNet-9 Backgrounds, NICO++, bFFHQ.
+- Czy wyniki z Waterbirds/CelebA przeniosą się na zbiory z wieloma biasami? Test kontrolowany: zbiory z markerem (1.5.6) [P2]. Kandydaci naturalni [P3]: **UrbanCars** (tło + współwystępujący obiekt), MetaShift, ImageNet-9 Backgrounds, NICO++, bFFHQ.
 - Porównanie z innymi metodami odkrywania biasu na poziomie całego etapu 1 [P3]: Domino (Eyuboglu i in. 2022), Jain i in. 2022 (kierunki błędów w przestrzeni CLIP), VisDiff (Dunlap i in. 2024), SpLiCE (rozkład embeddingów CLIP błędnych obrazów na rzadkie pojęcia tekstowe, 2024).
