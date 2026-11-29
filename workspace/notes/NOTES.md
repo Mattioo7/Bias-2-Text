@@ -19,5 +19,5 @@
 - wytrenować model na UrbanCars i sprawdzić czy da się odkryć bias w tym datasetcie i czy da się go zredukować przy pomocy B2T
 
 - a jutro muszę ogarnąć latex'a
-
+- może jakiś dataset z nieoczywistym biasem???
 

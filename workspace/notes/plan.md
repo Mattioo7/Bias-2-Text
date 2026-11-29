@@ -40,29 +40,23 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - Opcje: **Qwen3-VL-4B** z tymi samymi promptami (P2), **BLIP-large(-multi)** (P3), **Tag2Text / RAM++** (P3). gpt-4o(-mini) tylko z istniejącymi wynikami.
 - **Ocena captionów**: bez osobnej implementacji; captionery ocenia się miarami z 1.1, a do tabeli trafia tylko średnia długość opisu.
 
-**1.3 Krok: ekstrakcja słów kluczowych**
-- ✅ **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu.
-- **Noun chunks w spaCy + częstość** (P1): najprostsze zliczanie fraz rzeczownikowych, tani baseline.
-- **Log-odds z priorem Dirichleta** (P1): kontrastowa wersja noun chunks; słowa nadreprezentowane w błędnych opisach względem poprawnych.
-- **KeyBERT + MMR** (P1): frazy najbliższe znaczeniowo całemu tekstowi, z karą za powtórzenia.
-- ◐ **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): LLM wyciąga słowa z błędnych opisów albo wskazuje różnicę między błędnymi i poprawnymi.
-- **KeyBERT z enkoderem tekstu CLIP** (P2): ekstrakcja w przestrzeni scorera.
-- **Słownik + scoring bez captioningu** (P1): kontrola, czy krok captioningu w ogóle jest potrzebny.
-- **Wspólny post-processing** dla wszystkich metod: lematyzacja, usuwanie słów opisujących klasę, top-k = 20.
-- Ekstraktory porównywane na dwóch zestawach captionów: ClipCap (krótkie) i Florence-2 (długie).
+**1.3 Krok: ekstrakcja słów kluczowych** (5 metod, 1 pytanie: czy kontrast z poprawnymi opisami powinien być już przy ekstrakcji)
+- ✅ **YAKE** (P1): baseline z pracy, statystyczna ekstrakcja fraz z jednego tekstu.
+- **Noun chunks w spaCy + częstość** (P1): kontrola dla log-odds, te same frazy bez kontrastu; ten sam kod co log-odds.
+- **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
+- ◐ **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): kontrast w wersji LLM; kontrastowy to tylko nowy prompt.
+- Opcje: **słownik + scoring bez captioningu** (P2, czy captioning w ogóle jest potrzebny), **KeyBERT + MMR** (P3).
+- **Wspólny post-processing** dla wszystkich metod: lematyzacja, deduplikacja, usuwanie słów opisujących klasę, top-k = 20.
+- 5 metod × 2 zestawy captionów (ClipCap i Florence-2 `<MORE_DETAILED_CAPTION>`) = 10 przebiegów.
 
-**1.4 Krok: scoring**
-- ✅ **CLIP ViT-B/32 z różnicą średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
-- **ViT-L/14** (P1), **SigLIP / SigLIP 2** (P1), **OpenCLIP ViT-H/14** (P2), **EVA-CLIP, MetaCLIP** (P3): inne backbone'y, różniące się rozumieniem atrybutów.
+**1.4 Krok: scoring** (4 warianty, 3 pytania: wielkość modelu, szablon promptu, embeddingi vs VLM)
+- ✅ **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
+- **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2, 1.1.4).
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
-- **Cohen's d / AUROC zamiast różnicy średnich** (P1): statystyki niezależne od skali, więc porównywalne między backbone'ami.
-- **Korelacja z marginesem klasyfikatora** (P2): wykorzystuje pewność modelu zamiast samego „błąd / nie błąd”.
-- **Score tekstowy, log-odds częstości** (P1): tani ranking z samych opisów, bez użycia obrazów.
-- ✅ **VQA przez GPT-4o-mini** (P1), **Claude/Gemini** (P3): VLM binarnie odpowiada, czy słowo widać na obrazie.
-- **VQAScore (CLIP-FlanT5)** (P2): miękkie P(„Yes”) na pytanie, czy obraz pokazuje dane słowo.
-- **Qwen2.5-VL / LLaVA z P(yes) z logitów** (P2): ta sama idea na lokalnym VLM-ie.
-- **OWLv2 / Grounding DINO** (P3): maksymalna pewność detekcji obiektu nazwanego słowem.
-- **Edycja kontrfaktyczna, InstructPix2Pix** (P3): zmiana atrybutu na obrazie i sprawdzenie, czy zmienia się decyzja klasyfikatora, czyli test przyczynowości.
+- ✅ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini; nowe przebiegi gpt-5.6-luna.
+- **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych przebiegów; różnica średnich zostaje do porównania z pracą.
+- Opcje: **score tekstowy z log-odds** (P2, prawie za darmo z kroku 1.3), **VQAScore (CLIP-FlanT5)** (P3).
+- Wszystkie warianty oceniają tę samą, stałą listę kandydatów: 4 przebiegi na zbiór.
 
 **1.5 Projekt eksperymentów**
 - **One-factor-at-a-time**: od baseline (ClipCap + YAKE + CLIP B/32) zmienia się jeden krok naraz.
@@ -188,19 +182,27 @@ Odrzucone, z uzasadnieniem:
 
 ### 1.3.1 Wybrany zestaw
 
-Zasada: każda metoda odpowiada na inne pytanie badawcze. Dwie pary „zwykła vs kontrastowa” testują najważniejszą hipotezę tego kroku.
+Zasada: mały zestaw (praca magisterska) skupiony na jednym pytaniu badawczym: **czy kontrast z poprawnymi opisami powinien być już przy ekstrakcji?** (1.3.2). Dwie metody są już w repo, a dwie lokalne dzielą prawie cały kod.
 
-| Metoda | Rodzina | Pytanie badawcze | Priorytet | Uwagi |
-|---|---|---|---|---|
-| **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | statystyczna, jeden tekst | Czy da się poprawić baseline? | P1 | Z pracy. Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). |
-| **spaCy noun chunks + częstość** | lingwistyczna | Czy złożoność jest potrzebna? | P1 | Najtańszy sensowny baseline; captiony to proste zdania. Jeśli dorówna YAKE, to wartościowy wynik negatywny. |
-| **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | statystyczna, **kontrastowa** | Czy kontrast powinien być już przy ekstrakcji? | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z noun chunks różni się **wyłącznie** kontrastem. |
-| **KeyBERT + MMR** | embeddingowa | Czy znaczenie słów pomaga bardziej niż liczenie? | P1 | Jedyny przedstawiciel metod opartych na znaczeniu. MMR ogranicza powtórzenia (bird / birds / small bird). |
-| **gpt-5.6-luna, prompt zwykły** | LLM | Czy LLM wygrywa ze statystyką? | P1 | Już w repo; ten sam model API co w kroku captioningu. |
-| **gpt-5.6-luna, prompt kontrastowy** | LLM, **kontrastowa** | Czy efekt kontrastu zależy od metody? | P1 | Prompt z dwiema grupami opisów (błędne i poprawne) i pytaniem „co odróżnia grupę A od B?”. |
-| KeyBERT z enkoderem tekstu CLIP | embeddingowa | Czy ekstrakcja w przestrzeni scorera pomaga? | P2 | Ryzyko zamkniętego koła: CLIP wybiera słowa, które sam potem wysoko oceni. |
+**Podstawowy zestaw** (5 metod):
+
+| Metoda | Rola | Priorytet | Uwagi |
+|---|---|---|---|
+| ✅ **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | baseline z pracy | P1 | Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). Służy do porównania z pracą. |
+| **spaCy noun chunks + częstość** | kontrola dla log-odds: te same frazy, bez kontrastu | P1 | Ten sam kod co log-odds, tylko bez opisów poprawnych, więc koszt praktycznie zerowy. Sama w sobie niewiele wnosi: praca (Appendix D) pokazuje, że częstość wypada podobnie jak YAKE. |
+| **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | kontrast, wersja statystyczna | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z częstością różni się **wyłącznie** kontrastem. |
+| ✅ **gpt-5.6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
+| **gpt-5.6-luna, prompt kontrastowy** | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
+
+**Opcje, jeśli starczy czasu:**
+
+| Metoda | Pytanie badawcze | Priorytet | Uwagi |
+|---|---|---|---|
+| **Słownik + scoring** (bez kroku captioningu, 1.3.3) | Czy captioning w ogóle jest potrzebny? | P2 | Tani i dobry argument do pracy, ale wychodzi poza sam krok ekstrakcji. |
+| **KeyBERT + MMR** | Czy metoda oparta na znaczeniu słów pomaga bardziej niż liczenie? | P3 | Nie odpowiada na pytanie o kontrast. MMR ogranicza powtórzenia (bird / birds / small bird). |
 
 Odrzucone, z uzasadnieniem:
+- **KeyBERT z enkoderem tekstu CLIP**: ryzyko zamkniętego koła, CLIP wybiera słowa, które sam potem wysoko oceni.
 - **TF-IDF, χ²**: robią to samo co log-odds, ale gorzej radzą sobie z rzadkimi słowami.
 - **RAKE, TextRank, SingleRank, PositionRank, TopicRank, MultipartiteRank** (`pke`): ta sama rodzina co YAKE, czyli ranking fraz z jednego tekstu.
 - **Lokalne LLM-y** (Qwen2.5-7B, Llama 3.1 8B, Mistral 7B), **Claude**: powtarzają oś GPT.
@@ -214,16 +216,16 @@ Dwie pary porównań:
 - **noun chunks + częstość vs log-odds na tych samych noun chunks**: wariant statystyczny,
 - **gpt-5.6-luna, prompt zwykły vs kontrastowy**: wariant LLM.
 
-Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody.
+Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy wtedy do porównania z pracą.
 
 ### 1.3.3 Warianty bez osobnego kroku ekstrakcji
 - **Tagi z Tag2Text i RAM++** (sekcja 1.2.1): captioning i ekstrakcja w jednym kroku [P3].
-- **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P1].
+- **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P2].
 
 ### 1.3.4 Elementy wspólne dla wszystkich metod
 - **Post-processing taki sam dla wszystkich metod**: lematyzacja, deduplikacja (bird / birds) i **usuwanie słów opisujących klasę** (podobieństwo embeddingów do nazwy klasy). To automatyzuje ręczne „odrzuć bird, wading” z `summaries/03-interpretacja-i-automatyzacja.md`. Bez wspólnego post-processingu metody różniłyby się ilością szumu, a nie jakością.
-- **Stałe top-k = 20**. Ablacja top-k (10 / 20 / 50) tylko dla zwycięzcy [P2].
-- Klastrowanie synonimów (embeddingi + k-means / HDBSCAN) [P3].
+- **Stałe top-k = 20**.
+- Odrzucone: ablacja top-k (10 / 20 / 50) i klastrowanie synonimów.
 
 ### 1.3.5 Ocena
 - Miary z sekcji 1.1.1 (pseudo-etykiety), 1.1.2 (P@10) i 1.1.4 (luka dokładności).
@@ -231,7 +233,7 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody.
   - krótkie: ClipCap,
   - długie: Florence-2 `<MORE_DETAILED_CAPTION>`.
 - YAKE i częstości silnie zależą od długości opisu, więc ranking ekstraktorów może się między zestawami odwrócić.
-- Razem: 6 wariantów × 2 zestawy captionów = 12 przebiegów. Wszystkie poza GPT są lokalne i tanie.
+- Razem: 5 metod × 2 zestawy captionów = 10 przebiegów. Wszystkie poza GPT są lokalne i tanie.
 
 ---
 
@@ -240,27 +242,55 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody.
 ### 1.4.1 Jak liczone są obecne score'y
 - **CLIP score (praca)**: dla słowa `w` i klasy `c`:
   `Score = mean_{x ∈ błędne_c} sim(x, "a photo of a w") − mean_{x ∈ poprawne_c} sim(x, "a photo of a w")`, sim = 100 · cos (CLIP ViT-B/32). Dodatni = słowo bardziej pasuje do błędów niż do sukcesów.
-- **VQA score (repo, `function/vqa_score.py`)**: VLM (GPT) dostaje obraz + listę słów i zwraca listę słów widocznych na obrazie → wektor 0/1. Dla każdego słowa liczy się odsetek obrazów, na których słowo „występuje”, osobno dla błędnych i poprawnych (`wrong_ratios`, `correct_ratios`). Wynik interpretuje się jak CLIP score: `wrong_ratio − correct_ratio` (w p.p.) — w kodzie zapisywane są same odsetki, różnicę trzeba policzyć.
+- **VQA score (repo, `function/scoring/vqa_score.py`)**: VLM (GPT) dostaje obraz + listę słów i zwraca listę słów widocznych na obrazie → wektor 0/1. Dla każdego słowa liczy się odsetek obrazów, na których słowo „występuje”, osobno dla błędnych i poprawnych (`wrong_ratios`, `correct_ratios`). Wynik interpretuje się jak CLIP score: `wrong_ratio − correct_ratio` (w p.p.) — w kodzie zapisywane są same odsetki, różnicę trzeba policzyć.
   Różnica wobec CLIP: decyzja binarna zamiast ciągłego podobieństwa; wymaga zapytań do VLM (tylko błędne + poprawne obrazy danej klasy, drogo przy CelebA).
 - Nie mylić z **VQAScore** (Lin i in. 2024, CLIP-FlanT5, biblioteka `t2v_metrics`): miękka miara P(„Yes” | „Does this figure show {w}?”). To dobry, otwarty kandydat do porównania.
 
 ### 1.4.2 Warianty do porównania
 
-| Grupa | Wariant | Uwagi |
-|---|---|---|
-| Baseline | **CLIP ViT-B/32**, prompt „a photo of a {w}”, różnica średnich [P1] | z pracy |
-| Backbone | **ViT-L/14(@336)** [P1], **OpenCLIP ViT-H/14 (LAION-2B)** [P2], **SigLIP / SigLIP 2** [P1], EVA-CLIP, MetaCLIP [P3] | CLIP-y różnią się rozumieniem atrybutów |
-| Prompt | pojedynczy szablon vs **ensemble szablonów** („a photo of {w}”, „a photo with {w}”, „{w}”…) [P1] | szablon „a photo of a” źle działa z przymiotnikami (blurry, dark) |
-| Statystyka | różnica średnich vs **efekt standaryzowany (Cohen's d)** vs **AUROC** (błędne vs poprawne) [P1] | AUROC/d są odporne na skalę podobieństw i różnice między backbone'ami; ułatwiają porównania |
-| Cel | binarne correct/wrong vs **margines / pewność klasyfikatora** (korelacja podobieństwa z logitem) [P2] | wykorzystuje więcej informacji niż sam błąd |
-| Tekstowy (bez obrazu) | częstość słowa w opisach błędnych vs poprawnych (log-odds), kolumna Acc. [P1] | tani; ale zależy od captionera |
-| VQA (zamknięte) | **GPT-4o-mini** [P1, już jest], Claude/Gemini [P3] | binarne, kosztowne |
-| VQA (otwarte) | **VQAScore (CLIP-FlanT5)** [P2], **Qwen2.5-VL / LLaVA z P(yes) z logitów** [P2] | miękkie prawdopodobieństwo, lokalnie, powtarzalne |
-| Detekcja | **OWLv2 / Grounding DINO** (maks. pewność boxa dla słowa) [P3] | dobre dla obiektów (boat), słabe dla atrybutów (blurry) |
-| Przyczynowy | edycja kontrfaktyczna (InstructPix2Pix: „change background to forest”) i zmiana decyzji klasyfikatora [P3] | jedyny test przyczyny, nie korelacji; drogi, tylko top słowa |
+Zasada: mały zestaw (praca magisterska). Dwa warianty są już w repo, a dwa nowe to zmiana kilku linii w obecnym scoringu CLIP.
+
+Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 i 1.1.4 (niezależnym od scorera). Jako scorer oceniałby sam siebie, więc jedynym nowym backbone'em jest większy CLIP.
+
+**Podstawowy zestaw** (4 warianty):
+
+| Wariant | Pytanie badawcze | Priorytet | Uwagi |
+|---|---|---|---|
+| ✅ **CLIP ViT-B/32**, „a photo of a {w}”, różnica średnich | baseline z pracy | P1 | |
+| **CLIP ViT-L/14** | Czy większy model lepiej ocenia słowa? | P1 | Tylko inna nazwa w `clip.load`; reszta bez zmian. |
+| **Ensemble szablonów** („a photo of {w}”, „a photo with {w}”, „{w}”…) | Czy szablon promptu ma znaczenie? | P1 | Uśrednienie embeddingów tekstu z kilku szablonów. „a photo of a {w}” źle działa z przymiotnikami (blurry, dark). |
+| ✅ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-5.6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; CelebA na stałej podpróbce. |
+
+Pytania badawcze:
+1. **Wielkość modelu**: B/32 vs L/14.
+2. **Szablon promptu**: pojedynczy vs ensemble.
+3. **Rodzaj scoringu**: podobieństwo embeddingów (CLIP) vs odpowiedź VLM (VQA).
+
+**Statystyka: AUROC obok różnicy średnich** (P1, przy każdym wariancie CLIP):
+- Liczona z tych samych podobieństw CLIP co różnica średnich: kilka linii kodu, bez dodatkowych przebiegów.
+- **AUROC** = prawdopodobieństwo, że losowe błędne zdjęcie bardziej pasuje do słowa niż losowe poprawne zdjęcie tej samej klasy. 0.5 = brak związku z błędami, 1.0 = słowo idealnie odróżnia błędy od sukcesów, < 0.5 = słowo częściej pasuje do poprawnych.
+- Dlaczego: różnica średnich (np. „ocean: 2.85”) nie ma jednostki ani skali i zależy od modelu. AUROC ma stałą skalę, więc jest **głównym, interpretowalnym wynikiem** i da się go porównywać między B/32 i L/14. Różnica średnich zostaje do porównania z pracą.
+- VQA ma własną, równie czytelną interpretację: odsetek błędnych vs poprawnych zdjęć, na których VLM widzi słowo.
+- Ograniczenie (opisać w pracy): gdy bias dotyczy tylko części błędów (np. ocean na 20% błędnych zdjęć), AUROC jest umiarkowany (np. 0.6) mimo trafnego słowa. Różnica średnich ma ten sam problem.
+
+**Opcje, jeśli starczy czasu:**
+
+| Wariant | Pytanie badawcze | Priorytet | Uwagi |
+|---|---|---|---|
+| **Score tekstowy z log-odds** | Czy obrazy są w ogóle potrzebne do scoringu? | P2 | Ranking z samych opisów. Prawie za darmo: log-odds z kroku 1.3 już daje taki ranking, wystarczy ocenić go jako scorer. Zależy od captionera. |
+| **VQAScore** (Lin i in. 2024, CLIP-FlanT5, `t2v_metrics`) | Otwarty, lokalny odpowiednik VQA | P3 | Miękkie P(„Yes”) zamiast „tak/nie”; powtarzalne. |
+
+Odrzucone, z uzasadnieniem:
+- **OpenCLIP ViT-H/14, EVA-CLIP, MetaCLIP**: oś wielkości modelu sprawdza już L/14.
+- **SigLIP / SigLIP 2 jako scorer**: zarezerwowany do oceny.
+- **VQA przez Claude i Gemini**: drugi model API nic nie wnosi.
+- **Qwen2.5-VL / LLaVA z P(yes) z logitów**: dubluje VQAScore.
+- **Korelacja z marginesem klasyfikatora**, **Cohen's d** (AUROC wystarczy).
+- **OWLv2 / Grounding DINO**: dobre dla obiektów, słabe dla atrybutów.
+- **Edycja kontrfaktyczna (InstructPix2Pix)**: podobny test przyczynowy jest już opcją P3 w 1.1.6 (Stable Diffusion).
 
 ### 1.4.3 Ocena scoringu
-- **Na stałej liście kandydatów** (np. suma słów ze wszystkich ekstraktorów), żeby oceniać tylko ranking, nie krok ekstrakcji.
+- **Na stałej liście kandydatów** (suma słów ze wszystkich ekstraktorów), żeby oceniać tylko ranking, nie krok ekstrakcji. 4 przebiegi na zbiór.
 - Miary: P@10 (1.1.2) i luka dokładności (1.1.4); pseudo-etykiety (1.1.1) zależą od tego, które słowa są na górze rankingu, więc też reagują na scorer.
 - Rozdział klas (dodatni w jednej klasie = S, w obu = M): czy scorer poprawnie daje S dla słów biasowych.
 
@@ -285,9 +315,9 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1]
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
 3. Krok captioningu: Florence-2 (3 tryby), gpt-5.6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
-4. Krok ekstrakcji: noun chunks, log-odds, KeyBERT, gpt-5.6-luna zwykły i kontrastowy (na captionach ClipCap i Florence-2).
-5. Krok scoringu: backbone'y, ensemble promptów, AUROC/Cohen's d, VQAScore.
-6. Kontrole: model DRO, słownik bez captioningu.
+4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-5.6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.
+5. Krok scoringu: CLIP ViT-L/14, ensemble szablonów, AUROC przy każdym wariancie CLIP (VQA przez GPT już jest). Opcje: score tekstowy z log-odds, VQAScore.
+6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
 
 ### 1.5.4 Tabela wyników (szablon)
