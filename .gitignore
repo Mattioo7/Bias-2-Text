@@ -11,6 +11,9 @@ __pycache__/
 # Data
 data/celeba/
 data/cub/
+data/waterbirds_frame/
+data/waterbirds_object/
+data/celeba25_object/
 *.tar.gz
 
 # Model artifacts

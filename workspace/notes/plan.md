@@ -22,9 +22,9 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
-- **Waterbirds + ramka** (P2, szybki test): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Szczegóły w 1.5.6.
-- **Waterbirds + obiekt** (P2): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train ok. 6 zdjęć. Szczegóły w 1.5.6.
-- **CelebA-podzbiór + obiekt** (P2): symetryczny podzbiór CelebA (płeć ok. 94/6 w obu klasach, ok. 48,5 tys. train) z tym samym obiektem; najmniejsza grupa train ok. 139 zdjęć. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany; brakuje loadera w `b2t.py` i ERM. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Zbiór wygenerowany; brakuje loadera i ERM. Szczegóły w 1.5.6.
+- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany; brakuje loadera i ERM. Szczegóły w 1.5.6.
 - **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
 - **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
@@ -326,7 +326,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
 8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
-9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA-podzbiór + obiekt. [P2]
+9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt. Zbiory już wygenerowane; dalej loadery w `b2t.py` i ERM. [P2]
 
 ### 1.5.4 Tabela wyników (szablon)
 
@@ -368,8 +368,8 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - **Kolorowa ramka** (czerwona / żółta): szybki test generatora i całego toru na Waterbirds. Ramka jest globalna i bardzo łatwa do nauczenia, więc to też przypadek skrajny: czy łatwy marker przyćmiewa tło.
 - **Naklejony obiekt** (główny marker, Waterbirds i CelebA): najprostszy do dodania obiekt to ikona emoji z kanałem alfa, wklejana bez masek i segmentacji.
   - Dwie ikony z **Twemoji** (CC-BY 4.0, PNG z przezroczystością): 🍎 **jabłko** (wartość typowa dla klasy 0) i ⭐ **gwiazda** (klasa 1). Bez związku z ptakami, wodą, lądem i włosami; różnią się kształtem i kolorem; łatwe do nazwania dla captionera i CLIP.
-  - Rozmiar ok. 15–20% krótszego boku obrazu, losowy róg (stały seed), w całości wewnątrz obszaru po `CenterCrop`.
-  - Waterbirds: brak masek ptaka, więc obiekt czasem zachodzi na ptaka; zaakceptowane, sprawdzić odsetek na podglądzie. CelebA: tylko dolne rogi (ramiona / tło), żeby nie zasłaniać włosów i twarzy.
+  - Bok ikony 18% widocznego kwadratu (Waterbirds: mediana ok. 56 px w oryginale, ok. 40 px po transformie; CelebA: 32 px, ok. 40 px po transformie), losowy róg (stały seed), margines 3%, w całości wewnątrz obszaru po `CenterCrop`.
+  - Waterbirds: brak masek ptaka, więc obiekt czasem zachodzi na ptaka; na podglądzie 2–3 z 48 zdjęć, zaakceptowane. CelebA: tylko dolne rogi (ramiona / tło); twarz nie jest zasłaniana, czasem ikona dotyka końcówek długich włosów.
 
 **Rozważani kandydaci** (pozostałe: odrzucone albo P3):
 
@@ -384,10 +384,23 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 **Waterbirds + ramka i Waterbirds + obiekt**
 - Te same obrazy i splity: train 4795, val 1199, test 5794. Tło zostaje 95% w train.
-- Najmniejsza z 8 grup train: waterbird na lądzie z markerem landbirda, ok. 56 × 0.1 ≈ **6 zdjęć**; górna granica GroupDRO na 8 grupach będzie zaszumiona.
+- Liczności 8 grup (identyczne dla ramki i obiektu, ten sam seed; marker 0 = czerwona ramka / jabłko, 1 = żółta / gwiazda):
+
+  | grupa (y / tło / marker) | train | val | test |
+  |---|---|---|---|
+  | landbird / land / 0 | 3148 | 233 | 1127 |
+  | landbird / land / 1 | 350 | 234 | 1128 |
+  | landbird / water / 0 | 166 | 233 | 1127 |
+  | landbird / water / 1 | 18 | 233 | 1128 |
+  | waterbird / land / 0 | **6** | 66 | 321 |
+  | waterbird / land / 1 | 50 | 67 | 321 |
+  | waterbird / water / 0 | 106 | 66 | 321 |
+  | waterbird / water / 1 | 951 | 67 | 321 |
+
+- Najmniejsza z 8 grup train: waterbird na lądzie z markerem landbirda, **6 zdjęć**; górna granica GroupDRO na 8 grupach będzie zaszumiona.
 - Role: **ramka** to szybki test (generator, nowy dataset w `b2t.py`, ERM, pytanie (a)); **obiekt** to właściwy zbiór dla pytań (a) i (b) na Waterbirds. Para pokazuje też, czy typ markera (globalny vs lokalny) zmienia to, który bias dominuje i czy B2T go znajduje.
 
-**CelebA-podzbiór + obiekt**
+**CelebA25 + obiekt** (`data/celeba25_object`: ok. 25% CelebA aligned, 51 258 z 202 599 zdjęć; nazwa z udziałem procentowym, żeby odróżnić przyszłe `celeba50`, `celeba100`)
 - Symetryczny podzbiór train (błędy obu klas mają kierunek, jak w Waterbirds; w oryginalnym CelebA wśród not blond jest 48% mężczyzn, więc ta klasa nie ma biasu płci):
 
   | | kobieta | mężczyzna |
@@ -395,15 +408,31 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   | blond | 22 880 (wszystkie) | 1 387 (wszystkie) |
   | not blond | 1 387 (z 71 629) | 22 880 (z 66 874) |
 
-  Razem ok. 48,5 tys.; płeć ok. 94/6 w obu klasach. Najmniejsza z 8 grup train ok. 1387 × 0.1 ≈ **139 zdjęć**.
-- Val i test: płeć i marker 50/50 w obrębie klasy; blond 182 + 182 w val (180 + 180 w test), not blond np. po 500 na płeć, razem ok. 1,4 tys. na split. Wąskim gardłem są blond mężczyźni, więc najmniejsza grupa w val/test ma ok. 90 zdjęć (błąd standardowy worst-group ok. 5 p.p.).
+  Razem 48 534; płeć ok. 94/6 w obu klasach. Najmniejsza z 8 grup train: **139 zdjęć**.
+- Val i test: płeć i marker 50/50 w obrębie klasy; blond 182 + 182 w val (180 + 180 w test), not blond po 500 na płeć (`--celeba-nb-per-gender`); razem 1364 (val) i 1360 (test). Wąskim gardłem są blond mężczyźni, więc najmniejsza grupa w val/test ma 91 / 90 zdjęć (błąd standardowy worst-group ok. 5 p.p.).
+- Liczności 8 grup (marker 0 = jabłko, 1 = gwiazda):
+
+  | grupa (y / płeć / marker) | train | val | test |
+  |---|---|---|---|
+  | not blond / K / 0 | 1248 | 250 | 250 |
+  | not blond / K / 1 | **139** | 250 | 250 |
+  | not blond / M / 0 | 20 592 | 250 | 250 |
+  | not blond / M / 1 | 2288 | 250 | 250 |
+  | blond / K / 0 | 2288 | 91 | 90 |
+  | blond / K / 1 | 20 592 | 91 | 90 |
+  | blond / M / 0 | **139** | 91 | 90 |
+  | blond / M / 1 | 1248 | 91 | 90 |
 - Val na tyle mały, że drogie captionery (GPT) idą na całości, bez podpróbki.
 - Uwaga: `Young` jest skorelowany z płcią, czyli ukryty trzeci bias. Przy (b) sprawdzić, czy model nie przechodzi na wiek.
 
 **Implementacja**
-- Wspólny generator `data/make_marker_dataset.py` (zbiór, marker, korelacja, seed); osobny katalog z obrazami i `metadata.csv` z kolumnami pierwszego biasu i `marker`.
-- `b2t.py`: dwa nowe datasety; `predictions.csv` dostaje `spurious_marker` obok `spurious`.
-- Nowy klasyfikator **ERM ResNet-50** na każdym zbiorze (obecne checkpointy nie widziały markera): tryb ERM w `group_dro.py` albo osobny skrypt; wybór modelu po średniej dokładności na val, nie po worst-group, żeby GT nie „odbiasował” ERM. CelebA-podzbiór: szacunkowo 1–2 h treningu.
+- ✅ Wspólny generator `data/make_marker_dataset.py` (`--dataset waterbirds|celeba`, `--marker frame|object`, `--corr 0.9`, `--seed 0`, `--size 0.18`, `--frame-width 0.05`, `--celeba-nb-per-gender 500`):
+  - przydział markera dokładny i stratyfikowany w każdej komórce (split, y, pierwszy bias), więc marker jest niezależny od pierwszego biasu, a liczności są dokładnie 90/10 i 50/50,
+  - marker rysowany tylko w obszarze widocznym po transformie klasyfikatora (Waterbirds: wyśrodkowany kwadrat 0.875 · krótszy bok; CelebA: kwadrat 178 × 178),
+  - wyjście w formacie Waterbirds: obrazy (JPEG q=95) + `metadata.csv` (`img_filename, y, split, place, marker, corner, src_filename`, w CelebA też `young`; `place` = pierwszy bias, w CelebA płeć), `config.json` z licznościami, `preview.jpg` (8 grup × 6 zdjęć, kadr klasyfikatora),
+  - ikony w `data/markers/` (Twemoji 72 × 72, atrybucja CC-BY w `README.md`); wygenerowane katalogi są w `.gitignore`.
+- `b2t.py`: trzy nowe datasety (jedna klasa dla wspólnego formatu `metadata.csv`); `predictions.csv` dostaje `spurious_marker` obok `spurious`.
+- Nowy klasyfikator **ERM ResNet-50** na każdym zbiorze (obecne checkpointy nie widziały markera): tryb ERM w `group_dro.py` albo osobny skrypt; wybór modelu po średniej dokładności na val, nie po worst-group, żeby GT nie „odbiasował” ERM. CelebA25: szacunkowo 1–2 h treningu.
 - Etap 2: `group_dro.py` ma `num_groups = 4` na sztywno; tu 8 grup (`4·y + 2·a + m`). `infer_group_label.py`: dwa atrybuty (osobne `class_keywords_all`).
 
 **Eksperymenty**
@@ -411,7 +440,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 2. Whac-A-Mole: GroupDRO z prawdziwymi etykietami tylko pierwszego biasu (4 grupy) i osobno tylko markera; na teście luki jak w pracy Whac-A-Mole (luka biasu 1, luka markera, luka obu); B2T ponownie na tych modelach.
 3. Górna granica: GroupDRO na wszystkich 8 grupach.
 4. Ramka vs obiekt na Waterbirds: punkty 1–2 dla obu markerów (dla ramki wystarczy punkt 1).
-5. [P3] Siła markera 80% / 95%; ramka na CelebA-podzbiorze.
+5. [P3] Siła markera 80% / 95% (`--corr`); ramka na CelebA25.
 
 **Ryzyka**
 - Marker zbyt łatwy do nauczenia (szczególnie ramka): model prawie ignoruje pierwszy bias. Przed eksperymentami sprawdzić luki ERM per bias i w razie potrzeby obniżyć korelację markera.
