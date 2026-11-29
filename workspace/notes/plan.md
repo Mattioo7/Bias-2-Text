@@ -21,6 +21,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **Waterbirds**: bias tła (land/water), GT w kolumnie `spurious`.
 - ✅ **CelebA aligned** (`-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - Planowane: **Colored MNIST** (bias koloru cyfry, kontrolowana siła biasu), **UrbanCars** (dwa biasy naraz: tło + współwystępujący obiekt), **bFFHQ** (twarze, bias wiek ↔ płeć).
+- **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
 
 ### Etap 1: odkrywanie biasu przez B2T
 
@@ -77,7 +78,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu i jedna dla zbiorów bez niego.
 
-**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
+**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
 - Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
@@ -319,12 +320,30 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 5. Krok scoringu: CLIP ViT-L/14, ensemble szablonów, AUROC przy każdym wariancie CLIP (VQA przez GPT już jest). Opcje: score tekstowy z log-odds, VQAScore.
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
+8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
 
 ### 1.5.4 Tabela wyników (szablon)
 
 | Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Luka dokładności (bez GT) | Worst-group po DRO | Koszt / 1000 obr. |
 |---|---|---|---|---|---|---|---|
 | ClipCap | YAKE | CLIP B/32 | | | | | |
+
+### 1.5.5 Odłożony test: ISIC 2018 z adnotacjami artefaktów [P2]
+- **Zbiór**: ISIC 2018 Task 1/2 (melanoma vs benign) z ręcznymi adnotacjami 7 artefaktów od Bissoto i in. 2020 („Debiasing Skin Lesion Datasets and Models? Not So Fast”, arXiv 2004.11457): m.in. ciemne rogi (winietowanie), linijka, ślady markera, plastry. Drugi oznaczony zbiór tych autorów: Interactive Atlas of Dermoscopy (sprawdzenie, czy wynik się powtarza).
+- **Cel**: sprawdzić, czy najlepsza konfiguracja z Waterbirds/CelebA wygrywa z baseline z pracy na zbiorze, na którym nie była wybierana. Bias jest nieoczywisty (nie tło, nie płeć) i trafia w słabe punkty baseline'u:
+  - ClipCap (COCO) źle opisuje dermoskopię, a artefakty to drobne szczegóły, nie główny obiekt,
+  - YAKE wyciąga słowa częste w opisach, czyli słowa o samej zmianie,
+  - „a photo of a {w}” słabo działa z cechami jakości obrazu.
+- **Tylko dwie konfiguracje**: baseline (ClipCap + YAKE + CLIP B/32) i najlepsza z 1.5.1. Bez strojenia pod ISIC.
+- **GT**: każdy artefakt to osobna kolumna `spurious`; miary 1.1.1, 1.1.2 i 1.1.4 liczone per artefakt. Kilka biasów naraz pokazuje, czy konfiguracja znajduje więcej niż jeden.
+- **Przygotowanie**:
+  - Klasyfikator: ERM ResNet-50 trenowany na ISIC, tak jak dla Waterbirds.
+  - Przed oceną sprawdzić korelację artefakt ↔ klasa (train) i artefakt ↔ błędy ERM (val). Do oceny brać tylko artefakty związane z błędami.
+- **Ryzyka**:
+  - **Plastry** mogą występować tylko w benign (jak w Rieger i in. 2020). Wtedy słowo „patch” jest niedoreprezentowane w błędach i B2T z założenia go nie znajdzie. Preferować artefakty obecne w obu klasach (linijka, marker, ciemne rogi).
+  - Mały val, czyli mało błędów: przedziały ufności z bootstrapu.
+- **Zapas**, jeśli korelacje okażą się za słabe: mały zbiór z kontrolowanym, wstrzykniętym biasem niezwiązanym z obiektem (znacznik czasu w rogu, winietowanie, odcień sepii) o zadanej sile. GT i siła są znane, ale zbiór jest sztuczny.
+- Odrzucone: **MetaShift** (cat/dog × indoor/outdoor), bo to znowu bias kontekstu, jak w Waterbirds.
 
 ---
 
