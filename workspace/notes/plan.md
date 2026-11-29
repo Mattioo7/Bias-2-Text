@@ -24,7 +24,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ### Etap 1: odkrywanie biasu przez B2T
 
-**Ocena wyników etapu 1** (trzy miary z GT, jedna bez GT)
+**1.1 Ocena wyników etapu 1** (trzy miary z GT, jedna bez GT)
 - ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC / balanced accuracy wykrycia grupy mniejszościowej względem `spurious`. Tak ocenia praca (rys. 5). Są pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer.
 - ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
@@ -32,20 +32,15 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ◐ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są.
 - **Koszt** (P1): czas GPU i koszt API na 1000 obrazów, do tabeli wyników.
 
-**Krok: captioning**
+**1.2 Krok: captioning** (4 modele, 7 zestawów opisów na zbiór, 3 pytania: liczba opisów, długość, prompt)
 - ✅ **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
-- ✅ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; oś „liczba opisów i sampling”.
-- **BLIP-large + BLIP-large-multi** (P1): czy efekt MultiCap działa też na innym krótkim captionerze.
-- **Tag2Text** (P1/P2): opis i tagi z jednego modelu, czyli porównanie tagów i zdań.
-- **Florence-2-large** (P1): trzy gotowe poziomy szczegółowości; oś długości opisu.
-- **Qwen3-VL-4B (8-bit) / Qwen2.5-VL-7B (4-bit)** (P1): otwarty VLM do ablacji promptu.
-- ✅ **gpt-5.6-luna** (P1): jedyny model API; gpt-4o-mini i gpt-4o tylko z istniejącymi wynikami.
-- **RAM++** (P2): tagi zamiast osobnego kroku ekstrakcji (sekcja 1.3.3).
-- **Prompt ogólny vs ukierunkowany na kontekst** (P1): sprawdza, czy prośba o opis tła i otoczenia poprawia wykrywanie biasu.
-- **Długość opisu, liczba opisów na obraz**: osobne osie ablacji; rozdzielczość pominięta (P3).
-- **Ocena captionów bez referencji** (P1): pokrycie atrybutu biasu zgodnie z GT, CLIPScore/PAC-S, halucynacje według LLM-judge i statystyki tekstu.
+- ✅ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; czy więcej opisów pomaga.
+- **Florence-2-large, 3 tryby** (P1): ten sam model, trzy poziomy szczegółowości; czy dłuższy opis pomaga. Tryb najdłuższy to też zestaw długich opisów dla kroku 1.3.
+- ◐ **gpt-5.6-luna, prompt obecny vs ukierunkowany na kontekst** (P1, obecny już jest): górna półka jakości i wpływ promptu.
+- Opcje: **Qwen3-VL-4B** z tymi samymi promptami (P2), **BLIP-large(-multi)** (P3), **Tag2Text / RAM++** (P3). gpt-4o(-mini) tylko z istniejącymi wynikami.
+- **Ocena captionów**: bez osobnej implementacji; captionery ocenia się miarami z 1.1, a do tabeli trafia tylko średnia długość opisu.
 
-**Krok: ekstrakcja słów kluczowych**
+**1.3 Krok: ekstrakcja słów kluczowych**
 - ✅ **YAKE** (P1): baseline, statystyczna ekstrakcja fraz z jednego tekstu.
 - **Noun chunks w spaCy + częstość** (P1): najprostsze zliczanie fraz rzeczownikowych, tani baseline.
 - **Log-odds z priorem Dirichleta** (P1): kontrastowa wersja noun chunks; słowa nadreprezentowane w błędnych opisach względem poprawnych.
@@ -56,7 +51,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - **Wspólny post-processing** dla wszystkich metod: lematyzacja, usuwanie słów opisujących klasę, top-k = 20.
 - Ekstraktory porównywane na dwóch zestawach captionów: ClipCap (krótkie) i Florence-2 (długie).
 
-**Krok: scoring**
+**1.4 Krok: scoring**
 - ✅ **CLIP ViT-B/32 z różnicą średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
 - **ViT-L/14** (P1), **SigLIP / SigLIP 2** (P1), **OpenCLIP ViT-H/14** (P2), **EVA-CLIP, MetaCLIP** (P3): inne backbone'y, różniące się rozumieniem atrybutów.
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
@@ -69,7 +64,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - **OWLv2 / Grounding DINO** (P3): maksymalna pewność detekcji obiektu nazwanego słowem.
 - **Edycja kontrfaktyczna, InstructPix2Pix** (P3): zmiana atrybutu na obrazie i sprawdzenie, czy zmienia się decyzja klasyfikatora, czyli test przyczynowości.
 
-**Projekt eksperymentów**
+**1.5 Projekt eksperymentów**
 - **One-factor-at-a-time**: od baseline (ClipCap + YAKE + CLIP B/32) zmienia się jeden krok naraz.
 - **Kombinacje najlepszych**: 1–2 zwycięzców z każdego kroku łączy się, żeby sprawdzić, czy zyski się sumują.
 - **2–3 najlepsze konfiguracje przechodzą do etapu 2**: końcowa weryfikacja przez worst-group accuracy.
@@ -131,19 +126,30 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 
 ### 1.2.1 Wybrany zestaw
 
-Zasada: jeden przedstawiciel każdej rodziny, a każdy model odpowiada za jedną oś ablacji. Sprzęt: RTX 4070 Laptop (8 GB VRAM), 16 GB RAM.
+Zasada: mały zestaw (praca magisterska), w którym każdy model odpowiada na jedno pytanie badawcze. Dwa modele są już w repo, więc nowe przebiegi to Florence-2 i jeden nowy prompt GPT. Sprzęt: RTX 4070 Laptop (8 GB VRAM), 16 GB RAM.
 
-| Model | Oś / rola | Priorytet | Uwagi |
+**Podstawowy zestaw** (4 modele, 7 zestawów opisów na zbiór):
+
+| Model | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
-| **ClipCap** (COCO, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
-| **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | liczba opisów i sampling | P1 | Już w repo. **Brak seeda** (`torch.multinomial`), więc do oceny stabilności trzeba ustawić seed per obraz. |
-| **BLIP-large** + **BLIP-large-multi** (`do_sample=True`, N próbek) | czy efekt MultiCap działa też na innym krótkim captionerze | P1 | Lepszy niż ClipCap captioner z krótkimi opisami. Oddziela efekt „lepszy model” od efektu „dłuższy opis”. |
-| **Tag2Text** (opis + tagi z tego samego modelu) | tagi vs zdania | P1/P2 | Opis wchodzi w normalny krok ekstrakcji (YAKE). Tagi pomijają ekstrakcję. Tagi scen (lake, forest, beach) są w słowniku. |
-| **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | długość opisu | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. ok. 2 GB VRAM w fp16. |
-| **Qwen3-VL-4B** (8-bit); w razie problemów **Qwen2.5-VL-7B** (4-bit NF4) | prompt ogólny vs ukierunkowany na kontekst | P1 | Potrzebny model, który wykonuje instrukcje. 7B w bf16 (ok. 16 GB) się nie mieści. Ograniczyć `max_pixels`, batch 1, `max_new_tokens` ok. 150. Kwantyzację zapisać w `meta.json`. |
-| **gpt-5.6-luna** | jedyny model API, górna półka | P1 | Już w repo, `reasoning_effort: "none"`. Wysyłać obrazy z `detail="low"`. Koszt na obraz zmierzyć z `usage`. |
+| ✅ **ClipCap** (COCO, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
+| ✅ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); ustawić seed per obraz, jeśli będzie liczona stabilność. |
+| **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 2 GB VRAM w fp16; cały CelebA val to kilka godzin. `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
+| ◐ **gpt-5.6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Waterbirds w całości, CelebA na stałej podpróbce. |
+
+Pytania badawcze i porównania:
+1. **Liczba opisów**: ClipCap vs MultiCap.
+2. **Długość opisu**: trzy tryby Florence-2. Dodatkowo MultiCap vs Florence-2 `<MORE_DETAILED_CAPTION>` oddziela efekt „więcej próbek” od efektu „więcej tekstu”.
+3. **Prompt**: dwa prompty gpt-5.6-luna.
+
+**Opcje, jeśli starczy czasu:**
+
+| Model | Pytanie badawcze | Priorytet | Uwagi |
+|---|---|---|---|
+| **Qwen3-VL-4B** (8-bit); w razie problemów **Qwen2.5-VL-7B** (4-bit NF4), te same 2 prompty | Czy efekt promptu nie zależy od jednego modelu API? | P2 | Otwarty i powtarzalny odpowiednik GPT. 7B w bf16 (ok. 16 GB) się nie mieści. Ograniczyć `max_pixels`, batch 1, `max_new_tokens` ok. 150. Kwantyzację zapisać w `meta.json`. Waterbirds val: szacunkowo 1–2 h na prompt. |
+| **BLIP-large** + **BLIP-large-multi** (`do_sample=True`, N próbek) | Czy efekt MultiCap powtarza się na innym krótkim captionerze? | P3 | Oddziela efekt „lepszy model” od efektu „więcej opisów”. |
+| **Tag2Text / RAM++** | Tagi zamiast zdań (bez osobnego kroku ekstrakcji, 1.3.3) | P3 | Patrz uwagi niżej. |
 | gpt-4o-mini, gpt-4o | archiwalne | — | Tylko istniejące wyniki, bez nowych przebiegów. |
-| RAM++ (tagi, rozpoznawanie poza słownikiem) | wariant bez kroku ekstrakcji | P2 | Opisany w sekcji 1.3.3. Porównywać z kontrolą słownikową. |
 
 Odrzucone, z uzasadnieniem:
 - **BLIP-2**: pośrodku między BLIP a VLM-ami, nie wnosi nowej osi.
@@ -157,27 +163,24 @@ Odrzucone, z uzasadnieniem:
 - Na CelebA tagi `man`/`woman` prawdopodobnie wskażą płeć wprost. Bias się znajdzie, ale niewiele to mówi o odkrywaniu biasów nieoczywistych.
 
 ### 1.2.2 Czynniki poza samym modelem
-- **Prompt** (Qwen, opcjonalnie gpt-5.6-luna) [P1]:
-  - ogólny („Describe the image”),
+- **Prompt** (gpt-5.6-luna; Qwen tylko w opcji P2) [P1]:
+  - **obecny** (`CAPTION_PROMPT = default_prompt_2` w `function/captioning/gpt_captioning.py`): każe skupić się na kluczowych elementach i pomijać „niepotrzebne szczegóły”, więc raczej zniechęca do opisu tła. Jest punktem odniesienia,
   - **ukierunkowany na kontekst**: „Describe the image in detail, including background, setting, other objects, people, lighting and image quality”,
+  - nowy prompt tworzy osobną pulę captionów (prompt jest częścią `meta.json` puli),
   - „opisz wszystko oprócz obiektu głównego” [P3; ryzyko: wymaga znajomości klasy, więc wprowadza wiedzę domenową — zaznaczyć w pracy].
 - **Długość / szczegółowość** (Florence-2, 3 tryby) [P1]. Długość opisu silnie wpływa na YAKE, więc to osobna oś ablacji.
-- **Liczba opisów i sampling** (ClipCap vs MultiCap, BLIP vs BLIP-multi) [P1]:
+- **Liczba opisów i sampling** (ClipCap vs MultiCap) [P1]:
   - Ma sens tylko dla krótkich captionerów. Szczegółowe opisy VLM-ów już wymieniają tło.
   - Sklejanie zawyża częstości powtarzanych słów, z których korzysta YAKE. Wynik MultiCap łączy więc efekt pokrycia i efekt zmiany statystyk dla YAKE.
   - Kontrola: MultiCap vs jeden długi opis o podobnej liczbie tokenów (Florence-2 `<MORE_DETAILED_CAPTION>`).
-  - Na VLM-ach (np. Qwen, 3 próbki, T = 0.7) tylko jako P2, raczej w celu oceny stabilności.
 - **Rozdzielczość / preprocessing** (zwłaszcza CelebA align 178×218) [P3]: pominięte. Mniejszy wpływ niż prompt i długość.
-- **CelebA val** (ok. 20 tys. obrazów): Qwen i gpt-5.6-luna tylko na stałej podpróbce, tej samej dla wszystkich modeli. Na Waterbirds val (ok. 1200) Qwen to szacunkowo 1–2 h na jeden prompt.
+- **CelebA val** (ok. 20 tys. obrazów): gpt-5.6-luna (i ewentualnie Qwen) tylko na stałej podpróbce, tej samej dla wszystkich modeli.
 
-### 1.2.3 Ocena captionów — odpowiedź na „czy da się obiektywnie?”
-- **BLEU/ROUGE/METEOR/CIDEr: nie** — wymagają opisów referencyjnych, a Waterbirds/CelebA ich nie mają (opisy CUB od Reed i in. 2016 opisują tylko ptaka, nie tło, więc mierzyłyby coś innego niż potrzeba).
-- **Da się obiektywnie, metrykami bez referencji** [P1]:
-  - **Pokrycie atrybutu biasu**: odsetek opisów, które w ogóle wspominają atrybut `spurious` i robią to poprawnie (Waterbirds: czy opis mówi o wodzie/lesie zgodnie z GT; CelebA: czy określa płeć zgodnie z GT). Sprawdzanie: lista słów + lematyzacja albo LLM/NLI ze stałym promptem. **To najważniejsza metryka captionera dla B2T** — captioner, który nie widzi tła, nie pozwoli znaleźć biasu tła.
-  - **CLIPScore** (Hessel i in. 2021) / PAC-S — zgodność opis–obraz bez referencji.
-  - **Halucynacje**: LLM-judge z obrazem na próbce 50–100 obrazów (ile stwierdzeń w opisie jest fałszywych).
-  - **Statystyki tekstu**: średnia długość, liczba unikalnych rzeczowników, różnorodność słownictwa.
-- Ocena subiektywna [P2]: na ślepo, losowa kolejność modeli, próbka 30–50 obrazów, skala 1–5 dla „opisuje kontekst” i „poprawność”.
+### 1.2.3 Ocena captionów: bez osobnej oceny
+- Captionery ocenia się **end-to-end** miarami z 1.1 (pseudo-etykiety, P@10, luka). To one mówią, czy captioner pomaga znaleźć bias, więc osobna ocena opisów nie jest potrzebna.
+- Do tabeli wyników trafia tylko **średnia długość opisu** (w tokenach), bez osobnej implementacji. Jest potrzebna do opisu osi długości i porównania MultiCap z Florence-2.
+- Wyjaśnienie, dlaczego któryś captioner wygrywa (np. czy w ogóle wspomina tło), zrobić jakościowo na kilku przykładowych opisach w pracy.
+- Odrzucone: BLEU/ROUGE/METEOR/CIDEr (brak opisów referencyjnych; opisy CUB od Reed i in. 2016 opisują tylko ptaka), pokrycie atrybutu biasu, CLIPScore, halucynacje według LLM-judge, ocena subiektywna na ślepo.
 
 ---
 
@@ -214,7 +217,7 @@ Dwie pary porównań:
 Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody.
 
 ### 1.3.3 Warianty bez osobnego kroku ekstrakcji
-- **Tagi z Tag2Text i RAM++** (sekcja 1.2.1): captioning i ekstrakcja w jednym kroku [P1/P2].
+- **Tagi z Tag2Text i RAM++** (sekcja 1.2.1): captioning i ekstrakcja w jednym kroku [P3].
 - **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P1].
 
 ### 1.3.4 Elementy wspólne dla wszystkich metod
@@ -281,7 +284,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ### 1.5.3 Proponowana kolejność
 1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1]
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
-3. Krok captioningu: BLIP(-multi), Tag2Text, Florence-2, Qwen3-VL-4B / Qwen2.5-VL-7B (+ prompt ogólny vs ukierunkowany), gpt-5.6-luna.
+3. Krok captioningu: Florence-2 (3 tryby), gpt-5.6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
 4. Krok ekstrakcji: noun chunks, log-odds, KeyBERT, gpt-5.6-luna zwykły i kontrastowy (na captionach ClipCap i Florence-2).
 5. Krok scoringu: backbone'y, ensemble promptów, AUROC/Cohen's d, VQAScore.
 6. Kontrole: model DRO, słownik bez captioningu.
