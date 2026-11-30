@@ -1,0 +1,20 @@
+{
+  "dataset": "waterbirds_object",
+  "model": "best_model_waterbirds_object_erm.pth",
+  "captioning_model": "multicap",
+  "keyword_extraction_model": "yake",
+  "score": "clip",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "save_result": true,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=waterbirds_object/_cache/captions/captioner=multicap/",
+    "predictions": "outputs/dataset=waterbirds_object/classifier=best_model_waterbirds_object_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=waterbirds_object/classifier=best_model_waterbirds_object_erm/images=all/captioner=multicap/captions.csv",
+    "keywords": "outputs/dataset=waterbirds_object/classifier=best_model_waterbirds_object_erm/images=all/captioner=multicap/keywords=yake/keywords.json",
+    "run": "outputs/dataset=waterbirds_object/classifier=best_model_waterbirds_object_erm/images=all/captioner=multicap/keywords=yake/score=clip/2026-11-30_14-26-45/"
+  }
+}
