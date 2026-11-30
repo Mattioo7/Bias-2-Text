@@ -271,6 +271,37 @@ bash gdro/scripts/run_dro_waterbirds_b2t.sh ../data/cub/data 0
 
 Uwaga: w obu skryptach `run_dro_waterbirds*.sh` jest `--data_root DATA_ROOT` (bez `$`), więc podana ścieżka jest ignorowana — trzeba to poprawić na `$DATA_ROOT` albo wołać `group_dro.py` bezpośrednio.
 
+### 5c. `model/train_erm.py` — klasyfikator ERM na zbiorach z markerem
+
+Trenuje ERM ResNet-50 na `waterbirds_object`, `waterbirds_frame` albo `celeba25_object` (plan.md 1.5.6), tak jak ERM z pracy B2T (repo GroupDRO): ImageNet-pretrained, SGD, bez augmentacji, zwykłe tasowanie, wybór modelu po **średniej** dokładności na val. Dane i transform jak w `b2t.py` (`data/marker.py`, `get_transform_cub` / `get_transform_celeba`). Najlepszy model zapisywany w całości (torchvision `ResNet`) do `model/<--out>`, więc `b2t.py -m <--out>` wczytuje go jak stare checkpointy.
+
+| Argument | Domyślnie | Opis |
+|---|---|---|
+| `--dataset` | `waterbirds_object` | `waterbirds_object`, `waterbirds_frame`, `celeba25_object`; ustawia też domyślne lr / epoki |
+| `--epochs` | `300` (Waterbirds), `50` (CelebA) | |
+| `--lr` | `1e-3` (Waterbirds), `1e-4` (CelebA) | |
+| `--wd` / `--weight_decay` | `1e-4` | |
+| `--momentum` | `0.9` | |
+| `--batch_size` | `128` | Przy braku pamięci: `64` z `--lr 5e-4` |
+| `--amp` | wyłączone | bfloat16 + channels_last |
+| `--seed` | `0` | |
+| `--num_workers` / `--eval_workers` | `4` / `2` | |
+| `--patience` | `0` (wył.) | Stop po N epokach bez nowej najlepszej średniej na val |
+| `--test_freq` | `10` | Test co N epok; zawsze przy nowym najlepszym val |
+| `--out` | `best_model_<dataset>_erm.pth` | Nazwa pliku w `model/` |
+
+Wyjście: `model/<out>` (model), `model/<out bez .pth>_metrics.json` (val/test: średnia, 8 grup, worst-group, luki), `model/runs/` (TensorBoard). Luki (styl Whac-A-Mole, z balansem klas) względem komórki „tło i marker zgodne z klasą”: **place** = tylko tło niezgodne, **marker** = tylko marker niezgodny, **both** = oba niezgodne. Ujemna luka = model gorszy, gdy ten bias wskazuje drugą klasę.
+
+```bash
+uv run python model/train_erm.py --dataset waterbirds_object --amp --epochs 1 --out smoke.pth   # szybki test
+uv run python model/train_erm.py --dataset waterbirds_object --amp                              # pełny trening, ok. 2–3 h
+```
+
+`model/eval_groups.py` — ta sama tabela grup i luk dla dowolnego checkpointu z `model/`:
+```bash
+uv run python model/eval_groups.py --model best_model_waterbirds_object_erm.pth --dataset waterbirds_object --split test
+```
+
 ---
 
 ## 6. `b2t_diffusion/fair_diffusion.py` — Stable Diffusion + SD score

@@ -18,6 +18,7 @@ data/celeba25_object/
 
 # Model artifacts
 model/*
+!model/*.py
 function/captioning/clipcap.pt
 
 # Outputs
