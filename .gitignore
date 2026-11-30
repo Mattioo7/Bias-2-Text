@@ -14,6 +14,7 @@ data/cub/
 data/waterbirds_frame/
 data/waterbirds_object/
 data/celeba25_object/
+data/celeba50_object/
 *.tar.gz
 
 # Model artifacts

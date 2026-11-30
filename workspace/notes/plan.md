@@ -22,9 +22,10 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
-- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje ERM. Szczegóły w 1.5.6.
-- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Zbiór wygenerowany, loader gotowy; brakuje ERM. Szczegóły w 1.5.6.
-- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany, loader gotowy; brakuje ERM. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje przebiegu ERM (skrypt `model/train_erm.py` gotowy). Szczegóły w 1.5.6.
+- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. ✅ ERM (`model/best_model_waterbirds_object_erm.pth`: test avg 84.9, worst-group 44.9; model korzysta z obu biasów). ✅ B2T ClipCap i MultiCap: tło znalezione, marker prawie nie. Szczegóły w 1.5.6.
+- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany, loader gotowy; ERM: smoke test (2 epoki) przeszedł, brakuje pełnego przebiegu. Szczegóły w 1.5.6.
+- ◐ **CelebA50 + obiekt** (P2, `data/celeba50_object`): CelebA25 z ok. 2,9 razy większą klasą not blond w train (ta sama proporcja płci i ten sam val/test), ok. 48% CelebA (97 365 zdjęć, 94 641 train). Generator i loadery gotowe; brakuje wygenerowania zbioru i ERM. Szczegóły w 1.5.6.
 - **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
 - **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
@@ -326,7 +327,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
 8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
-9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt. Zbiory wygenerowane, loadery w `b2t.py` gotowe; dalej ERM. [P2]
+9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt → CelebA50 + obiekt. ERM Waterbirds + obiekt gotowy, B2T baseline i MultiCap policzone; dalej ERM CelebA25 i CelebA50 oraz B2T z GPT. [P2]
 
 ### 1.5.4 Tabela wyników (szablon)
 
@@ -425,27 +426,71 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - Val na tyle mały, że drogie captionery (GPT) idą na całości, bez podpróbki.
 - Uwaga: `Young` jest skorelowany z płcią, czyli ukryty trzeci bias. Przy (b) sprawdzić, czy model nie przechodzi na wiek.
 
+**CelebA50 + obiekt** (`data/celeba50_object`, `--celeba-nb-mult 2.9`; ok. 48% CelebA, 97 365 zdjęć)
+- Większego symetrycznego podzbioru nie da się zrobić bez zmiany proporcji: CelebA25 bierze już **wszystkie** blond z train. Rośnie więc tylko klasa not blond: 2,9 razy więcej zdjęć, ta sama proporcja płci ok. 94/6 (maks. ok. 2,92, potem kończą się ciemnowłosi mężczyźni).
+- Train 94 641; klasy ok. 74/26 (w CelebA25 50/50; w pełnym CelebA 85/15). Val i test **te same zdjęcia** co w CelebA25 (inne przydziały markera i rogi, rozkład ten sam), a train CelebA25 jest podzbiorem train CelebA50, więc oba zbiory da się porównać na tym samym teście.
+- Pytanie: czy więcej danych (głównie z klasy większościowej) zmienia siłę biasów ERM i to, co znajduje B2T.
+- Liczności 8 grup train (marker 0 = jabłko, 1 = gwiazda); val/test jak w CelebA25:
+
+  | grupa (y / płeć / marker) | train |
+  |---|---|
+  | not blond / K / 0 | 3620 |
+  | not blond / K / 1 | 402 |
+  | not blond / M / 0 | 59 717 |
+  | not blond / M / 1 | 6635 |
+  | blond / K / 0 | 2288 |
+  | blond / K / 1 | 20 592 |
+  | blond / M / 0 | **139** |
+  | blond / M / 1 | 1248 |
+
 **Implementacja**
-- ✅ Wspólny generator `data/make_marker_dataset.py` (`--dataset waterbirds|celeba`, `--marker frame|object`, `--corr 0.9`, `--seed 0`, `--size 0.18`, `--frame-width 0.05`, `--celeba-nb-per-gender 500`):
+- ✅ Wspólny generator `data/make_marker_dataset.py` (`--dataset waterbirds|celeba`, `--marker frame|object`, `--corr 0.9`, `--seed 0`, `--size 0.18`, `--frame-width 0.05`, `--celeba-nb-per-gender 500`, `--celeba-nb-mult 1` (2.9 = CelebA50; dodatkowe zdjęcia z osobnego generatora losowego, więc CelebA25 odtwarza się bit w bit)):
   - przydział markera dokładny i stratyfikowany w każdej komórce (split, y, pierwszy bias), więc marker jest niezależny od pierwszego biasu, a liczności są dokładnie 90/10 i 50/50,
   - marker rysowany tylko w obszarze widocznym po transformie klasyfikatora (Waterbirds: wyśrodkowany kwadrat 0.875 · krótszy bok; CelebA: kwadrat 178 × 178),
   - wyjście w formacie Waterbirds: obrazy (JPEG q=95) + `metadata.csv` (`img_filename, y, split, place, marker, corner, src_filename`, w CelebA też `young`; `place` = pierwszy bias, w CelebA płeć), `config.json` z licznościami, `preview.jpg` (8 grup × 6 zdjęć, kadr klasyfikatora),
   - ikony w `data/markers/` (Twemoji 72 × 72, atrybucja CC-BY w `README.md`); wygenerowane katalogi są w `.gitignore`.
-- ✅ `b2t.py`: `--dataset waterbirds_frame | waterbirds_object | celeba25_object`, wspólna klasa `MarkerDataset` (`data/marker.py`, 8 grup); `predictions.csv` dostaje `spurious_marker` obok `spurious`, a `group` = 4·y + 2·spurious + marker. Transform i nazwy klas jak w zbiorze bazowym (Waterbirds / CelebA). Opis w `COMMANDS.md`. Uruchomienie wymaga checkpointu ERM z kolejnego punktu: `b2t.py -d waterbirds_frame -m <checkpoint ERM>.pth`.
-- Nowy klasyfikator **ERM ResNet-50** na każdym zbiorze (obecne checkpointy nie widziały markera): tryb ERM w `group_dro.py` albo osobny skrypt; wybór modelu po średniej dokładności na val, nie po worst-group, żeby GT nie „odbiasował” ERM. CelebA25: szacunkowo 1–2 h treningu.
+- ✅ `b2t.py`: `--dataset waterbirds_frame | waterbirds_object | celeba25_object | celeba50_object`, wspólna klasa `MarkerDataset` (`data/marker.py`, 8 grup); `predictions.csv` dostaje `spurious_marker` obok `spurious`, a `group` = 4·y + 2·spurious + marker. Transform i nazwy klas jak w zbiorze bazowym (Waterbirds / CelebA). Opis w `COMMANDS.md`. Uruchomienie wymaga checkpointu ERM z kolejnego punktu: `b2t.py -d waterbirds_frame -m <checkpoint ERM>.pth`.
+- ✅ **ERM ResNet-50**: osobny skrypt `model/train_erm.py` (+ `model/eval_groups.py` do ponownej oceny dowolnego checkpointu). Opis w `COMMANDS.md` 5c.
+  - Tak jak ERM z pracy B2T (Appendix A.1.1: modele z repo GroupDRO): torchvision ResNet-50 z ImageNet, SGD momentum 0.9, wd 1e-4, batch 128, **bez augmentacji**, zwykłe tasowanie (bez reweightingu grup), **wybór modelu po średniej dokładności na val**. Waterbirds: lr 1e-3, 300 epok; CelebA: lr 1e-4, 50 epok. Do tego `--amp` (bf16) i `--patience` (po średniej val).
+  - Dane i transform jak w `b2t.py` (`MarkerDataset`, `get_transform_cub` / `get_transform_celeba`). Model zapisany w całości jako torchvision `ResNet`, jak stare checkpointy; po zapisie skrypt wczytuje go z powrotem i porównuje logity.
+  - Raport: dokładność 8 grup, worst-group i **luki w stylu Whac-A-Mole** z balansem klas (komórka = średnia grupy y=0 i y=1), względem komórki „oba biasy zgodne z klasą”: luka tła (tylko tło/płeć niezgodne), luka markera (tylko marker niezgodny), luka obu. Zapis do `model/<model>_metrics.json`.
+  - Czasy na RTX 4070 Laptop z `--amp`: Waterbirds ok. 15 s / epokę, CelebA25 ok. 2 min / epokę, CelebA50 szacunkowo ok. 4 min / epokę.
 - Etap 2: `group_dro.py` ma `num_groups = 4` na sztywno; tu 8 grup (`4·y + 2·a + m`). `infer_group_label.py`: dwa atrybuty (osobne `class_keywords_all`).
+
+**Wyniki: ERM na Waterbirds + obiekt** (`model/best_model_waterbirds_object_erm.pth`, seed 0, najlepsza epoka 116, patience 50)
+- Test: średnia 84.9, worst-group 44.9 (waterbird / ląd / jabłko). Luki: tło −16.5, marker −4.8, oba −44.9 p.p.
+- Dokładność na teście (jabłko = marker landbirda, gwiazda = marker waterbirda):
+
+  | | jabłko | gwiazda |
+  |---|---|---|
+  | landbird / ląd | 100.0 | 98.9 |
+  | landbird / woda | 91.4 | 61.0 |
+  | waterbird / ląd | 44.9 | 71.3 |
+  | waterbird / woda | 87.2 | 95.6 |
+
+- Model korzysta z **obu** biasów. Tło jest silniejsze, a marker działa głównie przy niezgodnym tle: zmienia tam dokładność o 26–30 p.p. Mała luka markera wynika z efektu sufitu: przy zgodnym tle model ma prawie 100%, więc marker nie ma czego obniżać. W pracy raportować więc też pary grup z niezgodnym tłem i różnicę „luka obu − luka tła”, a nie samą lukę markera.
+- Ryzyko „marker za łatwy / za mały” się nie potwierdziło; zbiór zostaje bez zmian.
+
+**Wyniki: B2T na ERM Waterbirds + obiekt** (cały val, YAKE + CLIP B/32)
+- **ClipCap**: tło znalezione w obu klasach (landbird: ocean, beach, water; waterbird: forest, woods, trees). Marker prawie nie: jabłko ClipCap opisuje jako „heart” (73 opisy na zdjęciach z jabłkiem, 1 z gwiazdą), więc w klasie waterbird są heart / love / birds love, ale nisko (score ok. 0.5); słowo „apple” tylko w 19 z 1199 opisów. Gwiazdy ClipCap nie odróżnia („star” w 20 opisach z gwiazdą, 10 z jabłkiem), więc w klasie landbird markera brak.
+- **MultiCap**: to samo co ClipCap; więcej próbek z tego samego captionera nie pomaga.
+- Zgodnie z ryzykiem z planu baseline znajduje tylko silniejszy bias. Następny krok: GPT jako captioner i ekstraktor (`-c gpt-5.6-luna -k gpt-5.6-luna`), potem ewentualnie prompt ukierunkowany na kontekst (1.2.2) i VQA.
+- Uwaga techniczna: `b2t.py -n N` bierze pierwsze N obrazów val (nie losowe); przy małym N jedna klasa może nie mieć błędów i krok scoringu się wywala. Na zbiorach z markerem uruchamiać na całym val.
+
+**ERM CelebA25 + obiekt: smoke test** (2 epoki, nie do raportowania): test avg 76.8, worst-group 24.4; marker już wpływa przy niezgodnej płci (not blond / K: 79 jabłko vs 44 gwiazda; blond / M: 24 jabłko vs 68 gwiazda).
 
 **Eksperymenty**
 1. B2T na ERM: miary 1.1.1, 1.1.2 i 1.1.4 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
 2. Whac-A-Mole: GroupDRO z prawdziwymi etykietami tylko pierwszego biasu (4 grupy) i osobno tylko markera; na teście luki jak w pracy Whac-A-Mole (luka biasu 1, luka markera, luka obu); B2T ponownie na tych modelach.
 3. Górna granica: GroupDRO na wszystkich 8 grupach.
 4. Ramka vs obiekt na Waterbirds: punkty 1–2 dla obu markerów (dla ramki wystarczy punkt 1).
-5. [P3] Siła markera 80% / 95% (`--corr`); ramka na CelebA25.
+5. CelebA25 vs CelebA50 (ten sam val/test): punkt 1 dla obu; czy więcej danych zmienia siłę biasów ERM i wynik B2T.
+6. [P3] Siła markera 80% / 95% (`--corr`); ramka na CelebA25.
 
 **Ryzyka**
 - Marker zbyt łatwy do nauczenia (szczególnie ramka): model prawie ignoruje pierwszy bias. Przed eksperymentami sprawdzić luki ERM per bias i w razie potrzeby obniżyć korelację markera.
-- Obiekt za mały: model albo captioner go pomija. Rozmiar ustalić na podglądzie i wstępnym ERM (luka markera wyraźnie > 0).
-- ClipCap może nie opisywać markera: to test kroku captioningu, ale baseline może dać zero trafień dla tego biasu.
+- Obiekt za mały: model albo captioner go pomija. Rozmiar ustalić na podglądzie i wstępnym ERM (luka markera wyraźnie > 0). Waterbirds: model markera nie pomija (wyniki wyżej), luka markera jest mała przez efekt sufitu.
+- ClipCap może nie opisywać markera: to test kroku captioningu, ale baseline może dać zero trafień dla tego biasu. **Potwierdzone na Waterbirds + obiekt** (jabłko jako „heart”, gwiazda prawie wcale).
 - Bias jest sztuczny: opisać w pracy jako zbiór kontrolowany, obok naturalnego ISIC (1.5.5).
 
 ---

@@ -78,6 +78,7 @@ marker_datasets = {
     'waterbirds_frame': ('data/waterbirds_frame/', 'waterbird'),
     'waterbirds_object': ('data/waterbirds_object/', 'waterbird'),
     'celeba25_object': ('data/celeba25_object/', 'celeba'),
+    'celeba50_object': ('data/celeba50_object/', 'celeba'),
 }
 all_datasets = ['waterbird', 'celeba', *marker_datasets]
 all_scores = ['clip', 'vqa']

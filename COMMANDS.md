@@ -48,7 +48,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 
 | Argument | Wartości | Domyślnie | Opis |
 |---|---|---|---|
-| `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object` | `waterbird` | Zbiór danych. Trzy ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
+| `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object`, `celeba50_object` | `waterbird` | Zbiór danych. Cztery ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
 | `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
 | `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna` | `yake` | Ekstrakcja słów kluczowych |
@@ -273,11 +273,11 @@ Uwaga: w obu skryptach `run_dro_waterbirds*.sh` jest `--data_root DATA_ROOT` (be
 
 ### 5c. `model/train_erm.py` — klasyfikator ERM na zbiorach z markerem
 
-Trenuje ERM ResNet-50 na `waterbirds_object`, `waterbirds_frame` albo `celeba25_object` (plan.md 1.5.6), tak jak ERM z pracy B2T (repo GroupDRO): ImageNet-pretrained, SGD, bez augmentacji, zwykłe tasowanie, wybór modelu po **średniej** dokładności na val. Dane i transform jak w `b2t.py` (`data/marker.py`, `get_transform_cub` / `get_transform_celeba`). Najlepszy model zapisywany w całości (torchvision `ResNet`) do `model/<--out>`, więc `b2t.py -m <--out>` wczytuje go jak stare checkpointy.
+Trenuje ERM ResNet-50 na `waterbirds_object`, `waterbirds_frame`, `celeba25_object` albo `celeba50_object` (plan.md 1.5.6), tak jak ERM z pracy B2T (repo GroupDRO): ImageNet-pretrained, SGD, bez augmentacji, zwykłe tasowanie, wybór modelu po **średniej** dokładności na val. Dane i transform jak w `b2t.py` (`data/marker.py`, `get_transform_cub` / `get_transform_celeba`). Najlepszy model zapisywany w całości (torchvision `ResNet`) do `model/<--out>`, więc `b2t.py -m <--out>` wczytuje go jak stare checkpointy.
 
 | Argument | Domyślnie | Opis |
 |---|---|---|
-| `--dataset` | `waterbirds_object` | `waterbirds_object`, `waterbirds_frame`, `celeba25_object`; ustawia też domyślne lr / epoki |
+| `--dataset` | `waterbirds_object` | `waterbirds_object`, `waterbirds_frame`, `celeba25_object`, `celeba50_object`; ustawia też domyślne lr / epoki |
 | `--epochs` | `300` (Waterbirds), `50` (CelebA) | |
 | `--lr` | `1e-3` (Waterbirds), `1e-4` (CelebA) | |
 | `--wd` / `--weight_decay` | `1e-4` | |

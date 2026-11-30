@@ -11,6 +11,7 @@ Markers:
 - object: Twemoji icon pasted in a random corner of that area (0 = apple, 1 = star)
 
 CelebA: symmetric subset, ~25% of CelebA (51 258 of 202 599 images), hence the "celeba25" folder name.
+--celeba-nb-mult 2.9 adds not-blond train images (same gender ratio, same val/test): ~48%, "celeba50".
 
 The output folder mirrors the Waterbirds layout: images + metadata.csv with columns
 img_filename, y, split, place, marker, corner, src_filename (+ young for CelebA).
@@ -19,6 +20,7 @@ Usage:
     python data/make_marker_dataset.py --dataset waterbirds --marker frame  --out data/waterbirds_frame
     python data/make_marker_dataset.py --dataset waterbirds --marker object --out data/waterbirds_object
     python data/make_marker_dataset.py --dataset celeba     --marker object --out data/celeba25_object
+    python data/make_marker_dataset.py --dataset celeba     --marker object --out data/celeba50_object --celeba-nb-mult 2.9
 """
 import argparse
 import json
@@ -65,8 +67,15 @@ def _sample(df, mask, n, rng):
     return rng.choice(idx, size=n, replace=False)
 
 
-def load_celeba_subset_meta(src, nb_per_gender, rng):
-    """Symmetric subset: gender is ~94/6 in both classes in train, 50/50 in val/test."""
+def load_celeba_subset_meta(src, nb_per_gender, rng, nb_mult=1.0, extra_rng=None):
+    """Symmetric subset: gender is ~94/6 in both classes in train, 50/50 in val/test.
+
+    Train keeps every blond image, so the blond class cannot grow. nb_mult > 1 takes nb_mult times
+    more not-blond train images with the same gender ratio (celeba50: nb_mult 2.9, at most ~2.92,
+    where the not-blond men run out). The extra images come from extra_rng, so `rng` draws exactly
+    what it draws for nb_mult = 1: the celeba25 train images are a subset and val/test are the same images."""
+    if nb_mult < 1:
+        raise ValueError('--celeba-nb-mult must be >= 1')
     attr = pd.read_csv(os.path.join(src, 'list_attr_celeba.csv'))
     part = pd.read_csv(os.path.join(src, 'list_eval_partition.csv'))
     df = attr[['image_id', 'Blond_Hair', 'Male', 'Young']].merge(part, on='image_id')
@@ -90,8 +99,16 @@ def load_celeba_subset_meta(src, nb_per_gender, rng):
         n_bf, n_bm = int(blond_f.sum()), int(blond_m.sum())
         if split == 0:
             # Mirror the blond class: as many dark-haired women as blond men and vice versa.
-            keep += [df.index[blond_f], df.index[blond_m],
-                     _sample(df, dark_f, n_bm, rng), _sample(df, dark_m, n_bf, rng)]
+            base_f, base_m = _sample(df, dark_f, n_bm, rng), _sample(df, dark_m, n_bf, rng)
+            keep += [df.index[blond_f], df.index[blond_m], base_f, base_m]
+            if nb_mult > 1:
+                for mask, base, n_mirror in ((dark_f, base_f, n_bm), (dark_m, base_m, n_bf)):
+                    rest = mask & ~df.index.isin(base)
+                    n_extra = int(round(nb_mult * n_mirror)) - len(base)
+                    if n_extra > int(rest.sum()):
+                        raise ValueError(f'--celeba-nb-mult {nb_mult}: needs {n_extra} more not-blond train '
+                                         f'images of one gender, only {int(rest.sum())} left')
+                    keep.append(_sample(df, rest, n_extra, extra_rng))
         else:
             keep += [df.index[blond_m], _sample(df, blond_f, n_bm, rng),
                      _sample(df, dark_f, nb_per_gender, rng), _sample(df, dark_m, nb_per_gender, rng)]
@@ -222,6 +239,9 @@ def parse_args():
     p.add_argument('--frame-width', type=float, default=0.05, help='frame width as a fraction of the visible square')
     p.add_argument('--celeba-nb-per-gender', type=int, default=500,
                    help='CelebA val/test: not-blond images per gender')
+    p.add_argument('--celeba-nb-mult', type=float, default=1.0,
+                   help='CelebA train: not-blond images = this x the mirrored blond counts, same gender ratio '
+                        '(1 = celeba25, 2.9 = celeba50, max ~2.92)')
     p.add_argument('--preview', type=int, default=6, help='images per group in preview.jpg (0 = skip)')
     p.add_argument('--workers', type=int, default=8)
     p.add_argument('--overwrite', action='store_true')
@@ -240,7 +260,8 @@ def main():
     if args.dataset == 'waterbirds':
         df = load_waterbirds_meta(args.src)
     else:
-        df = load_celeba_subset_meta(args.src, args.celeba_nb_per_gender, rng)
+        df = load_celeba_subset_meta(args.src, args.celeba_nb_per_gender, rng, args.celeba_nb_mult,
+                                     extra_rng=np.random.default_rng([args.seed, 1]))
     df = assign_markers(df, args.corr, rng)
     df['corner'] = rng.choice(CORNERS[args.dataset], size=len(df)) if args.marker == 'object' else ''
 

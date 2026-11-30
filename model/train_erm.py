@@ -1,6 +1,6 @@
 """
 ERM ResNet-50 for the two-bias marker datasets (plan.md, section 1.5.6): waterbirds_object,
-waterbirds_frame, celeba25_object.
+waterbirds_frame, celeba25_object, celeba50_object.
 
 Follows the ERM used in the B2T paper (Appendix A.1.1), i.e. the ERM models from the GroupDRO
 repository (Sagawa et al.): ImageNet-pretrained ResNet-50, SGD (momentum 0.9), weight decay 1e-4,
@@ -46,13 +46,14 @@ from data.waterbirds import get_transform_cub  # noqa: E402
 # Groups follow data/marker.py: g = 4·y + 2·place + marker.
 WATERBIRDS = dict(classes=['landbird', 'waterbird'], places=['land', 'water'], place_typical=(0, 1),
                   transform=get_transform_cub, lr=1e-3, wd=1e-4, epochs=300, batch_size=128)
+# place 1 = male; not blond is mostly male, blond mostly female
+CELEBA = dict(classes=['not blond', 'blond'], places=['female', 'male'], place_typical=(1, 0),
+              markers=['apple', 'star'], transform=get_transform_celeba, lr=1e-4, wd=1e-4, epochs=50, batch_size=128)
 DATASETS = {
     'waterbirds_object': dict(WATERBIRDS, markers=['apple', 'star']),
     'waterbirds_frame': dict(WATERBIRDS, markers=['red', 'yellow']),
-    # place 1 = male; not blond is mostly male, blond mostly female
-    'celeba25_object': dict(classes=['not blond', 'blond'], places=['female', 'male'], place_typical=(1, 0),
-                            markers=['apple', 'star'], transform=get_transform_celeba,
-                            lr=1e-4, wd=1e-4, epochs=50, batch_size=128),
+    'celeba25_object': CELEBA,
+    'celeba50_object': CELEBA,
 }
 NUM_GROUPS = 8
 
