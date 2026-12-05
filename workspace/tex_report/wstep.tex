@@ -1,40 +1,129 @@
 % =====================================================================
-% WSTĘP (nienumerowany, jak w pracy KB), ok. 3-4 strony
-% Źródła: plan.md (struktura projektu, etapy), old/rozdzial1.tex (kontekst do skrócenia)
+% WSTĘP (nienumerowany, jak w pracy KB)
+% Źródła: plan.md (struktura projektu, etapy, pytania), old/rozdzial1.tex
 % =====================================================================
 
 \chapter*{Wstęp}
 \addcontentsline{toc}{chapter}{Wstęp}
 \markboth{Wstęp}{Wstęp}
 
-% --- Kontekst i motywacja ---
-% Uczenie na skróty, korelacje pozorne, przykład Waterbirds, worst-group accuracy.
-% Krótko: rodziny metod wykrywania biasu są w rozdziale 1, tu tylko jedno zdanie.
-\DOPISAC{kontekst i motywacja}
+Klasyfikatory obrazów osiągają dziś na standardowych zbiorach testowych bardzo
+wysoką dokładność. Dokładność uśredniona po zbiorze testowym nie mówi jednak,
+na podstawie jakich cech model podejmuje decyzję. Jeżeli w~danych uczących
+pewien atrybut regularnie występuje razem z~klasą, a~jego rozpoznanie jest
+łatwiejsze niż rozpoznanie samego obiektu, model może nauczyć się właśnie tego
+atrybutu. Zjawisko to nazywa się uczeniem na skróty (ang. \emph{shortcut
+learning}) \cite{geirhos2020shortcut}, a~zależność w~danych, która je
+umożliwia, korelacją pozorną \cite{simon1954spurious}.
 
-% --- Luka ---
-% B2T opisuje bias słowami, ale nie ma ilościowej oceny listy słów;
-% nie wiadomo, czy lepsze modele w krokach etapu 1 dają lepsze słowa.
-\DOPISAC{luka}
+Słowo \emph{bias} ma w~uczeniu maszynowym kilka znaczeń. Parraga
+i~in.~\cite{parraga2023fairness} wyróżniają parametr przesunięcia w~warstwie
+sieci, obciążenie indukcyjne wynikające z~architektury oraz obciążenie
+korelacyjne, czyli przejęcie przez model zależności obecnych w~danych. W~pracy
+słowo \emph{bias} oznacza wyłącznie to ostatnie.
 
-% --- Cel pracy ---
-% Sprawdzić, czy silniejsze modele w krokach etapu 1 lepiej wykrywają słowa
-% kluczowe biasu, oceniając je automatycznymi miarami (plan.md 1.1).
-\DOPISAC{cel pracy}
+Dobrym przykładem jest zbiór Waterbirds \cite{sagawa2019dro}. Zdjęcia ptaków
+\cite{wah2011cub} naklejono w~nim na tła z~wodą albo lądem
+\cite{zhou2017places} tak, że w~zbiorze uczącym 95\% ptaków wodnych jest na tle
+wody, a~95\% ptaków lądowych na tle lądu. Klasyfikator uczony w~zwykły sposób
+osiąga na zbiorze testowym średnią dokładność 97,3\%, ale na ptakach wodnych
+sfotografowanych na lądzie tylko 62,6\% \cite{kim2024b2t}. Model w~dużej mierze
+rozpoznaje tło, a~nie ptaka. Różnicę tę pokazuje dokładność najgorszej grupy
+(ang. \emph{worst-group accuracy}), czyli najniższa dokładność wśród grup
+wyznaczonych przez klasę i~wartość atrybutu \cite{sagawa2019dro}.
 
-% --- Pytania badawcze ---
-% 1. Kryterium oceny  2. Siła modeli  3. Czynniki poza modelem
-% 4. Wiele biasów  5. Użyteczność (GroupDRO); koszt przy każdym eksperymencie.
-\DOPISAC{pytania badawcze}
+Żeby policzyć dokładność najgorszej grupy, trzeba jednak wiedzieć, który
+atrybut jest problemem, i~znać jego wartość dla każdego obrazu. W~Waterbirds
+wiadomo to z~konstrukcji zbioru, natomiast w~danych rzeczywistych zwykle nie.
+Metod wykrywania biasu jest wiele (rozdział~\ref{rozdz:literatura}), ale
+większość z~nich zwraca obiekt, który dopiero człowiek musi przełożyć na zdanie
+o~świecie: klaster, kierunek w~przestrzeni reprezentacji albo mapę aktywacji.
 
-% --- Hipoteza robocza ---
-% Silniejsze modele dają lepsze słowa kluczowe; największy zysk daje captioning.
-\DOPISAC{hipoteza robocza}
+Metoda Bias-to-Text (B2T) \cite{kim2024b2t} omija ten krok i~opisuje bias
+słowami. Obrazy błędnie sklasyfikowane przez badany model są opisywane
+automatycznie wygenerowanymi podpisami \cite{mokady2021clipcap}, z~podpisów
+wyciągane są słowa kluczowe \cite{campos2020yake}, a~następnie każde słowo
+dostaje ocenę opartą na modelu CLIP \cite{radford2021clip}. Ocena ta porównuje
+podobieństwo słowa do obrazów błędnych i~poprawnych. Wynikiem jest ranking
+słów, np. dla klasy ptaków wodnych w~Waterbirds na górze są \emph{forest}
+i~\emph{woods}. Wybrane słowa można następnie wykorzystać do przypisania
+obrazom etykiet grup i~do treningu modelu odpornego na bias.
 
-% --- Zakres i ograniczenia ---
-% Waterbirds, CelebA, zbiory z markerem; ISIC jako P2; definicja biasu jak w B2T.
-\DOPISAC{zakres i ograniczenia}
+Metoda ma jednak słaby punkt: brak ilościowej oceny samej listy słów. Autorzy
+oceniają ją głównie jakościowo, sprawdzając, czy słowa zgadzają się ze znanym
+biasem zbioru. Jedyna miara liczbowa, korelacja oceny CLIP z~dokładnością
+podgrupy wyznaczonej przez słowo, jest liczona na tych samych obrazach, na
+których słowa wybrano, więc jest zawyżona. Bez takiej oceny nie da się
+rozstrzygnąć, czy dana zmiana w~metodzie poprawia wynik.
 
-% --- Struktura pracy ---
-% Po jednym akapicie na rozdział (jak w KB).
-\DOPISAC{struktura pracy}
+To pytanie ma znaczenie praktyczne, ponieważ B2T korzysta z~modeli z~2021
+roku: ClipCap z~dekoderem GPT-2 i~CLIP ViT-B/32. Od tego czasu pojawiły się
+znacznie silniejsze modele opisujące obrazy, np. Florence-2
+\cite{xiao2024florence2} czy duże modele wizualno-językowe dostępne przez API.
+Naturalne jest więc przypuszczenie, że lepsze modele w~poszczególnych krokach
+metody dadzą lepsze słowa. Wstępne eksperymenty pokazują, gdzie słabszy model
+może zawodzić. Na zbiorze z~dodanym drugim biasem w~postaci małej
+ikony jabłka lub gwiazdy ClipCap opisuje jabłko jako serce (\emph{heart}),
+a~gwiazdy prawie nie zauważa, więc drugi bias nie trafia na listę słów
+(podrozdział~\ref{sec:dwa-biasy}).
+
+Celem pracy jest sprawdzenie, czy silniejsze modele użyte w~krokach metody B2T
+lepiej wykrywają słowa kluczowe opisujące bias klasyfikatora obrazów. Żeby
+dało się to sprawdzić, w~pracy zaproponowano zestaw automatycznych miar
+jakości listy słów, w~tym jedną niewymagającą etykiet atrybutu.
+
+Projekt składa się z~dwóch etapów. W~etapie~1 metoda B2T odkrywa słowa
+kluczowe, a~każdy z~jej kroków (captioning, ekstrakcja słów kluczowych,
+scoring) jest wymieniany na warianty i~porównywany. W~etapie~2 słowa z~kilku
+najlepszych konfiguracji służą do przypisania etykiet grup i~treningu metodą
+GroupDRO \cite{sagawa2019dro}, co sprawdza, czy lepsze słowa dają lepszy model.
+
+Pytania badawcze sformułowano następująco:
+\begin{enumerate}
+\item \textbf{Kryterium oceny:} czy proponowane miary automatyczne są spójne
+ze sobą i~z~kontrolą na modelu po redukcji biasu, a~miara bez etykiet atrybutu
+zgadza się z~miarami opartymi na etykietach tam, gdzie etykiety są dostępne?
+\item \textbf{Siła modeli:} czy zastąpienie modelu w~danym kroku (captioning,
+ekstrakcja, scoring) silniejszym modelem poprawia jakość słów kluczowych
+i~w~którym kroku zysk jest największy w~stosunku do kosztu?
+\item \textbf{Czynniki poza modelem:} czy podobny zysk dają zmiany bez zmiany
+modelu, tj. liczba i~długość opisów, prompt, kontrast z~opisami poprawnymi przy
+ekstrakcji oraz szablon zapytania przy scoringu?
+\item \textbf{Wiele biasów:} czy B2T znajduje oba biasy w~zbiorze, w~którym
+model korzysta z~dwóch, czy tylko silniejszy z~nich?
+\item \textbf{Użyteczność:} czy słowa ocenione wyżej prowadzą do wyższej
+dokładności najgorszej grupy po treningu GroupDRO?
+\end{enumerate}
+Przy każdym eksperymencie podawany jest też koszt: czas obliczeń na GPU i~koszt
+zapytań do API.
+
+Hipotezą roboczą pracy jest założenie, że silniejsze modele dają lepsze słowa
+kluczowe, a~największy zysk daje krok captioningu. To on decyduje, które
+pojęcia w~ogóle trafią na listę kandydatów, ponieważ kolejne kroki mogą tylko
+wybierać spośród słów obecnych w~opisach.
+
+Eksperymenty przeprowadzono na zbiorach Waterbirds \cite{sagawa2019dro}
+i~CelebA \cite{liu2015celeba}, w~których bias jest znany (tło i~płeć), a~jego
+wartość jest podana dla każdego obrazu. Dzięki temu wynik metody można porównać
+z~prawdziwym atrybutem. Dodatkowo przygotowano cztery zbiory kontrolowane
+z~drugim, sztucznym biasem (kolorowa ramka albo naklejona ikona), na których
+można sprawdzić, czy metoda znajduje więcej niż jeden bias. Bias rozumiany jest
+tak jak w~metodzie B2T, czyli jako atrybut skorelowany z~błędem klasyfikatora.
+Jest to definicja behawioralna, węższa niż korelacja pozorna w~sensie
+przyczynowym (podrozdział~\ref{sec:korelacje}). Słowa używane w~etapie~2
+wybierane są ręcznie, tak jak zrobiłby to specjalista znający dziedzinę,
+a~automatyczne nazywanie biasu pozostaje poza zakresem pracy. Wszystkie
+obliczenia lokalne wykonano na jednym laptopie z~kartą RTX 4070 (8~GB pamięci),
+co ograniczyło wybór modeli do takich, które mieszczą się w~tej pamięci,
+oraz modeli dostępnych przez API.
+
+Praca składa się z~pięciu rozdziałów. Rozdział~\ref{rozdz:literatura}
+przedstawia przegląd literatury: pojęcie korelacji pozornej, metody wykrywania
+biasu, metodę B2T i~modele używane w~jej krokach, metody redukcji biasu oraz
+sposoby oceny wykrytych opisów. Rozdział~\ref{rozdz:metodyka} opisuje
+metodykę: warianty każdego kroku, proponowane miary oceny, etap~2 i~projekt
+eksperymentów. Rozdział~\ref{rozdz:dane} opisuje zbiory danych, w~tym
+przygotowane zbiory z~drugim biasem, oraz klasyfikatory bazowe, których bias
+jest badany. Rozdziały~\ref{rozdz:etap1} i~\ref{rozdz:etap2} zawierają wyniki
+odpowiednio etapu~1 i~etapu~2. Pracę zamyka podsumowanie z~odpowiedziami na
+pytania badawcze i~oceną hipotezy roboczej.

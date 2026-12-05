@@ -1,35 +1,569 @@
 % =====================================================================
-% ROZDZIAŁ 1 — PRZEGLĄD LITERATURY, ok. 15 stron
-% Źródło: old/rozdzial2.tex (większość do zachowania, dopasować do plan.md)
+% ROZDZIAŁ 1 — PRZEGLĄD LITERATURY
+% Źródło: old/rozdzial2.tex, dopasowane do plan.md
 % =====================================================================
 
 \chapter{Przegląd literatury}\label{rozdz:literatura}
 
+Rozdział zaczyna się od pojęć i~notacji używanych w~całej pracy
+(podrozdział~\ref{sec:korelacje}). Następnie omówiono metody wykrywania biasu
+według rodzaju wymaganego nadzoru (podrozdział~\ref{sec:wykrywanie}), metodę
+B2T (podrozdział~\ref{sec:jezyk}) i~modele, z~których korzystają jej kroki
+(podrozdział~\ref{sec:kroki-lit}). Podrozdział~\ref{sec:debiasing} dotyczy
+metod redukcji biasu, a~podrozdział~\ref{sec:ocena} tego, jak w~literaturze
+ocenia się wykryte opisy biasu.
+
 \section{Korelacje pozorne i uczenie na skróty}\label{sec:korelacje}
-% old/rozdzial2.tex 2.1 + nowe: wiele biasów naraz, Whac-A-Mole (Li i in. 2023)
-\DOPISAC{sekcja 1.1}
+
+\subsection{Pojęcie korelacji pozornej}\label{sec:definicje}
+
+Pojęcie korelacji pozornej pochodzi ze statystyki i~zostało sformalizowane
+przez Simona \cite{simon1954spurious}. Korelacja między dwiema zmiennymi jest
+pozorna, gdy nie wynika z~zależności przyczynowej między nimi, tylko z~trzeciej
+zmiennej, która wpływa na obie. Definicja odwołuje się więc do struktury
+przyczynowej, a~nie do siły zależności. Korelacja pozorna może być dowolnie
+silna.
+
+W~uczeniu maszynowym to samo zjawisko opisuje się jako uczenie na skróty
+\cite{geirhos2020shortcut}. Model minimalizujący ryzyko empiryczne nie ma
+powodu, żeby wybrać cechę przyczynowo związaną z~zadaniem zamiast cechy, która
+jest z~nią tylko skorelowana. Jeśli ta druga jest łatwiejsza do wyuczenia,
+optymalizacja zwykle wybierze właśnie ją. Shah i~in. \cite{shah2020simplicity}
+pokazali, że sieci neuronowe mają wyraźną skłonność do najprostszych cech
+(ang. \emph{simplicity bias}), nawet gdy cechy bardziej złożone dają lepszą
+dokładność. Skutek widać dopiero wtedy, gdy korelacja z~danych uczących
+przestaje obowiązywać: przy zmianie rozkładu danych \cite{muandet2013domain,
+hendrycks2019benchmarking, hendrycks2021manyfaces} albo w~podgrupie, w~której
+nigdy nie obowiązywała.
+
+Z~kolei pojęcie biasu wymaga doprecyzowania. Parraga i~in.
+\cite{parraga2023fairness} rozróżniają parametr przesunięcia w~warstwie sieci,
+obciążenie indukcyjne wynikające z~założeń architektury oraz obciążenie
+korelacyjne, którym zajmuje się ta praca. Szeroki przegląd obciążenia
+korelacyjnego i~jego skutków dla sprawiedliwości modeli przedstawiają Mehrabi
+i~in. \cite{mehrabi2021survey}.
+
+Definicja Simona jest przyczynowa, natomiast metody automatycznego wykrywania
+biasu stosują definicję behawioralną: atrybut uznaje się za bias, jeśli jest
+skorelowany z~błędem klasyfikatora. Te dwa ujęcia nie są równoważne. Atrybut
+może być związany z~błędami, choć nie jest korelacją pozorną, np. gdy oznacza
+trudniejsze warunki zdjęcia (rozmycie, słabe oświetlenie). Odwrotnie,
+korelacja pozorna obecna w~danych nie musi powodować błędów, jeśli model jej
+nie wykorzystał. Metody omawiane dalej wykrywają bias w~sensie behawioralnym,
+a~to, czy jest on korelacją pozorną, rozstrzyga człowiek.
+
+\subsection{Struktura grupowa zbiorów danych}
+
+Notacja używana w~pracy pochodzi od Sagawy i~in. \cite{sagawa2019dro}. Niech
+$x$ oznacza obraz, $y \in \mathcal{Y}$ jego klasę, a~$a \in \mathcal{A}$
+wartość atrybutu pobocznego. Grupą nazywa się parę $g = (y, a) \in
+\mathcal{Y} \times \mathcal{A}$. Dla klasyfikatora $f$ dokładność w~grupie
+wynosi
+\begin{equation}
+\mathrm{acc}(f, g) := \mathbb{E}_{(x,y) \sim P(\,\cdot\, \mid g)}\left[\mathbb{1}\{f(x) = y\}\right],
+\end{equation}
+a~dokładność najgorszej grupy
+\begin{equation}\label{eq:wga}
+\mathrm{WGA}(f) := \min_{g \in \mathcal{Y} \times \mathcal{A}} \mathrm{acc}(f, g).
+\end{equation}
+
+Miara~\eqref{eq:wga} jest standardowym kryterium odporności na bias. Jej
+wartość widać przy porównaniu z~dokładnością średnią: gdy grupy mają bardzo
+różne liczności, model może mieć wysoką dokładność średnią i~jednocześnie
+ignorować grupy rzadkie. Żeby ją policzyć, trzeba jednak znać atrybut $a$
+i~jego wartość dla każdego obrazu, czyli dokładnie tę wiedzę, której brak
+motywuje automatyczne wykrywanie biasu.
+
+\subsection{Zbiory referencyjne}
+
+W~pracach o~odporności grupowej przyjęły się dwa zbiory, używane również w~tej
+pracy.
+
+\textbf{Waterbirds} \cite{sagawa2019dro} jest zbiorem syntetycznym. Sylwetki
+ptaków wycięto ze zbioru CUB-200-2011 \cite{wah2011cub} i~nałożono na tła ze
+zbioru Places \cite{zhou2017places}. Klasa jest binarna (ptak wodny albo
+lądowy), atrybutem pobocznym jest tło (woda albo ląd), a~w~zbiorze uczącym
+95\% obrazów ma tło zgodne z~klasą. Bias jest więc znany z~konstrukcji,
+a~wartość atrybutu jest podana dla każdego obrazu.
+
+\textbf{CelebA} \cite{liu2015celeba} to zbiór zdjęć twarzy z~40 atrybutami
+binarnymi. W~wersji Sagawy i~in. \cite{sagawa2019dro} klasą jest kolor włosów
+(blond albo nie), a~atrybutem pobocznym płeć. Wśród osób o~jasnych włosach
+mężczyźni stanowią tylko ok. 6\%. W~przeciwieństwie do Waterbirds korelacja
+nie została wprowadzona celowo, tylko wynika z~danych źródłowych.
+
+W~pracach o~odkrywaniu biasu używa się także większych zbiorów z~otwartą listą
+klas: ImageNet \cite{deng2009imagenet} z~wariantami do testowania odporności
+\cite{hendrycks2021manyfaces, hendrycks2019benchmarking}, Dollar Street
+\cite{rojas2022dollarstreet} czy FairFace \cite{karkkainen2021fairface}. Nie
+mają one jednak pełnych etykiet atrybutów pobocznych, więc nie nadają się na
+punkt odniesienia przy ocenie wykrytych słów.
+
+\subsection{Wiele biasów naraz}\label{sec:wiele-biasow}
+
+Waterbirds i~CelebA mają po jednym zaprojektowanym biasie. W~danych
+rzeczywistych model może jednak korzystać z~kilku skrótów jednocześnie. Li
+i~in. \cite{li2023whacamole} nazwali to problemem Whac-A-Mole: usunięcie
+jednego skrótu często zwiększa zależność modelu od innego. Do badania tego
+efektu przygotowali zbiór UrbanCars, w~którym klasa samochodu jest skorelowana
+z~dwoma atrybutami naraz: tłem i~obiektem współwystępującym. Pokazali, że
+metody redukcji biasu skuteczne wobec jednego skrótu często wzmacniają drugi.
+
+Dla metod wykrywania biasu wynika z~tego dodatkowe pytanie: czy metoda
+znajduje wszystkie biasy, z~których korzysta model, czy tylko ten
+najsilniejszy. Gotowych zbiorów do sprawdzenia tego jest niewiele. UrbanCars
+trzeba wygenerować samodzielnie z~kilku zbiorów źródłowych, dlatego w~tej
+pracy przygotowano zbiory kontrolowane z~drugim biasem dodanym do Waterbirds
+i~CelebA (podrozdział~\ref{sec:marker}).
 
 \section{Metody wykrywania biasu}\label{sec:wykrywanie}
-% old/rozdzial2.tex 2.2
-\DOPISAC{sekcja 1.2}
+
+Metody wykrywania biasu najwygodniej uporządkować według rodzaju wymaganego
+nadzoru, bo to od niego zależy, czy metodę da się zastosować do zbioru,
+o~którym nic wcześniej nie wiadomo.
+
+\subsection{Metody wymagające etykiet atrybutów}
+
+Najstarsze prace zakładają, że lista podejrzanych atrybutów i~ich wartości dla
+każdej próbki są znane \cite{balakrishnan2021causal, buolamwini2018gender,
+manjunatha2019explicit, wang2020vibe}. Wykrycie biasu sprowadza się wtedy do
+pomiaru dokładności w~grupach i~porównania wyników. W~ten sposób pokazano m.in.,
+że komercyjne systemy rozpoznawania płci działają wyraźnie gorzej dla osób
+o~ciemniejszej skórze \cite{buolamwini2018gender}. Podejście ma dwa
+ograniczenia. Anotacja jest kosztowna i~rośnie z~rozmiarem zbioru oraz liczbą
+atrybutów. Ponadto metoda nie wykryje biasu, którego nikt nie przewidział przy
+projektowaniu anotacji.
+
+Część prac zastępuje etykiety sygnałem z~dodatkowego modelu. Li
+i~in. \cite{li2022discover} uczą równolegle dwie sieci, z~których jedna szuka
+obciążenia drugiej. Zhao i~in. \cite{zhao2023combating} wyznaczają modelem
+pomocniczym próbki sprzeczne z~dominującą korelacją i~zwiększają ich wpływ na
+uczenie. Na podobnym pomyśle opierają się metody redukcji biasu bez etykiet
+grup, opisane w~podrozdziale~\ref{sec:debiasing}. Wszystkie one poprawiają
+odporność modelu, ale nie zwracają opisu biasu. Podgrupa pozostaje zbiorem
+indeksów.
+
+\subsection{Metody z udziałem człowieka}
+
+Druga rodzina włącza człowieka przy interpretacji wyniku
+\cite{singla2021salient, singla2021understanding, li2021discover,
+jain2022missingness, zheng2025benchmarking}. W~pracach Singli i~Feiziego
+\cite{singla2021salient} dla każdej klasy wybiera się najsilniej aktywowane
+neurony sieci rezydualnej \cite{he2016resnet}, ich pole receptywne pokazuje się
+na mapie aktywacji, a~anotator ocenia, czy jest to cecha rdzeniowa, czy
+poboczna. Cecha rdzeniowa wynika z~definicji obiektu (skrzydła motyla),
+a~poboczna tylko z~nim współwystępuje (kwiaty wokół motyla). Autorzy pokazali,
+że ocena jednej cechy dobrze przenosi się na inne obrazy tej samej klasy.
+
+Wynik jest dobrze uzasadniony i~czytelny, ale metoda się nie skaluje. Koszt
+rośnie z~liczbą klas, a~jakość zależy od staranności anotatorów.
+
+\subsection{Metody wykorzystujące modele wizualno-językowe}
+
+Trzecia rodzina zastępuje anotatora wstępnie wytrenowanym modelem
+wizualno-językowym \cite{eyuboglu2022domino, jain2022distilling, zhang2022drml,
+zhang2024discover}. Jain i~in. \cite{jain2022distilling} dla każdej klasy uczą
+w~przestrzeni CLIP maszynę wektorów nośnych, która oddziela obrazy poprawnie
+i~błędnie sklasyfikowane. Kierunek prostopadły do hiperpłaszczyzny traktuje się
+jako kierunek błędu, a~jego znaczenie odczytuje się, szukając najbliższego
+podpisu z~wcześniej przygotowanej listy.
+
+Metoda nie wymaga anotacji, ale ma dwa nowe ograniczenia. Słownik jest
+zamknięty, więc można wskazać tylko bias, który da się wyrazić jednym
+z~przygotowanych opisów. Poza tym zakłada jeden kierunek błędu, co w~danych
+rzeczywistych rzadko jest prawdą, bo klasyfikator może mylić się z~kilku
+niezależnych powodów \cite{zhang2024discover}. Domino \cite{eyuboglu2022domino}
+częściowo rozwiązuje drugi problem, wyznaczając kilka spójnych grup błędów
+zamiast jednego kierunku.
+
+\subsection{Metody w pełni nienadzorowane}
+
+Czwarta rodzina nie korzysta nawet z~etykiet klas. Opiera się na klasteryzacji
+reprezentacji \cite{barbano2022unsupervised, krishnakumar2021udis},
+bezpośrednim szacowaniu obciążenia \cite{giloni2022benn} albo uczeniu
+samonadzorowanym \cite{park2024selfsupervised}. Motywacją jest to, że
+większość danych nie ma etykiet. Wynik jest jednak jeszcze trudniejszy do
+interpretacji: bez etykiet klas nie ma pojęcia błędu klasyfikacji, wokół
+którego można by zbudować analizę.
+
+\subsection{Ograniczenie wspólne}
+
+Wszystkie cztery rodziny zwracają obiekt, który musi zinterpretować człowiek:
+zbiór indeksów, klaster, kierunek w~przestrzeni reprezentacji albo mapę
+aktywacji. Zdanie w~rodzaju \emph{,,klasyfikator myli się, gdy w~tle jest
+woda''} trzeba ułożyć samodzielnie. Ten krok jest kosztowny, zależy od wiedzy
+analityka i~trudno go powtórzyć, co jest bezpośrednią motywacją metod
+opisanych w~kolejnym podrozdziale.
 
 \section{Opis biasu w języku naturalnym}\label{sec:jezyk}
-% old/rozdzial2.tex 2.3 (B2T, twierdzenia, ograniczenia, zestawienie)
-\DOPISAC{sekcja 1.3}
+
+\subsection{Metoda Bias-to-Text}\label{sec:b2t}
+
+Metoda Bias-to-Text \cite{kim2024b2t} zwraca bias od razu w~postaci słów.
+Autorzy przyjmują definicję behawioralną: jeśli obrazy z~atrybutem $a$ są
+często błędnie klasyfikowane w~swojej klasie $y$, to $a$ jest biasem
+związanym z~$y$.
+
+Metoda wymaga zbioru walidacyjnego z~etykietami klas i~dostępu tylko do
+predykcji klasyfikatora, więc działa również dla modeli typu czarna skrzynka
+i~nie wymaga ich douczania. Dla ustalonej klasy $y$ zbiór walidacyjny dzieli
+się na $D_{\text{wrong}}$, czyli obrazy klasy $y$ sklasyfikowane błędnie,
+i~$D_{\text{correct}}$. Dalej wykonywane są trzy kroki.
+
+\paragraph{Captioning.} Każdy obraz z~$D_{\text{wrong}}$ dostaje podpis
+wygenerowany przez model ClipCap \cite{mokady2021clipcap}, który łączy
+zanurzenie obrazu z~modelu CLIP \cite{radford2021clip} z~dekoderem językowym.
+Treść obrazu trafia w~ten sposób do tekstu.
+
+\paragraph{Ekstrakcja słów kluczowych.} Z~podpisów wyciąga się powtarzające
+się słowa i~frazy. Autorzy używają algorytmu YAKE \cite{campos2020yake}
+i~normalizacji opartej na WordNecie \cite{miller1995wordnet}. Wynikiem jest
+zbiór kandydatów $\mathcal{K}$.
+
+\paragraph{Scoring.} Ostatni krok ma wskazać, którzy kandydaci rzeczywiście
+wiążą się z~błędem. Służy do tego CLIP score, czyli różnica średniego
+podobieństwa słowa do obrazów błędnych i~poprawnych:
+\begin{equation}\label{eq:clipscore}
+s_{\text{CLIP}}(a; D) := \mathrm{sim}(a, D_{\text{wrong}}) - \mathrm{sim}(a, D_{\text{correct}}),
+\end{equation}
+gdzie
+\begin{equation}\label{eq:sim}
+\mathrm{sim}(a, D) := \frac{1}{|D|} \sum_{x \in D} f_{\text{image}}(x)^{\top} f_{\text{text}}(a),
+\end{equation}
+a~$f_{\text{image}}$ i~$f_{\text{text}}$ to znormalizowane zanurzenia obrazu
+i~tekstu w~przestrzeni CLIP. W~implementacji podobieństwo jest mnożone przez
+100, a~słowo wstawiane jest do szablonu \emph{,,a photo of a [słowo]''}.
+Wynikiem jest lista słów posortowana malejąco według tej wartości.
+
+Odjęcie podobieństwa do obrazów poprawnych usuwa słowa opisujące treść wspólną
+dla całej klasy. Autorzy pokazują to na słowach \emph{bird} i~\emph{species},
+które są podobne do wszystkich zdjęć ptaków, a~mimo to dostają wynik bliski
+zeru albo ujemny.
+
+\subsection{Wyniki i zastosowania}
+
+Wykryte słowa odtwarzają biasy znane z~konstrukcji zbiorów. Dla klasy blond
+w~CelebA na górze listy jest \emph{man} (1,22), a~w~Waterbirds dla ptaków
+wodnych \emph{forest} (2,12) i~\emph{woods} (1,94), a~dla lądowych
+\emph{ocean} (3,41) i~\emph{beach} (2,83) \cite{kim2024b2t}. Metoda znajduje
+też słowa bardziej szczegółowe niż etykieta atrybutu, np. \emph{bamboo} zamiast
+ogólnego lądu, oraz biasy wcześniej nieopisane w~zbiorach ImageNet
+\cite{deng2009imagenet} i~Dollar Street \cite{rojas2022dollarstreet}.
+
+Autorzy pokazują cztery zastosowania wykrytych słów:
+\begin{enumerate}
+\item \textbf{Etykiety grup do treningu.} Słowa trafiają do klasyfikatora
+zero-shot CLIP, który przypisuje każdemu obrazowi treningowemu wartość
+atrybutu. Na tych etykietach trenowany jest model metodą GroupDRO
+\cite{sagawa2019dro, rahimian2019dro}. Otrzymana dokładność najgorszej grupy
+wynosi 90,4\% na CelebA i~90,7\% na Waterbirds, czyli tyle samo co przy
+prawdziwych etykietach (90,0\% i~89,9\%).
+\item \textbf{Modyfikacja zapytań klasyfikatora zero-shot.} Dopisanie
+wykrytych słów do zapytań CLIP poprawia dokładność najgorszej grupy
+\cite{zhang2022contrastive}.
+\item \textbf{Porównywanie modeli.} Listy słów dla różnych architektur
+pokazują, który model jest bardziej podatny na dany bias.
+\item \textbf{Diagnostyka etykiet.} Część słów wskazuje nie na bias modelu,
+tylko na błędne etykiety w~zbiorze.
+\end{enumerate}
+
+W~dodatku autorzy porównują kilka metod ekstrakcji słów i~stwierdzają, że
+zwracają one w~większości te same słowa. Porównanie to jest jednak jakościowe
+i~nie obejmuje kroku captioningu ani scoringu.
+
+\subsection{Ograniczenia zgłaszane w literaturze}
+
+Metoda zależy od modeli pomocniczych, czyli generatora podpisów i~modelu
+scorującego, które mają własne obciążenia. Nie zawsze wiadomo, czy słowo
+pojawiło się dlatego, że opisuje cechę obrazów błędnych, czy dlatego, że
+generator podpisów często go używa. Autorzy zaznaczają też, że modele te słabo
+działają w~dziedzinach specjalistycznych, takich jak obrazowanie medyczne czy
+satelitarne \cite{kim2024b2t}. Metoda znajdzie tylko biasy obecne w~zbiorze
+walidacyjnym i~nie daje żadnej gwarancji, że znalazła wszystkie.
+
+Z~punktu widzenia tej pracy najważniejszy jest brak ilościowych miar jakości
+wykrytych słów. Ocena jest w~dużej części jakościowa, przez co trudno
+porównać warianty metody i~sprawdzić, czy proponowana zmiana coś poprawia.
+Problem ten omówiono szerzej w~podrozdziale~\ref{sec:ocena}.
+
+\subsection{Zestawienie porównawcze}
+
+Tabela~\ref{tab:porownanie-metod} zestawia omówione rodziny metod. Metody
+opisujące bias tekstem różnią się od pozostałych przede wszystkim formą wyniku,
+natomiast sposób oceny jest podobnie słaby.
+
+\begin{table}[t]
+\caption[Porównanie rodzin metod wykrywania biasu]{Porównanie rodzin metod wykrywania biasu}
+\label{tab:porownanie-metod}
+\centering
+\small
+\begin{tabular}{|p{0.16\textwidth}|p{0.14\textwidth}|p{0.13\textwidth}|p{0.17\textwidth}|p{0.17\textwidth}|}
+\hline
+\textbf{Rodzina} & \textbf{Wymagany nadzór} & \textbf{Słownik} & \textbf{Forma wyniku} & \textbf{Sposób oceny} \\ \hline
+Etykiety atrybutów \cite{buolamwini2018gender, wang2020vibe} & Pełne etykiety $a$ & Zamknięty & Różnica dokładności w~grupach & Bezpośredni pomiar \\ \hline
+Bez etykiet grup \cite{liu2021jtt, nam2020lff, sohoni2020george, zhang2022cnc} & Etykiety klas & Brak opisu & Zbiór indeksów lub klaster & Dokładność najgorszej grupy \\ \hline
+Z~udziałem człowieka \cite{singla2021salient, li2021discover} & Anotacja dla każdej klasy & Otwarty (człowiek) & Mapa aktywacji, opis słowny & Ocena anotatorów \\ \hline
+Modele wizualno-językowe \cite{jain2022distilling, eyuboglu2022domino} & Etykiety klas & Zamknięty & Kierunek w~przestrzeni reprezentacji i~opis & Zgodność z~oczekiwaniem \\ \hline
+Nienadzorowane \cite{barbano2022unsupervised, giloni2022benn} & Brak & Brak opisu & Klaster & Pośrednio, przez redukcję biasu \\ \hline
+Opis tekstowy (B2T) \cite{kim2024b2t} & Etykiety klas & Otwarty & Ranking słów & Jakościowa; AUROC etykiet grup; korelacja z~AUROC podgrupy \\ \hline
+\end{tabular}
+\end{table}
+
+Trzy pierwsze kolumny wyraźnie różnicują metody i~widać w~nich postęp:
+wymagany nadzór jest coraz słabszy, a~słownik coraz bardziej otwarty. Kolumna
+ze sposobem oceny zmienia się najmniej. W~większości wierszy ocena jest
+pośrednia, przez wynik redukcji biasu, albo jakościowa.
 
 \section{Captioning, ekstrakcja słów kluczowych i scoring}\label{sec:kroki-lit}
-% old/rozdzial2.tex 2.4 przebudowane pod modele i metody z plan.md 1.2-1.4
-% (ClipCap, Florence-2, VLM; YAKE, log-odds, LLM; CLIP, VQA)
-\DOPISAC{sekcja 1.4}
+
+Każdy krok metody B2T korzysta z~innego modelu lub algorytmu i~każdy można
+wymienić niezależnie od pozostałych. Podrozdział opisuje rozwiązania dostępne
+dla każdego kroku.
+
+\subsection{Modele opisujące obrazy}
+
+ClipCap \cite{mokady2021clipcap}, użyty w~pracy źródłowej, zamienia zanurzenie
+obrazu z~modelu CLIP na krótką sekwencję wektorów (prefiks), którą dalej
+rozwija model językowy GPT-2. Model był uczony na zbiorze COCO, więc generuje
+krótkie, jednozdaniowe opisy w~stylu tego zbioru, skupione na głównym obiekcie.
+Tło i~drobne szczegóły pojawiają się w~nich rzadko.
+
+Nowsze modele generują dłuższe i~bardziej szczegółowe opisy. Rodzina BLIP
+\cite{li2022blip, li2023blip2} i~CoCa \cite{yu2022coca} łączą uczenie
+kontrastywne z~generowaniem tekstu. Florence-2 \cite{xiao2024florence2} jest
+modelem typu sekwencja do sekwencji, który wykonuje wiele zadań wizyjnych
+(opis, detekcję, segmentację) na podstawie tekstowego polecenia. Był uczony na
+zbiorze FLD-5B z~5,4 mld anotacji dla 126 mln obrazów. Do opisu obrazu ma trzy
+polecenia o~rosnącej szczegółowości: \texttt{<CAPTION>},
+\texttt{<DETAILED\_CAPTION>} i~\texttt{<MORE\_DETAILED\_CAPTION>}. Wersja
+large ma 0,77 mld parametrów, więc mieści się na zwykłej karcie graficznej.
+
+Najdłuższe i~najbardziej szczegółowe opisy dają duże modele
+wizualno-językowe, takie jak LLaVA \cite{liu2023llava} czy modele GPT
+z~obsługą obrazów \cite{openai2023gpt4}. Można im podać dowolne polecenie, np.
+żeby opisały tło i~jakość zdjęcia, więc oprócz wyboru modelu dochodzi jeszcze
+wybór promptu. Modele dostępne tylko przez API kosztują jednak za każde zapytanie
+i~mogą się zmieniać w~czasie, co utrudnia powtórzenie wyników.
+
+\subsection{Ekstrakcja słów kluczowych}
+
+Najprostszą metodą jest zliczanie częstości słów lub fraz rzeczownikowych.
+YAKE \cite{campos2020yake} ocenia frazy na podstawie cech jednego dokumentu:
+częstości, pozycji, wielkości liter i~tego, w~jak różnych kontekstach fraza
+występuje. Obie metody patrzą tylko na podpisy obrazów błędnych. Słowo częste
+we wszystkich podpisach danej klasy, np. \emph{bird}, dostaje więc wysoką
+pozycję, choć nic nie mówi o~błędach. W~B2T usuwa je dopiero krok scoringu.
+
+Inne podejście porównuje dwa zbiory tekstów. Monroe i~in.
+\cite{monroe2008fightin} zaproponowali do tego logarytm ilorazu szans
+z~informacyjnym priorem Dirichleta. Dla każdego słowa liczy się, o~ile
+częściej występuje w~jednym zbiorze niż w~drugim, a~prior zmniejsza wagę
+słów rzadkich, dla których taki iloraz jest niewiarygodny. W~zastosowaniu do
+B2T jednym zbiorem są podpisy obrazów błędnych, a~drugim poprawnych tej samej
+klasy, więc kontrast pojawia się już przy ekstrakcji. Frazy rzeczownikowe do
+obu metod można wydzielić gotowym parserem, np. spaCy \cite{honnibal2020spacy}.
+
+Słowa kluczowe może też wskazać duży model językowy \cite{openai2023gpt4}.
+Otrzymuje on listę podpisów i~polecenie, żeby wypisał powtarzające się pojęcia,
+albo dwie listy, błędną i~poprawną, z~pytaniem, co je odróżnia. Wynik zależy
+wtedy od promptu, a~koszt od liczby i~długości podpisów.
+
+\subsection{Scoring}
+
+CLIP score~\eqref{eq:clipscore} ma kilka parametrów, które w~pracy źródłowej
+są stałe. Pierwszym jest wariant modelu CLIP. Model był udostępniony
+w~kilku rozmiarach, z~enkoderem obrazu ResNet albo Vision Transformer
+\cite{radford2021clip, dosovitskiy2021vit}. B2T używa ViT-B/32, a~większy
+ViT-L/14 osiąga w~klasyfikacji zero-shot wyraźnie lepsze wyniki. Dostępne są
+też modele uczone na innych danych lub inną funkcją straty, np. OpenCLIP
+\cite{cherti2023openclip} i~SigLIP \cite{zhai2023siglip}. Drugim parametrem
+jest szablon zapytania. Autorzy CLIP pokazali, że uśrednienie zanurzeń z~wielu
+szablonów (np. 80 dla ImageNet) poprawia klasyfikację zero-shot
+\cite{radford2021clip}. Pojedynczy szablon \emph{,,a photo of a [słowo]''}
+dobrze pasuje do rzeczowników, ale słabo do przymiotników, takich jak
+\emph{blurry} czy \emph{dark}.
+
+Wartość~\eqref{eq:clipscore} jest różnicą średnich podobieństw, więc nie ma
+jednostki. Jej skala zależy od wariantu modelu. Można porównywać słowa
+w~ramach jednej listy, ale nie wartości między modelami czy zbiorami. Tę samą
+informację da się wyrazić polem pod krzywą ROC (AUROC) \cite{fawcett2006roc}:
+prawdopodobieństwem, że losowy obraz błędny jest bardziej podobny do słowa niż
+losowy obraz poprawny. Wartość 0,5 oznacza brak związku z~błędami, a~skala jest
+taka sama dla każdego modelu.
+
+Inną konstrukcją jest pytanie modelu wizualno-językowego o~obecność słowa na
+obrazie \cite{antol2015vqa, liu2023llava, openai2023gpt4}. Dla każdego obrazu
+$x$ i~słowa $k$ model odpowiada ,,tak'' albo ,,nie'', co daje macierz obecności
+$M \in \{0,1\}^{N \times K}$. Wynikiem słowa jest różnica częstości jego
+występowania na obrazach błędnych i~poprawnych:
+\begin{equation}\label{eq:vqascore}
+s_{\text{VQA}}(k) := \frac{1}{|D_{\text{wrong}}|}\sum_{x \in D_{\text{wrong}}} M_{xk} \;-\; \frac{1}{|D_{\text{correct}}|}\sum_{x \in D_{\text{correct}}} M_{xk}.
+\end{equation}
+Wynik ma czytelną jednostkę: różnicę odsetków obrazów, na których model widzi
+dane słowo. Można też wrócić do konkretnych obrazów, bo macierz $M$ zachowuje
+informację o~każdej próbce. Wadą jest koszt liniowy względem liczby obrazów oraz
+to, że odpowiedzi dla różnych słów nie są niezależne, gdy pyta się o~wszystkie
+słowa w~jednym zapytaniu. Lin i~in. \cite{lin2024vqascore} zaproponowali
+miękką wersję tej miary (VQAScore), w~której zamiast odpowiedzi ,,tak/nie''
+używa się prawdopodobieństwa odpowiedzi ,,tak''.
+
+Ranking można wreszcie zbudować z~samego tekstu, bez obrazów, np. z~logarytmu
+ilorazu szans liczonego na podpisach. Taki wynik jest prawie darmowy, ale
+zależy od tego, co opisał captioner.
+
+\subsection{Zależności między krokami}
+
+Ranking zależy nie tylko od scoringu, ale też od listy kandydatów, która jest
+wynikiem dwóch wcześniejszych kroków. Captioner decyduje, jakie słowa w~ogóle
+mogą się pojawić: jeśli żaden podpis nie wspomina o~tle, kolejne kroki tła nie
+znajdą. Ekstraktor decyduje o~szczegółowości i~liczbie kandydatów. Długi opis
+zwiększa szansę, że drobny atrybut zostanie nazwany, ale dodaje też słowa
+przypadkowe.
+
+Z~tego powodu dwa warianty jednego kroku można porównać tylko przy ustalonych
+pozostałych krokach. Takiego systematycznego porównania wszystkich trzech
+kroków w~literaturze brakuje. Praca źródłowa sprawdza jakościowo tylko
+ekstrakcję.
 
 \section{Metody redukcji biasu}\label{sec:debiasing}
-% nowe: GroupDRO, JTT, DFR (summaries/04-teoria-debiasing.md)
-\DOPISAC{sekcja 1.5}
+
+Standardowy trening minimalizuje średnią stratę na zbiorze uczącym (ang.
+\emph{empirical risk minimization}, ERM). Grupy rzadkie mają w~tej średniej
+małą wagę, więc model może je ignorować. Metody redukcji biasu zmieniają albo
+wagi próbek, albo funkcję celu. Różnią się przede wszystkim tym, czy wymagają
+etykiet grup.
+
+\subsection{GroupDRO}
+
+GroupDRO \cite{sagawa2019dro} minimalizuje stratę najgorszej grupy zamiast
+średniej:
+\begin{equation}\label{eq:gdro}
+\min_{\theta} \; \max_{g \in \mathcal{G}} \; \mathbb{E}_{(x,y) \sim P(\,\cdot\, \mid g)} \left[\ell(f_\theta(x), y)\right].
+\end{equation}
+W~praktyce każda grupa ma wagę $w_g$, aktualizowaną po każdym kroku według
+wzoru $w_g \leftarrow w_g \exp(\eta \, \ell_g)$ i~normalizowaną, a~model
+minimalizuje ważoną sumę strat grup. Grupa, na której model radzi sobie
+najgorzej, dostaje coraz większą wagę. Autorzy pokazali, że bez silnej
+regularizacji (duża kara L2 albo wczesne zatrzymanie) sieć szybko dopasowuje
+się do wszystkich próbek uczących i~przewaga nad ERM znika. GroupDRO wymaga
+etykiety grupy dla każdego obrazu uczącego, a~do wyboru modelu również dla
+zbioru walidacyjnego.
+
+\subsection{Metody bez etykiet grup}
+
+Najprostszą alternatywą jest wyrównanie liczności grup przez losowanie próbek
+z~wagą odwrotnie proporcjonalną do liczności grupy. Idrissi i~in.
+\cite{idrissi2022balancing} pokazali, że takie proste wyrównanie daje wyniki
+zbliżone do znacznie bardziej złożonych metod.
+
+Część metod obywa się bez etykiet grup w~zbiorze uczącym. JTT \cite{liu2021jtt}
+trenuje najpierw zwykły model, a~następnie drugi model z~większą wagą próbek,
+na których pierwszy się pomylił. LfF \cite{nam2020lff} uczy jednocześnie model
+celowo obciążony i~model docelowy, który kładzie nacisk na próbki trudne dla
+pierwszego. GEORGE \cite{sohoni2020george} wyznacza podgrupy klasteryzacją
+reprezentacji, a~CNC \cite{zhang2022cnc} zbliża uczeniem kontrastywnym
+reprezentacje obrazów tej samej klasy o~różnych wartościach atrybutu. DFR
+\cite{kirichenko2023dfr} wychodzi z~obserwacji, że model ERM często dobrze
+uczy się cech obiektu, a~bias siedzi głównie w~ostatniej warstwie. Wystarczy
+więc douczyć ostatnią warstwę na małym zbiorze, w~którym grupy są
+zrównoważone, co zajmuje minuty zamiast godzin. Etykiety grup są tu potrzebne
+tylko dla tego małego zbioru.
+
+\subsection{Etykiety grup z wykrytych słów}
+
+B2T pozwala zastosować GroupDRO bez ręcznych etykiet. Słowa wybrane dla każdej
+wartości atrybutu trafiają do klasyfikatora zero-shot CLIP, który przypisuje
+każdemu obrazowi uczącemu wartość atrybutu. Jakość takiego treningu zależy więc
+bezpośrednio od jakości słów. Jeśli słowa nie opisują biasu albo zawierają
+dużo szumu, etykiety grup będą błędne, a~GroupDRO będzie wzmacniał niewłaściwe
+grupy. W~pracy źródłowej i~w~tej pracy zbiór walidacyjny i~testowy mają
+prawdziwe etykiety grup. W~zastosowaniu praktycznym trzeba by je zastąpić
+etykietami przypisanymi automatycznie albo małym, ręcznie opisanym zbiorem.
 
 \section{Ocena jakości wykrytych opisów}\label{sec:ocena}
-% old/rozdzial2.tex 2.5 (sposoby oceny, cyrkularność, pełność)
-\DOPISAC{sekcja 1.6}
+
+\subsection{Stosowane sposoby oceny}
+
+W~pracach opisujących bias tekstem można wyróżnić cztery sposoby oceny wyniku.
+
+Pierwszy to ocena jakościowa: wynik uznaje się za dobry, gdy słowa zgadzają się
+z~biasem znanym z~konstrukcji zbioru albo z~oczekiwaniem badacza. Jest to
+najczęstszy i~najsłabszy sposób, bo nie pozwala uszeregować dwóch list, które
+obie wyglądają sensownie. Jacovi i~Goldberg \cite{jacovi2020faithfully}
+nazywają to oceną przekonywalności (ang. \emph{plausibility}) wyjaśnienia,
+w~odróżnieniu od jego wierności (ang. \emph{faithfulness}). Lista może wyglądać
+sensownie i~jednocześnie nie odpowiadać temu, na czym klasyfikator faktycznie
+się myli.
+
+Drugi to porównanie z~prawdziwym atrybutem. W~B2T słowa trafiają do
+klasyfikatora zero-shot, który przypisuje obrazom wartość atrybutu, a~wynik
+porównuje się z~etykietami zbioru miarą AUROC \cite{kim2024b2t}. Ocena jest
+ilościowa i~sprawdza dokładnie to, czego używa się później do treningu.
+Dotyczy jednak tylko kilku słów z~góry listy i~wymaga etykiet atrybutu.
+
+Trzeci to korelacja wyniku słowa z~zachowaniem klasyfikatora. W~B2T dla
+każdego słowa wyznacza się podgrupę obrazów podobnych do słowa i~liczy AUROC
+dokładności klasyfikatora w~tej podgrupie. Korelacja z~CLIP score wynosi
+$-0{,}95$ \cite{kim2024b2t}. Obie wielkości liczone są jednak na tych samych
+obrazach i~tym samym modelem CLIP, na których słowa wybrano, więc wysoka
+korelacja jest częściowo zagwarantowana przez konstrukcję. Miara służy
+w~pracy źródłowej do uzasadnienia CLIP score, a~nie do porównywania wariantów
+metody.
+
+Czwarty to ocena pośrednia przez wynik redukcji biasu: lepsza jest metoda, po
+której GroupDRO daje wyższą dokładność najgorszej grupy. Mierzy to
+użyteczność, ale jest kosztowne (jeden pełny trening na każdy wariant)
+i~miesza jakość słów z~własnościami procedury uczenia.
+
+\subsection{Problem cyrkularności oceny}\label{sec:cyrkularnosc}
+
+Osobną kwestią jest niezależność oceny od ocenianego. Gdy słowa są wybierane
+z~pomocą pewnego modelu, a~potem oceniane tym samym modelem albo modelem tej
+samej rodziny, ocena przestaje być niezależnym dowodem.
+
+Problem jest dobrze znany w~przetwarzaniu języka naturalnego, gdzie modele
+językowe oceniają teksty wygenerowane przez inne modele
+\cite{zheng2023judging}. Taka ocena ma systematyczne obciążenia, np. zależy od
+kolejności prezentowanych odpowiedzi \cite{wang2023notfair}, a~modele
+preferują własne odpowiedzi \cite{panickssery2024selfpreference}. W~B2T ryzyko
+jest podobne: model, który wygenerował podpis ze słowem, chętniej potwierdzi
+obecność tego słowa na obrazie niż model niezależny. Wynika z~tego założenie
+przyjęte w~tej pracy: model oceniający ma być inny niż model użyty do
+scoringu.
+
+\subsection{Pełność i pokrycie}
+
+Prace przedstawiają słowa znalezione, ale nie podają, ile biasów metoda
+pominęła. W~danych rzeczywistych pełna lista biasów nie jest znana, więc
+oceny pełności nie da się przeprowadzić. Częściowym rozwiązaniem są zbiory
+z~biasem wprowadzonym celowo, o~znanej sile \cite{sagawa2019dro,
+li2023whacamole, zheng2025benchmarking}. Ograniczają one jednak wnioski do
+biasów przewidzianych przez autora zbioru.
 
 \section{Wnioski i luka badawcza}\label{sec:luka}
-% old/rozdzial2.tex 2.6 dopasowane do nowego celu
-\DOPISAC{sekcja 1.7}
+
+Postęp w~wykrywaniu biasu polegał głównie na zmniejszaniu wymaganego nadzoru
+(od pełnych etykiet atrybutów, przez anotację, do metod bez etykiet) i~na
+przejściu od słownika zamkniętego do otwartego. Metody opisujące bias słowami,
+takie jak B2T, wykonują krok interpretacji w~ramach metody, a~nie zostawiają go
+człowiekowi.
+
+Sposoby oceny wyniku nie rozwinęły się w~tym samym tempie. Ocena jakościowa
+nie pozwala uszeregować wariantów. Porównanie etykiet grup z~prawdziwym
+atrybutem obejmuje tylko kilka słów z~góry listy. Korelacja z~dokładnością
+podgrupy jest liczona na tych samych danych, na których słowa wybrano, a~ocena
+przez GroupDRO jest kosztowna. Żadna z~tych miar nie mówi, ile szumu jest na
+liście, i~żadna nie działa bez etykiet atrybutu na danych odłożonych.
+
+Metoda B2T korzysta z~modeli z~2021 roku. Od tego czasu pojawiły się modele
+opisujące obrazy znacznie dokładniej i~większe modele CLIP, ale nikt nie
+sprawdził systematycznie, czy wymiana modelu w~którymś z~kroków poprawia
+wykryte słowa. Nie wiadomo też, czy metoda znajduje więcej niż jeden bias,
+ponieważ była oceniana na zbiorach z~jednym biasem.
+
+Praca wypełnia tę lukę na trzy sposoby. Proponuje zestaw automatycznych miar
+jakości listy słów, w~tym miarę bez etykiet atrybutu liczoną na odłożonej
+części danych i~innym modelem niż scorer. Wykorzystuje je do porównania
+wariantów każdego kroku, w~szczególności modeli różnej siły. Sprawdza też
+metodę na zbiorach z~dwoma biasami, a~najlepsze konfiguracje weryfikuje przez
+trening GroupDRO.
