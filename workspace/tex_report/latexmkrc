@@ -1,0 +1,5 @@
+# Konfiguracja latexmk dla raportu.
+# Użycie (w tym folderze): latexmk main.tex   |   latexmk -pvc main.tex (auto-rekompilacja)
+
+$pdf_mode = 1;        # kompilacja pdfLaTeX-em (patrz komentarz w main.tex)
+$out_dir  = 'build';  # pliki pomocnicze i PDF trafiają do build/

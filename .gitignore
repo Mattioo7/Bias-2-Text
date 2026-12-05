@@ -31,3 +31,7 @@ outputs/*/_cache/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 b2t_debias/results/
+
+# LaTeX report build artifacts
+workspace/tex_report/build/
+/out/
