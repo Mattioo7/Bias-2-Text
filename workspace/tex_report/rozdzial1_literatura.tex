@@ -324,9 +324,13 @@ dla każdego kroku.
 
 ClipCap \cite{mokady2021clipcap}, użyty w~pracy źródłowej, zamienia zanurzenie
 obrazu z~modelu CLIP na krótką sekwencję wektorów (prefiks), którą dalej
-rozwija model językowy GPT-2. Model był uczony na zbiorze COCO, więc generuje
-krótkie, jednozdaniowe opisy w~stylu tego zbioru, skupione na głównym obiekcie.
-Tło i~drobne szczegóły pojawiają się w~nich rzadko.
+rozwija model językowy GPT-2. W~B2T używana jest wersja uczona na zbiorze
+Conceptual Captions \cite{sharma2018conceptual}, czyli na tekstach
+alternatywnych obrazów z~internetu, w~których nazwy własne zastąpiono
+ogólnymi określeniami (np. \emph{actor}, \emph{person}). Model generuje więc
+krótkie, jednozdaniowe opisy w~tym stylu, skupione na głównym obiekcie. Tło
+i~drobne szczegóły pojawiają się w~nich rzadko, a~zdjęcia ludzi często
+opisywane są jak zdjęcia z~wydarzeń (\emph{actress attends the premiere}).
 
 Nowsze modele generują dłuższe i~bardziej szczegółowe opisy. Rodzina BLIP
 \cite{li2022blip, li2023blip2} i~CoCa \cite{yu2022coca} łączą uczenie

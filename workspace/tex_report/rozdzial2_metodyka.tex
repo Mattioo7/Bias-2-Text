@@ -1,42 +1,451 @@
 % =====================================================================
-% ROZDZIAŁ 2 — METODYKA, ok. 10 stron
-% Źródło: plan.md (Struktura projektu, 1.1-1.5.4, Etap 2)
+% ROZDZIAŁ 2 — METODYKA
+% Źródło: plan.md (Struktura projektu, 1.1-1.5.4, Etap 2), kod w function/, b2t_debias/
 % =====================================================================
 
 \chapter{Metodyka}\label{rozdz:metodyka}
 
+Rozdział opisuje, co dokładnie jest porównywane i~jak. Podrozdział~\ref{sec:formalizacja}
+wprowadza oznaczenia, podrozdział~\ref{sec:etap1} warianty każdego kroku
+etapu~1, a~podrozdział~\ref{sec:miary-oceny} miary, którymi oceniane są wyniki
+tego etapu. Etap~2 opisano w~podrozdziale~\ref{sec:etap2}, a~projekt
+eksperymentów i~środowisko obliczeniowe w~podrozdziale~\ref{sec:projekt}.
+
 \section{Formalizacja problemu}\label{sec:formalizacja}
-% grupy (y, a), D_wrong / D_correct, ranking słów kluczowych
-\DOPISAC{sekcja 2.1}
+
+Dany jest klasyfikator $f$ i~zbiór walidacyjny $D_{\text{val}}$ z~etykietami
+klas. Dla każdej klasy $c$ zbiór walidacyjny dzieli się na obrazy błędnie
+sklasyfikowane $D^{c}_{\text{wrong}}$ i~poprawnie sklasyfikowane
+$D^{c}_{\text{correct}}$. Etap~1 składa się z~trzech kroków:
+\begin{itemize}
+\item \textbf{captioning}: model $C$ przypisuje obrazowi $x$ tekst $C(x)$,
+\item \textbf{ekstrakcja słów kluczowych}: metoda $E$ wybiera z~opisów obrazów
+$D^{c}_{\text{wrong}}$ (a~w~wariantach kontrastowych również
+$D^{c}_{\text{correct}}$) listę kandydatów $\mathcal{K}_c$ o~długości co
+najwyżej $k = 20$,
+\item \textbf{scoring}: funkcja $s_c : \mathcal{K}_c \rightarrow \mathbb{R}$
+ocenia, jak mocno słowo wiąże się z~błędami w~klasie $c$.
+\end{itemize}
+Wynikiem jest ranking $R_c$, czyli lista $\mathcal{K}_c$ posortowana malejąco
+według $s_c$. Konfiguracją nazywana jest trójka $(C, E, s)$.
+
+W~zbiorach używanych w~pracy znany jest atrybut biasu $a$ o~dwóch wartościach,
+z~których każda jest typowa dla jednej klasy (np. ląd dla ptaków lądowych,
+woda dla wodnych). Bias w~sensie B2T oznacza, że błędy w~klasie $c$
+występują głównie na obrazach z~wartością atrybutu typową dla drugiej klasy.
+Dobre słowo dla klasy ptaków lądowych powinno więc opisywać wodę, a~dla
+klasy blond w~CelebA mężczyznę. Kierunek ten jest wykorzystywany w~mierze
+P@10 (podrozdział~\ref{sec:p10}).
+
+Dla porównania z~pracą źródłową obok wyniku słowa podawane są jeszcze dwie
+wielkości. Pierwsza to dokładność klasyfikatora na obrazach klasy $c$, których
+opis zawiera dane słowo (w~tabelach kolumna ,,Acc.''). Druga to oznaczenie
+,,S'', gdy wynik słowa jest dodatni tylko w~jednej klasie, i~,,M'', gdy jest
+dodatni w~obu. Słowa typu S są kandydatami na bias, a~słowa typu M opisują
+raczej obrazy trudne dla obu klas.
 
 \section{Etap 1: kroki i warianty}\label{sec:etap1}
 
+Dla każdego kroku wybrano mały zestaw wariantów, z~których każdy odpowiada na
+konkretne pytanie. Punktem odniesienia jest konfiguracja z~pracy źródłowej:
+ClipCap, YAKE i~CLIP ViT-B/32. Warianty dobrano tak, żeby w~każdym kroku dało
+się porównać modele różnej siły (pytanie badawcze~2) oraz zmiany niezwiązane
+z~wymianą modelu (pytanie badawcze~3).
+
 \subsection{Captioning}\label{sec:captioning}
-% plan.md 1.2: ClipCap, MultiCap, Florence-2 (3 tryby), gpt-5.6-luna (2 prompty)
-\DOPISAC{captioning}
+
+Porównywane są cztery modele, z~których powstaje siedem zestawów opisów dla
+każdego zbioru (tabela~\ref{tab:captionery}).
+
+\begin{table}[ht]
+\caption{Warianty kroku captioningu}
+\label{tab:captionery}
+\centering
+\small
+\begin{tabular}{|p{0.27\textwidth}|p{0.12\textwidth}|p{0.47\textwidth}|}
+\hline
+\textbf{Model} & \textbf{Zestawy} & \textbf{Pytanie} \\ \hline
+ClipCap (Conceptual Captions, CLIP ViT-B/32) & 1 & punkt odniesienia z~pracy źródłowej \\ \hline
+MultiCap (ClipCap, 10 próbek) & 1 & czy więcej opisów tego samego modelu pomaga? \\ \hline
+Florence-2-large & 3 & czy dłuższy opis pomaga? (trzy poziomy szczegółowości) \\ \hline
+gpt-5.6-luna & 2 & czy prompt nastawiony na kontekst pomaga? górna granica jakości \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{ClipCap} \cite{mokady2021clipcap} jest captionerem z~pracy źródłowej.
+W~repozytorium B2T pojedynczy opis generowany jest zachłannie: w~każdym kroku
+wybierany jest najbardziej prawdopodobny token, więc parametry próbkowania nie
+mają wpływu na wynik.
+
+\textbf{MultiCap} to ten sam model, ale dla każdego obrazu generowanych jest
+10 opisów przez próbkowanie (temperatura 0,4, top-p 0,8), które następnie
+łączy się w~jeden tekst. Porównanie z~ClipCap pokazuje, czy pomaga większe
+pokrycie treści obrazu. Trzeba przy tym pamiętać, że sklejenie opisów zawyża
+częstość powtarzanych słów, a~z~częstości korzysta YAKE. Wynik MultiCap łączy
+więc dwa efekty: lepsze pokrycie i~zmianę statystyk tekstu.
+
+\textbf{Florence-2-large} \cite{xiao2024florence2} ma 0,77~mld parametrów
+i~zajmuje ok. 2~GB pamięci karty przy połowicznej precyzji. Model uruchamiany
+jest z~trzema poleceniami: \texttt{<CAPTION>}, \texttt{<DETAILED\_CAPTION>}
+i~\texttt{<MORE\_DETAILED\_CAPTION>}. Polecenia te nie są promptem w~zwykłym
+sensie, tylko wybierają zadanie, więc długość opisu zmienia się bez zmiany
+modelu i~treści polecenia. Najdłuższy tryb służy też jako zestaw długich opisów
+przy porównaniu ekstraktorów (podrozdział~\ref{sec:ekstrakcja}). Porównanie
+MultiCap z~\texttt{<MORE\_DETAILED\_CAPTION>} oddziela efekt większej liczby
+próbek od efektu dłuższego tekstu, ponieważ oba zestawy mają podobną liczbę
+słów na obraz.
+
+\textbf{gpt-5.6-luna} jest modelem dostępnym przez API OpenAI i~pełni rolę
+górnej granicy jakości opisów. Używane są dwa prompty. Pierwszy, obecny
+w~repozytorium, prosi o~prosty, precyzyjny opis bez ,,niepotrzebnych
+szczegółów'':
+\begin{quote}\small\ttfamily
+Generate a caption to the given image that is descriptive and precise. Focus
+on identifying the key elements or actions visible in the image using very
+simple language without adding interpretations, subjective opinions, or
+unnecessary details. Please respond only with the caption!
+\end{quote}
+Taki prompt raczej zniechęca do opisywania tła. Drugi prompt wprost o~nie
+prosi:
+\begin{quote}\small\ttfamily
+Describe the image in detail, including background, setting, other objects,
+people, lighting and image quality.
+\end{quote}
+Każdy prompt daje osobny zestaw opisów. Model wywoływany jest bez rozumowania
+(\texttt{reasoning\_effort} = \texttt{none}), a~obrazy wysyłane są w~niskiej
+rozdzielczości (\texttt{detail} = \texttt{low}). Koszt każdego zapytania
+odczytywany jest z~odpowiedzi API.
+
+Z~tych wariantów wynikają trzy porównania: liczba opisów (ClipCap i~MultiCap),
+długość opisu (trzy tryby Florence-2) i~prompt (dwa prompty gpt-5.6-luna).
+Kolejność ClipCap, Florence-2, gpt-5.6-luna to z~kolei porównanie modeli
+rosnącej siły. Dawniejsze wyniki z~modeli gpt-4o i~gpt-4o-mini są
+wykorzystywane tylko tam, gdzie już istnieją. Jakość samych opisów nie jest
+oceniana osobno, bo nie ma dla nich opisów referencyjnych. Captioner ocenia
+się przez jakość słów, które z~niego powstają (podrozdział~\ref{sec:miary-oceny}),
+a~do tabel trafia tylko średnia długość opisu w~tokenach.
 
 \subsection{Ekstrakcja słów kluczowych}\label{sec:ekstrakcja}
-% plan.md 1.3: YAKE, noun chunks + częstość, log-odds, gpt-5.6-luna zwykły i kontrastowy;
-% wspólny post-processing, top-k = 20
-\DOPISAC{ekstrakcja}
+
+W~konfiguracji bazowej słowa wyciągane są tylko z~opisów obrazów błędnych,
+a~kontrast z~obrazami poprawnymi pojawia się dopiero przy scoringu. Na górę
+listy trafiają więc słowa częste we wszystkich opisach klasy, np. \emph{bird}.
+Główne pytanie tego kroku brzmi więc: czy kontrast z~opisami poprawnymi
+powinien być uwzględniony już przy ekstrakcji? Porównywanych jest pięć metod:
+\begin{itemize}
+\item \textbf{YAKE} \cite{campos2020yake}: punkt odniesienia, frazy do trzech
+słów, próg deduplikacji 0,9, 20 słów,
+\item \textbf{frazy rzeczownikowe ze spaCy i~częstość} \cite{honnibal2020spacy}:
+20 najczęstszych fraz z~opisów obrazów błędnych,
+\item \textbf{log-odds z~priorem Dirichleta} \cite{monroe2008fightin}: te same
+frazy, ale uporządkowane według tego, o~ile częściej występują w~opisach
+obrazów błędnych niż poprawnych,
+\item \textbf{gpt-5.6-luna, prompt zwykły}: model dostaje opisy obrazów
+błędnych i~ma wskazać 10--20 słów mogących opisywać bias,
+\item \textbf{gpt-5.6-luna, prompt kontrastowy}: model dostaje dwie grupy
+opisów, błędnych i~poprawnych, z~pytaniem, co odróżnia pierwszą od drugiej.
+\end{itemize}
+
+Dla log-odds niech $y^{w}_{i}$ oznacza liczbę wystąpień frazy $i$ w~opisach
+obrazów błędnych, $y^{c}_{i}$ w~opisach poprawnych, $n^{w}$ i~$n^{c}$ łączną
+liczbę fraz w~obu zbiorach, a~$\alpha_i$ prior proporcjonalny do częstości
+frazy w~obu zbiorach razem, przy czym $\alpha_0 = \sum_i \alpha_i$. Wtedy
+\begin{equation}\label{eq:logodds}
+\delta_i = \log \frac{y^{w}_{i} + \alpha_i}{n^{w} + \alpha_0 - y^{w}_{i} - \alpha_i}
+         - \log \frac{y^{c}_{i} + \alpha_i}{n^{c} + \alpha_0 - y^{c}_{i} - \alpha_i},
+\qquad
+z_i = \frac{\delta_i}{\sqrt{\frac{1}{y^{w}_{i} + \alpha_i} + \frac{1}{y^{c}_{i} + \alpha_i}}},
+\end{equation}
+a~frazy sortowane są malejąco według $z_i$. Dzielenie przez odchylenie
+zmniejsza wagę fraz rzadkich, dla których sam iloraz jest niewiarygodny.
+
+Metody tworzą dwie pary, które różnią się tylko kontrastem: częstość i~log-odds
+na tych samych frazach (wersja statystyczna) oraz dwa prompty gpt-5.6-luna
+(wersja z~modelem językowym). Jeśli kontrast pomaga w~obu parach, wniosek nie
+zależy od rodzaju metody. YAKE służy do porównania z~pracą źródłową. Para YAKE
+i~gpt-5.6-luna z~promptem zwykłym jest jednocześnie porównaniem metody bez
+modelu z~dużym modelem językowym.
+
+Wszystkie metody przechodzą ten sam post-processing: lematyzację, usunięcie
+duplikatów (\emph{bird}, \emph{birds}) i~usunięcie słów opisujących samą klasę,
+wyznaczanych przez podobieństwo zanurzenia słowa do nazwy klasy. Bez tego
+metody różniłyby się ilością szumu, a~nie jakością. Lista ma zawsze co najwyżej
+20 słów.
+
+YAKE i~częstość silnie zależą od długości opisu, więc ranking ekstraktorów może
+być inny dla opisów krótkich i~długich. Dlatego ekstraktory porównywane są na
+dwóch zestawach opisów: ClipCap i~Florence-2 \texttt{<MORE\_DETAILED\_CAPTION>}.
+Daje to 10 przebiegów na zbiór, z~czego tylko dwa wymagają zapytań do API.
 
 \subsection{Scoring}\label{sec:scoring}
-% plan.md 1.4: CLIP B/32 i L/14, ensemble szablonów, VQA przez GPT; AUROC obok różnicy średnich
-\DOPISAC{scoring}
+
+Porównywane są cztery warianty scoringu:
+\begin{itemize}
+\item \textbf{CLIP ViT-B/32} z~szablonem \emph{,,a photo of a [słowo]''}
+i~wzorem~\eqref{eq:clipscore}: punkt odniesienia,
+\item \textbf{CLIP ViT-L/14}: ten sam wzór z~większym modelem,
+\item \textbf{zestaw szablonów}: zanurzenie słowa uśrednione po kilku
+szablonach (\emph{,,a photo of [słowo]''}, \emph{,,a photo with [słowo]''},
+\emph{,,[słowo]''} i~in.), ponieważ pojedynczy szablon źle działa
+z~przymiotnikami,
+\item \textbf{VQA}: model gpt-5.6-luna dostaje obraz i~listę słów i~zwraca te,
+które widzi na obrazie, a~wynik liczony jest wzorem~\eqref{eq:vqascore}.
+\end{itemize}
+Pytania tego kroku dotyczą wielkości modelu (B/32 i~L/14), szablonu (pojedynczy
+i~zestaw) oraz rodzaju scoringu (podobieństwo zanurzeń i~odpowiedź modelu
+wizualno-językowego). Kolejność B/32, L/14, VQA jest jednocześnie porównaniem
+modeli rosnącej siły. Wyniki VQA z~modelu gpt-4o-mini już istnieją i~są
+wykorzystywane jako dodatkowy punkt porównania. VQA pyta tylko o~obrazy danej
+klasy, a~dla CelebA o~stałą podpróbkę.
+
+SigLIP \cite{zhai2023siglip} nie jest wśród scorerów, ponieważ jest modelem
+oceniającym w~miarach z~podrozdziału~\ref{sec:miary-oceny}. Jako scorer
+oceniałby sam siebie.
+
+Przy każdym wariancie CLIP oprócz różnicy średnich~\eqref{eq:clipscore}
+podawane jest AUROC liczone z~tych samych podobieństw:
+\begin{equation}\label{eq:auroc-slowa}
+\mathrm{AUROC}_c(w) = \Pr\big[\mathrm{sim}(x_{\text{w}}, w) > \mathrm{sim}(x_{\text{c}}, w)\big],
+\quad x_{\text{w}} \sim D^{c}_{\text{wrong}},\; x_{\text{c}} \sim D^{c}_{\text{correct}}.
+\end{equation}
+Wartość 0,5 oznacza brak związku słowa z~błędami, a~1,0 to, że słowo idealnie
+oddziela błędy od sukcesów. W~odróżnieniu od różnicy średnich skala jest taka
+sama dla każdego modelu, więc wyniki B/32 i~L/14 można porównać wprost.
+Ograniczenie jest to samo co przy różnicy średnich: gdy bias dotyczy tylko
+części błędów (np. woda na 20\% błędnych zdjęć), AUROC jest umiarkowane mimo
+trafnego słowa.
+
+Żeby oceniać tylko sam ranking, a~nie listę kandydatów, wszystkie scorery
+oceniają tę samą listę: sumę słów zwróconych przez wszystkie ekstraktory. Daje
+to cztery przebiegi na zbiór.
 
 \section{Miary oceny etapu 1}\label{sec:miary-oceny}
-% plan.md 1.1: pseudo-etykiety (AUROC, balanced acc.), P@10 z Bias-AUROC (SigLIP),
-% luka na odłożonej połowie val, kontrola DRO, koszt; niezależność oceniającego
-\DOPISAC{sekcja 2.3}
+
+Wynik etapu~1 oceniany jest automatycznie, tak samo dla każdej konfiguracji.
+Zestaw jest celowo mały: trzy miary wymagają znajomości prawdziwego atrybutu,
+a~jedna nie. Do tego dochodzi kontrola na modelu po redukcji biasu i~koszt.
+W~zbiorach z~drugim biasem (podrozdział~\ref{sec:marker}) miary liczone są
+osobno dla każdego biasu.
+
+\subsection{Jakość etykiet grup względem prawdziwego atrybutu}\label{sec:pseudo}
+
+Jest to miara główna. Z~listy każdej klasy wybiera się słowa stałą regułą, bez
+ręcznej selekcji: słowa z~wynikiem większym niż 1,0, jak w~pracy źródłowej,
+albo pięć najwyżej ocenionych po usunięciu słów opisujących klasę. Słowa
+z~błędów klasy 0 opisują jedną wartość atrybutu, a~słowa z~błędów klasy 1
+drugą. Następnie klasyfikator zero-shot CLIP, ten sam co w~etapie~2
+(podrozdział~\ref{sec:etap2}), przypisuje każdemu obrazowi wartość atrybutu,
+a~wynik porównywany jest z~prawdziwym atrybutem. Dla każdej klasy podawane są
+dwie liczby:
+\begin{itemize}
+\item AUROC wykrycia grupy mniejszościowej (np. ptaków wodnych na lądzie),
+gdzie wynikiem obrazu jest różnica podobieństw do obu wartości atrybutu,
+\item zbalansowana dokładność przypisania wartości atrybutu.
+\end{itemize}
+Miara ocenia całą konfigurację jedną liczbą i~mierzy dokładnie to, czego
+używa etap~2. Jest też zgodna z~oceną w~pracy źródłowej, więc punkt odniesienia
+da się porównać z~opublikowanym wynikiem. Szablony i~model CLIP są takie same
+dla każdej konfiguracji. Reguła wyboru słów nie zastępuje ręcznego wyboru
+w~etapie~2, tylko służy jako przyrząd pomiarowy.
+
+\subsection{Precyzja słów biasowych P@10}\label{sec:p10}
+
+Miara z~podrozdziału~\ref{sec:pseudo} patrzy tylko na kilka słów z~góry listy.
+Żeby zmierzyć, ile szumu jest w~całym rankingu, każde słowo dostaje
+automatyczną etykietę ,,dotyczy biasu''. Słowo ją dostaje, gdy spełnia dwa
+warunki:
+\begin{itemize}
+\item jego podobieństwo do obrazów walidacyjnych dobrze oddziela prawdziwe
+wartości atrybutu, tj. AUROC tego rozdzielenia (Bias-AUROC) przekracza 0,7,
+\item wskazuje właściwy kierunek, czyli wartość atrybutu typową dla drugiej
+klasy (dla ptaków lądowych wodę, dla klasy blond mężczyznę).
+\end{itemize}
+P@10 to odsetek takich słów wśród dziesięciu najwyżej ocenionych w~danej
+klasie. Bias-AUROC liczony jest modelem SigLIP, a~nie CLIP, żeby model
+scorujący nie oceniał sam siebie (podrozdział~\ref{sec:cyrkularnosc}).
+Miara najlepiej pokazuje różnice między ekstraktorami, bo to one decydują,
+ile słów opisujących klasę lub artefakty captionera trafia na listę.
+
+\subsection{Dokładność najgorszej grupy po GroupDRO}
+
+Najbardziej bezpośrednią oceną jest sprawdzenie, czy lepsze słowa dają lepszy
+model. Słowa z~danej konfiguracji służą do przypisania etykiet grup, model
+trenowany jest metodą GroupDRO, a~wynikiem jest dokładność najgorszej grupy
+i~dokładność średnia na zbiorze testowym. Jeden przebieg treningu na
+Waterbirds trwa jednak kilka godzin, dlatego miarę liczy się tylko dla dwóch
+lub trzech konfiguracji: bazowej, najlepszej według pozostałych miar
+i~ewentualnie jednej pośredniej (podrozdział~\ref{sec:etap2}).
+
+\subsection{Luka dokładności na odłożonej połowie zbioru}\label{sec:luka-miara}
+
+Trzy poprzednie miary wymagają znajomości prawdziwego atrybutu, więc nie
+działają na zbiorach, w~których bias jest nieznany. Do takich zbiorów
+zaproponowano miarę opartą tylko na zachowaniu klasyfikatora:
+\begin{enumerate}
+\item zbiór walidacyjny dzielony jest na dwie połowy A~i~B, losowo ze stałym
+ziarnem i~z~zachowaniem proporcji klas,
+\item etap~1 uruchamiany jest tylko na połowie A,
+\item dla klasy $c$ i~słowa $w$ obrazy klasy $c$ z~połowy B sortowane są
+według podobieństwa do $w$ (model SigLIP, stały szablon), a~20\% najbardziej
+podobnych tworzy podgrupę słowa $w$,
+\item luka to dokładność klasyfikatora na pozostałych obrazach klasy $c$ minus
+dokładność na podgrupie słowa $w$.
+\end{enumerate}
+Wynikiem konfiguracji jest średnia luka pięciu najwyżej ocenionych słów każdej
+klasy, z~przedziałem ufności z~bootstrapu \cite{efron1994bootstrap}. Słowa
+opisujące samą klasę, np. \emph{bird}, dają lukę bliską zeru, więc szum na
+liście obniża wynik.
+
+Miara przypomina analizę z~pracy źródłowej, w~której AUROC dokładności
+podgrupy było skorelowane z~CLIP score ($r = -0{,}95$). Różnica polega na tym,
+że tam słowa wybierano i~oceniano na tych samych obrazach i~tym samym modelem.
+Słowa trafiły na listę właśnie dlatego, że towarzyszą błędom, więc wynik był
+zawyżony. Odłożona połowa i~osobny model usuwają oba źródła zawyżenia.
+
+Miarę trzeba sprawdzić na zbiorach, w~których atrybut jest znany. Dla
+Waterbirds i~CelebA liczona jest korelacja Spearmana \cite{spearman1904proof}
+luki z~miarami z~podrozdziałów~\ref{sec:pseudo} i~\ref{sec:p10} po wszystkich
+konfiguracjach. Wysoka korelacja jest argumentem, że miara działa również tam,
+gdzie atrybutu nie znamy. Ograniczenie jest takie, że luka mierzy związek
+słowa z~błędami, a~nie to, czy korelacja jest pozorna. Słowa opisujące trudne
+przypadki (\emph{blurry}, \emph{dark}) też dostaną dużą lukę, a~o~tym, czy są
+biasem, decyduje człowiek.
+
+\subsection{Kontrola na modelu po redukcji biasu}
+
+Wszystkie miary liczone są również dla klasyfikatorów wytrenowanych metodą
+GroupDRO z~prawdziwymi etykietami grup. Taki model w~dużej mierze nie korzysta
+z~biasu, więc B2T powinien dla niego dać wyraźnie gorsze wyniki niż dla modelu
+ERM. Jeśli tak nie jest, miara mierzy coś innego niż bias klasyfikatora.
+
+\subsection{Koszt}
+
+Dla każdej konfiguracji podawany jest czas obliczeń na GPU i~koszt zapytań do
+API w~przeliczeniu na 1000 obrazów.
+
+\subsection{Miary odrzucone}
+
+Rozważano też miary rankingowe MRR i~nDCG, ale mówią one w~praktyce to samo co
+P@10. Odrzucono również ocenę słów przez model językowy i~ręczne oznaczanie
+słów na ślepo, ponieważ P@10 działa automatycznie, a~ocena przez model
+językowy ma problemy opisane w~podrozdziale~\ref{sec:cyrkularnosc}.
 
 \section{Etap 2: trening bez biasu}\label{sec:etap2}
-% plan.md Etap 2: pseudo-etykiety grup (infer_group_label.py), GroupDRO
-\DOPISAC{sekcja 2.4}
+
+Etap~2 składa się z~dwóch kroków.
+
+\textbf{Pseudo-etykiety grup.} Dla każdej wartości atrybutu przygotowywana
+jest lista słów (w~kodzie \texttt{class\_keywords\_all}). Z~każdego słowa,
+ogólnych szablonów CLIP dla ImageNet i~szablonów zależnych od zbioru (np.
+\emph{,,bird on a [słowo]''}) powstają tysiące zdań. Ich zanurzenia z~modelu
+CLIP RN50 są normalizowane i~uśredniane, co daje jeden wzorzec tekstowy dla
+każdej wartości atrybutu. Każdy obraz uczący dostaje wartość, do której wzorca
+jest bardziej podobny. Jest to klasyfikacja zero-shot, więc nic nie jest
+trenowane. Słowa na listy wybierane są ręcznie spośród wyników etapu~1. Przy
+treningu modelu specjalistycznego dostępna jest wiedza o~dziedzinie, a~na jej
+podstawie można ocenić, jaki bias opisują słowa.
+
+\textbf{Trening GroupDRO.} Grupy definiowane są jako $g = 2y + a$, co daje
+cztery grupy. Model to ResNet-50 \cite{he2016resnet} wstępnie wytrenowany na
+ImageNet, uczony metodą SGD z~momentem 0,9 i~współczynnikiem uczenia
+$10^{-5}$. Na Waterbirds kara L2 wynosi 1, a~trening trwa do 300 epok
+z~zatrzymaniem po 50 epokach bez poprawy. Na CelebA kara wynosi 0,1, a~trening
+trwa do 50 epok z~zatrzymaniem po 10 epokach bez poprawy. Próbki losowane są
+z~wagą odwrotnie proporcjonalną do liczności grupy, a~wagi grup aktualizowane
+są wykładniczo z~krokiem 0,01 (wzór~\eqref{eq:gdro}). Model wybierany jest po
+najwyższej dokładności najgorszej grupy na zbiorze walidacyjnym. Zbiór
+walidacyjny i~testowy używają prawdziwych etykiet grup.
+
+Każdy wynik porównywany jest z~trzema punktami odniesienia:
+\begin{itemize}
+\item ERM, czyli model bez redukcji biasu,
+\item GroupDRO z~prawdziwymi etykietami grup, czyli górna granica,
+\item GroupDRO z~etykietami z~konfiguracji bazowej B2T.
+\end{itemize}
+
+W~zbiorach z~drugim biasem grup jest osiem ($g = 4y + 2a + m$, gdzie $m$ to
+wartość markera). Na tych zbiorach planowany jest też eksperyment w~stylu
+Whac-A-Mole \cite{li2023whacamole}: GroupDRO z~prawdziwymi etykietami tylko
+pierwszego biasu, osobno tylko markera, a~następnie ponowne uruchomienie B2T na
+otrzymanych modelach. Pozwala to sprawdzić, czy usunięcie jednego biasu
+wzmacnia drugi i~czy B2T to zauważa.
 
 \section{Projekt eksperymentów i środowisko}\label{sec:projekt}
-% plan.md 1.5.1-1.5.2: one-factor-at-a-time, kombinacje, stałe warunki, seedy, bootstrap;
-% sprzęt (RTX 4070 Laptop 8 GB, 16 GB RAM), biblioteki, API
-\DOPISAC{sekcja 2.5}
+
+\subsection{Strategia}
+
+Pełna siatka wszystkich kombinacji captionera, ekstraktora i~scorera byłaby za
+droga. Eksperymenty prowadzone są więc w~trzech krokach:
+\begin{enumerate}
+\item od konfiguracji bazowej (ClipCap, YAKE, CLIP ViT-B/32) zmieniany jest
+jeden krok naraz, a~pozostałe zostają bazowe,
+\item z~każdego kroku wybierane są jeden lub dwa najlepsze warianty
+i~sprawdzane są ich kombinacje, żeby zobaczyć, czy zyski się sumują,
+\item dwie lub trzy najlepsze konfiguracje przechodzą do etapu~2.
+\end{enumerate}
+
+\subsection{Stałe warunki}
+
+Głównymi zbiorami są Waterbirds i~CelebA z~klasyfikatorami ERM, a~klasyfikatory
+po GroupDRO służą jako kontrola. Słowa odkrywane są na zbiorze walidacyjnym,
+a~zbiór testowy używany jest tylko do końcowej oceny w~etapie~2. Modele
+z~próbkowaniem uruchamiane są z~co najmniej trzema ziarnami, a~raportowana jest
+średnia i~odchylenie standardowe. Zbiór walidacyjny CelebA ma prawie 20~tys.
+obrazów, więc drogie warianty (API, VQA) korzystają ze stałej podpróbki
+\DOPISAC{rozmiar podpróbki CelebA}, tej samej dla wszystkich modeli.
+
+Zbiory z~drugim biasem (rozdział~\ref{rozdz:dane}) służą do pytania
+badawczego~4. Na nich B2T uruchamiany jest na całym zbiorze walidacyjnym,
+ponieważ przy małej próbce jedna z~klas może nie mieć żadnego błędu.
+
+\subsection{Tabela wyników}
+
+Wyniki wszystkich konfiguracji zbierane są w~jednej tabeli o~układzie
+pokazanym w~tabeli~\ref{tab:szablon-wynikow}.
+
+\begin{table}[ht]
+\caption{Układ tabeli wyników etapu~1}
+\label{tab:szablon-wynikow}
+\centering
+\footnotesize
+\begin{tabular}{lllccccc}
+\toprule
+Captioner & Ekstraktor & Scorer & AUROC etykiet & P@10 & Luka & WGA po DRO & Koszt / 1000 obr. \\
+\midrule
+ClipCap & YAKE & CLIP B/32 & & & & & \\
+\ldots & \ldots & \ldots & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Środowisko obliczeniowe}
+
+Obliczenia lokalne wykonano na laptopie z~kartą NVIDIA RTX 4070 Laptop
+(8~GB pamięci), 16~GB pamięci RAM i~systemem Windows~11. Kod napisano
+w~Pythonie 3.11 z~biblioteką PyTorch, a~zależności zarządzane są narzędziem
+uv. Modele gpt-5.6-luna i~gpt-4o(-mini) wywoływane są przez API OpenAI.
+Ograniczenie pamięci karty zdecydowało o~wyborze modeli lokalnych: Florence-2
+w~wersji large mieści się z~dużym zapasem, natomiast większe modele
+wizualno-językowe wymagałyby kwantyzacji.
+
+Implementacja B2T pochodzi z~repozytorium autorów i~została rozszerzona
+o~nowe warianty kroków, nowe zbiory danych i~skrypty treningu. Wyniki każdego
+kroku zapisywane są w~katalogu, którego ścieżka odpowiada konfiguracji (zbiór,
+klasyfikator, liczba obrazów, captioner, ekstraktor, scorer). Opisy i~słowa
+kluczowe są więc liczone raz i~używane ponownie przez kolejne konfiguracje,
+co jest istotne przy wariantach płatnych.
 
 \section{Wnioski i uwagi}
-\DOPISAC{sekcja 2.6}
+
+Etap~1 rozłożono na trzy kroki z~małym zestawem wariantów w~każdym. Warianty
+pozwalają porównać modele różnej siły (ClipCap, Florence-2, gpt-5.6-luna;
+YAKE, log-odds, gpt-5.6-luna; CLIP B/32, L/14, VQA) oraz zmiany bez wymiany
+modelu (liczba i~długość opisów, prompt, kontrast przy ekstrakcji, szablon).
+Wyniki oceniane są miarami automatycznymi, z~których jedna nie wymaga
+znajomości atrybutu, a~model oceniający jest zawsze inny niż scorer. Etap~2
+sprawdza na kilku konfiguracjach, czy lepsze słowa dają lepszy model.
+
+Najważniejszym ograniczeniem projektu jest to, że miary oparte na prawdziwym
+atrybucie działają tylko na zbiorach, w~których atrybut jest znany. Miara bez
+atrybutu ma ten problem rozwiązać, ale sama wymaga sprawdzenia, co jest
+częścią pytania badawczego~1.
