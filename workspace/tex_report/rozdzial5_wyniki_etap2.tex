@@ -45,19 +45,19 @@ każdej konfiguracji podana jest też jakość etykiet grup na zbiorze uczącym
 było sprawdzić, czy lepsze etykiety przekładają się na lepszy model.
 
 \begin{table}[ht]
-\caption{Wyniki GroupDRO dla konfiguracji z~etapu~1 (\%, zbiór testowy)}
+\caption{Wyniki GroupDRO dla konfiguracji z~etapu~1: AUROC etykiet grup na zbiorze uczącym oraz dokładność najgorszej grupy i~średnia (\%) na zbiorze testowym}
 \label{tab:gdro-wyniki}
 \centering
-\small
+\footnotesize
 \begin{tabular}{lcccccc}
 \toprule
  & \multicolumn{3}{c}{Waterbirds} & \multicolumn{3}{c}{CelebA} \\
-Etykiety grup & AUROC & Najgorsza & Średnia & AUROC & Najgorsza & Średnia \\
+Etykiety grup & AUROC & Najg. & Śr. & AUROC & Najg. & Śr. \\
 \midrule
-ERM (bez GroupDRO) & -- & \WYNIK & \WYNIK & -- & \WYNIK & \WYNIK \\
-prawdziwe & -- & \WYNIK & \WYNIK & -- & \WYNIK & \WYNIK \\
-B2T, konfiguracja bazowa & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
-B2T, najlepsza konfiguracja & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
+ERM (bez GroupDRO) & -- & \W & \W & -- & \W & \W \\
+prawdziwe & -- & \W & \W & -- & \W & \W \\
+B2T, bazowa & \W & \W & \W & \W & \W & \W \\
+B2T, najlepsza & \W & \W & \W & \W & \W & \W \\
 \bottomrule
 \end{tabular}
 \end{table}

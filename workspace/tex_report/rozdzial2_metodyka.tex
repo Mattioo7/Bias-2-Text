@@ -33,7 +33,7 @@ W~zbiorach używanych w~pracy znany jest atrybut biasu $a$ o~dwóch wartościach
 z~których każda jest typowa dla jednej klasy (np. ląd dla ptaków lądowych,
 woda dla wodnych). Bias w~sensie B2T oznacza, że błędy w~klasie $c$
 występują głównie na obrazach z~wartością atrybutu typową dla drugiej klasy.
-Dobre słowo dla klasy ptaków lądowych powinno więc opisywać wodę, a~dla
+Dobre słowo dla klasy ptaków lądowych powinno opisywać wodę, a~dla
 klasy blond w~CelebA mężczyznę. Kierunek ten jest wykorzystywany w~mierze
 P@10 (podrozdział~\ref{sec:p10}).
 
@@ -82,13 +82,13 @@ mają wpływu na wynik.
 łączy się w~jeden tekst. Porównanie z~ClipCap pokazuje, czy pomaga większe
 pokrycie treści obrazu. Trzeba przy tym pamiętać, że sklejenie opisów zawyża
 częstość powtarzanych słów, a~z~częstości korzysta YAKE. Wynik MultiCap łączy
-więc dwa efekty: lepsze pokrycie i~zmianę statystyk tekstu.
+dwa efekty: lepsze pokrycie i~zmianę statystyk tekstu.
 
 \textbf{Florence-2-large} \cite{xiao2024florence2} ma 0,77~mld parametrów
 i~zajmuje ok. 2~GB pamięci karty przy połowicznej precyzji. Model uruchamiany
 jest z~trzema poleceniami: \texttt{<CAPTION>}, \texttt{<DETAILED\_CAPTION>}
 i~\texttt{<MORE\_DETAILED\_CAPTION>}. Polecenia te nie są promptem w~zwykłym
-sensie, tylko wybierają zadanie, więc długość opisu zmienia się bez zmiany
+sensie, lecz wybierają zadanie, dzięki czemu długość opisu zmienia się bez zmiany
 modelu i~treści polecenia. Najdłuższy tryb służy też jako zestaw długich opisów
 przy porównaniu ekstraktorów (podrozdział~\ref{sec:ekstrakcja}). Porównanie
 MultiCap z~\texttt{<MORE\_DETAILED\_CAPTION>} oddziela efekt większej liczby
@@ -120,17 +120,17 @@ Z~tych wariantów wynikają trzy porównania: liczba opisów (ClipCap i~MultiCap
 długość opisu (trzy tryby Florence-2) i~prompt (dwa prompty gpt-5.6-luna).
 Kolejność ClipCap, Florence-2, gpt-5.6-luna to z~kolei porównanie modeli
 rosnącej siły. Dawniejsze wyniki z~modeli gpt-4o i~gpt-4o-mini są
-wykorzystywane tylko tam, gdzie już istnieją. Jakość samych opisów nie jest
+wykorzystywane jedynie tam, gdzie już istnieją. Jakość samych opisów nie jest
 oceniana osobno, bo nie ma dla nich opisów referencyjnych. Captioner ocenia
 się przez jakość słów, które z~niego powstają (podrozdział~\ref{sec:miary-oceny}),
-a~do tabel trafia tylko średnia długość opisu w~tokenach.
+a~do tabel trafia wyłącznie średnia długość opisu w~tokenach.
 
 \subsection{Ekstrakcja słów kluczowych}\label{sec:ekstrakcja}
 
 W~konfiguracji bazowej słowa wyciągane są tylko z~opisów obrazów błędnych,
 a~kontrast z~obrazami poprawnymi pojawia się dopiero przy scoringu. Na górę
-listy trafiają więc słowa częste we wszystkich opisach klasy, np. \emph{bird}.
-Główne pytanie tego kroku brzmi więc: czy kontrast z~opisami poprawnymi
+listy trafiają przez to słowa częste we wszystkich opisach klasy, np. \emph{bird}.
+Główne pytanie tego kroku brzmi: czy kontrast z~opisami poprawnymi
 powinien być uwzględniony już przy ekstrakcji? Porównywanych jest pięć metod:
 \begin{itemize}
 \item \textbf{YAKE} \cite{campos2020yake}: punkt odniesienia, frazy do trzech
@@ -163,7 +163,7 @@ Metody tworzą dwie pary, które różnią się tylko kontrastem: częstość i~
 na tych samych frazach (wersja statystyczna) oraz dwa prompty gpt-5.6-luna
 (wersja z~modelem językowym). Jeśli kontrast pomaga w~obu parach, wniosek nie
 zależy od rodzaju metody. YAKE służy do porównania z~pracą źródłową. Para YAKE
-i~gpt-5.6-luna z~promptem zwykłym jest jednocześnie porównaniem metody bez
+i~gpt-5.6-luna z~promptem zwykłym jest przy okazji porównaniem metody bez
 modelu z~dużym modelem językowym.
 
 Wszystkie metody przechodzą ten sam post-processing: lematyzację, usunięcie
@@ -172,7 +172,7 @@ wyznaczanych przez podobieństwo zanurzenia słowa do nazwy klasy. Bez tego
 metody różniłyby się ilością szumu, a~nie jakością. Lista ma zawsze co najwyżej
 20 słów.
 
-YAKE i~częstość silnie zależą od długości opisu, więc ranking ekstraktorów może
+YAKE i~częstość silnie zależą od długości opisu, przez co ranking ekstraktorów może
 być inny dla opisów krótkich i~długich. Dlatego ekstraktory porównywane są na
 dwóch zestawach opisów: ClipCap i~Florence-2 \texttt{<MORE\_DETAILED\_CAPTION>}.
 Daje to 10 przebiegów na zbiór, z~czego tylko dwa wymagają zapytań do API.
@@ -193,9 +193,9 @@ które widzi na obrazie, a~wynik liczony jest wzorem~\eqref{eq:vqascore}.
 \end{itemize}
 Pytania tego kroku dotyczą wielkości modelu (B/32 i~L/14), szablonu (pojedynczy
 i~zestaw) oraz rodzaju scoringu (podobieństwo zanurzeń i~odpowiedź modelu
-wizualno-językowego). Kolejność B/32, L/14, VQA jest jednocześnie porównaniem
+wizualno-językowego). Kolejność B/32, L/14, VQA jest też porównaniem
 modeli rosnącej siły. Wyniki VQA z~modelu gpt-4o-mini już istnieją i~są
-wykorzystywane jako dodatkowy punkt porównania. VQA pyta tylko o~obrazy danej
+wykorzystywane jako dodatkowy punkt porównania. VQA pyta wyłącznie o~obrazy danej
 klasy, a~dla CelebA o~stałą podpróbkę.
 
 SigLIP \cite{zhai2023siglip} nie jest wśród scorerów, ponieważ jest modelem
@@ -215,7 +215,7 @@ Ograniczenie jest to samo co przy różnicy średnich: gdy bias dotyczy tylko
 części błędów (np. woda na 20\% błędnych zdjęć), AUROC jest umiarkowane mimo
 trafnego słowa.
 
-Żeby oceniać tylko sam ranking, a~nie listę kandydatów, wszystkie scorery
+Żeby oceniać sam ranking, a~nie listę kandydatów, wszystkie scorery
 oceniają tę samą listę: sumę słów zwróconych przez wszystkie ekstraktory. Daje
 to cztery przebiegi na zbiór.
 
@@ -242,11 +242,11 @@ dwie liczby:
 gdzie wynikiem obrazu jest różnica podobieństw do obu wartości atrybutu,
 \item zbalansowana dokładność przypisania wartości atrybutu.
 \end{itemize}
-Miara ocenia całą konfigurację jedną liczbą i~mierzy dokładnie to, czego
-używa etap~2. Jest też zgodna z~oceną w~pracy źródłowej, więc punkt odniesienia
+Miara ocenia całą konfigurację jedną liczbą i~mierzy to, czego
+używa etap~2. Jest też zgodna z~oceną w~pracy źródłowej, dzięki czemu punkt odniesienia
 da się porównać z~opublikowanym wynikiem. Szablony i~model CLIP są takie same
 dla każdej konfiguracji. Reguła wyboru słów nie zastępuje ręcznego wyboru
-w~etapie~2, tylko służy jako przyrząd pomiarowy.
+w~etapie~2, lecz służy jako przyrząd pomiarowy.
 
 \subsection{Precyzja słów biasowych P@10}\label{sec:p10}
 
@@ -280,7 +280,7 @@ i~ewentualnie jednej pośredniej (podrozdział~\ref{sec:etap2}).
 
 Trzy poprzednie miary wymagają znajomości prawdziwego atrybutu, więc nie
 działają na zbiorach, w~których bias jest nieznany. Do takich zbiorów
-zaproponowano miarę opartą tylko na zachowaniu klasyfikatora:
+zaproponowano miarę opartą wyłącznie na zachowaniu klasyfikatora:
 \begin{enumerate}
 \item zbiór walidacyjny dzielony jest na dwie połowy A~i~B, losowo ze stałym
 ziarnem i~z~zachowaniem proporcji klas,
@@ -293,7 +293,7 @@ dokładność na podgrupie słowa $w$.
 \end{enumerate}
 Wynikiem konfiguracji jest średnia luka pięciu najwyżej ocenionych słów każdej
 klasy, z~przedziałem ufności z~bootstrapu \cite{efron1994bootstrap}. Słowa
-opisujące samą klasę, np. \emph{bird}, dają lukę bliską zeru, więc szum na
+opisujące samą klasę, np. \emph{bird}, dają lukę bliską zeru, przez co szum na
 liście obniża wynik.
 
 Miara przypomina analizę z~pracy źródłowej, w~której AUROC dokładności
@@ -340,7 +340,7 @@ ogólnych szablonów CLIP dla ImageNet i~szablonów zależnych od zbioru (np.
 \emph{,,bird on a [słowo]''}) powstają tysiące zdań. Ich zanurzenia z~modelu
 CLIP RN50 są normalizowane i~uśredniane, co daje jeden wzorzec tekstowy dla
 każdej wartości atrybutu. Każdy obraz uczący dostaje wartość, do której wzorca
-jest bardziej podobny. Jest to klasyfikacja zero-shot, więc nic nie jest
+jest bardziej podobny. Jest to klasyfikacja zero-shot i~nic nie jest
 trenowane. Słowa na listy wybierane są ręcznie spośród wyników etapu~1. Przy
 treningu modelu specjalistycznego dostępna jest wiedza o~dziedzinie, a~na jej
 podstawie można ocenić, jaki bias opisują słowa.
@@ -365,8 +365,8 @@ Każdy wynik porównywany jest z~trzema punktami odniesienia:
 
 W~zbiorach z~drugim biasem grup jest osiem ($g = 4y + 2a + m$, gdzie $m$ to
 wartość markera). Na tych zbiorach planowany jest też eksperyment w~stylu
-Whac-A-Mole \cite{li2023whacamole}: GroupDRO z~prawdziwymi etykietami tylko
-pierwszego biasu, osobno tylko markera, a~następnie ponowne uruchomienie B2T na
+Whac-A-Mole \cite{li2023whacamole}: GroupDRO z~prawdziwymi etykietami samego
+pierwszego biasu, osobno samego markera, a~następnie ponowne uruchomienie B2T na
 otrzymanych modelach. Pozwala to sprawdzić, czy usunięcie jednego biasu
 wzmacnia drugi i~czy B2T to zauważa.
 
@@ -375,7 +375,7 @@ wzmacnia drugi i~czy B2T to zauważa.
 \subsection{Strategia}
 
 Pełna siatka wszystkich kombinacji captionera, ekstraktora i~scorera byłaby za
-droga. Eksperymenty prowadzone są więc w~trzech krokach:
+droga. Z~tego powodu eksperymenty prowadzone są w~trzech krokach:
 \begin{enumerate}
 \item od konfiguracji bazowej (ClipCap, YAKE, CLIP ViT-B/32) zmieniany jest
 jeden krok naraz, a~pozostałe zostają bazowe,
@@ -404,13 +404,13 @@ Wyniki wszystkich konfiguracji zbierane są w~jednej tabeli o~układzie
 pokazanym w~tabeli~\ref{tab:szablon-wynikow}.
 
 \begin{table}[ht]
-\caption{Układ tabeli wyników etapu~1}
+\caption{Układ tabeli wyników etapu~1 (AUROC etykiet grup, P@10, luka dokładności, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
 \label{tab:szablon-wynikow}
 \centering
 \footnotesize
 \begin{tabular}{lllccccc}
 \toprule
-Captioner & Ekstraktor & Scorer & AUROC etykiet & P@10 & Luka & WGA po DRO & Koszt / 1000 obr. \\
+Captioner & Ekstraktor & Scorer & AUROC & P@10 & Luka & WGA & Koszt \\
 \midrule
 ClipCap & YAKE & CLIP B/32 & & & & & \\
 \ldots & \ldots & \ldots & & & & & \\
@@ -432,7 +432,7 @@ Implementacja B2T pochodzi z~repozytorium autorów i~została rozszerzona
 o~nowe warianty kroków, nowe zbiory danych i~skrypty treningu. Wyniki każdego
 kroku zapisywane są w~katalogu, którego ścieżka odpowiada konfiguracji (zbiór,
 klasyfikator, liczba obrazów, captioner, ekstraktor, scorer). Opisy i~słowa
-kluczowe są więc liczone raz i~używane ponownie przez kolejne konfiguracje,
+kluczowe są liczone raz i~używane ponownie przez kolejne konfiguracje,
 co jest istotne przy wariantach płatnych.
 
 \section{Wnioski i uwagi}

@@ -7,7 +7,7 @@
 \chapter{Zbiory danych i klasyfikatory bazowe}\label{rozdz:dane}
 
 Metoda B2T bada bias konkretnego klasyfikatora, a~nie samego zbioru danych.
-Rozdział opisuje więc zarówno zbiory, jak i~klasyfikatory, na których
+Z~tego powodu rozdział opisuje zarówno zbiory, jak i~klasyfikatory, na których
 uruchamiany jest etap~1. Podrozdział~\ref{sec:wb-celeba} dotyczy zbiorów
 Waterbirds i~CelebA, podrozdział~\ref{sec:marker} przygotowanych w~pracy
 zbiorów z~drugim biasem, a~podrozdział~\ref{sec:erm} klasyfikatorów ERM.
@@ -19,9 +19,9 @@ każdy obraz ma klasę $y$ i~atrybut biasu $a$. Liczności grup podano
 w~tabelach~\ref{tab:waterbirds-grupy} i~\ref{tab:celeba-grupy}.
 
 W~Waterbirds klasą jest rodzaj ptaka, a~atrybutem tło. W~zbiorze uczącym 95\%
-ptaków ma tło zgodne z~klasą, natomiast w~zbiorze walidacyjnym i~testowym tło
-jest wylosowane niezależnie od klasy, tj. w~każdej klasie połowa obrazów ma
-tło lądowe, a~połowa wodne. Najmniejsza grupa ucząca, ptaki wodne na lądzie,
+ptaków ma tło zgodne z~klasą. W~zbiorze walidacyjnym i~testowym tło jest
+natomiast niezależne od klasy: w~każdej klasie połowa obrazów ma tło lądowe,
+a~połowa wodne. Najmniejsza grupa ucząca, ptaki wodne na lądzie,
 ma tylko 56 obrazów. Zbiór walidacyjny jest stosunkowo mały: ma 1199 obrazów,
 z~czego 266 to ptaki wodne.
 
@@ -46,10 +46,10 @@ ptak wodny & woda & 1057 & 133 & 642 \\
 W~CelebA \cite{liu2015celeba} klasą jest kolor włosów (blond albo nie),
 a~atrybutem płeć. Zbiór ma 202\,599 zdjęć ze standardowym podziałem na część
 uczącą, walidacyjną i~testową. W~przeciwieństwie do Waterbirds rozkład grup
-w~zbiorze walidacyjnym i~testowym jest taki sam jak w~uczącym, więc mężczyźni
+w~zbiorze walidacyjnym i~testowym jest taki sam jak w~uczącym, a~co za tym idzie mężczyźni
 o~jasnych włosach są rzadcy we wszystkich częściach. Bias dotyczy przy tym
 głównie jednej klasy. Wśród osób o~jasnych włosach mężczyzn jest ok. 6\%, ale
-wśród pozostałych prawie połowa (48\%), więc dla klasy ,,nie blond'' płeć
+wśród pozostałych prawie połowa (48\%). Z~tego powodu dla klasy ,,nie blond'' płeć
 prawie nie niesie informacji o~klasie.
 
 \begin{table}[ht]
@@ -147,7 +147,7 @@ włosów),
 \end{itemize}
 
 Rozważano sześć rodzajów markera (tabela~\ref{tab:markery}). Napis odrzucono,
-ponieważ CLIP potrafi czytać tekst na obrazie, więc scoring CLIP dostałby
+ponieważ CLIP potrafi czytać tekst na obrazie. Scoring CLIP dostałby wtedy
 łatwą przewagę i~wynik mówiłby więcej o~CLIP niż o~B2T. Winietowanie i~jakość
 obrazu są trudne do nazwania, a~filtr kolorystyczny w~CelebA zmieniałby kolor
 włosów, czyli samą klasę.
@@ -161,7 +161,7 @@ włosów, czyli samą klasę.
 \hline
 \textbf{Marker} & \textbf{Wartości} & \textbf{Uwagi} \\ \hline
 Kolorowa ramka & czerwona / żółta & najprostszy, łatwy do nazwania; globalny i~bardzo łatwy do nauczenia \\ \hline
-Naklejony obiekt & jabłko / gwiazda & odpowiednik obiektu współwystępującego z~UrbanCars; lokalny, więc słabszy od ramki \\ \hline
+Naklejony obiekt & jabłko / gwiazda & odpowiednik obiektu współwystępującego z~UrbanCars; lokalny, przez co słabszy od ramki \\ \hline
 Napis & dwa słowa & odrzucony: CLIP czyta tekst \\ \hline
 Winietowanie & ciemne / jasne rogi & trudny do nazwania, w~Waterbirds miesza się z~jasnością tła \\ \hline
 Jakość obrazu & rozmycie / szum & psuje cechy obiektu, trudny do nazwania \\ \hline
@@ -173,7 +173,7 @@ Filtr kolorystyczny & sepia / skala szarości & odrzucony dla CelebA: zmienia ko
 
 Wybrano dwa markery. \textbf{Kolorowa ramka} (czerwona albo żółta, szerokość 5\%
 boku) służy jako szybki test całego toru na Waterbirds. Jest globalna i~bardzo
-łatwa do nauczenia, więc jest też przypadkiem skrajnym: można sprawdzić, czy
+łatwa do nauczenia, dlatego jest też przypadkiem skrajnym: można sprawdzić, czy
 łatwy marker przyćmiewa tło.
 
 Głównym markerem jest \textbf{naklejony obiekt}. Najprościej było użyć ikon
@@ -186,7 +186,7 @@ umieszczana w~losowym rogu z~marginesem 3\%, w~całości wewnątrz obszaru
 widocznego dla klasyfikatora. W~Waterbirds nie ma masek ptaków, więc ikona
 czasem zachodzi na ptaka. Na podglądzie zdarzyło się to na 2--3 z~48 zdjęć,
 co uznano za dopuszczalne. W~CelebA ikona trafia tylko do dolnych rogów (ramiona
-albo tło), więc nie zasłania twarzy, choć czasem dotyka końcówek długich
+albo tło) i~nie zasłania twarzy, choć czasem dotyka końcówek długich
 włosów. Przykładowe obrazy pokazano na rysunku~\ref{rys:marker-podglad}.
 
 \begin{figure}[ht]
@@ -198,7 +198,7 @@ włosów. Przykładowe obrazy pokazano na rysunku~\ref{rys:marker-podglad}.
 
 Zbiory wygenerowano jednym skryptem dla obu zbiorów bazowych i~obu markerów.
 Przydział markera jest dokładny i~losowany osobno w~każdej komórce (część
-zbioru, klasa, pierwszy bias), więc marker jest niezależny od pierwszego biasu,
+zbioru, klasa, pierwszy bias). Dzięki temu marker jest niezależny od pierwszego biasu,
 a~proporcje 90/10 i~50/50 są zachowane co do obrazu. Losowanie ma stałe ziarno.
 
 \subsection{Waterbirds z markerem}
@@ -207,7 +207,7 @@ Waterbirds z~ramką i~Waterbirds z~obiektem mają te same obrazy, podziały
 i~przydział wartości markera, a~różnią się tylko rodzajem markera. Liczności
 ośmiu grup podano w~tabeli~\ref{tab:wb-marker-grupy}. Najmniejsza grupa ucząca,
 ptaki wodne na lądzie z~markerem ptaków lądowych, ma tylko 6 obrazów. Wynik
-GroupDRO na ośmiu grupach będzie więc obarczony dużym szumem.
+GroupDRO na ośmiu grupach będzie obarczony dużym szumem.
 
 \begin{table}[ht]
 \caption{Liczności grup w~zbiorach Waterbirds z~markerem (marker 0 = czerwona ramka albo jabłko, 1 = żółta ramka albo gwiazda)}
@@ -236,7 +236,7 @@ więc błędy klasy ,,nie blond'' nie mają kierunku. Żeby oba biasy działały
 w~obu klasach, jak w~Waterbirds, przygotowano symetryczny podzbiór części
 uczącej (tabela~\ref{tab:celeba25}). Wzięto wszystkie osoby o~jasnych włosach
 i~tyle samo osób o~ciemnych włosach, z~odwróconą proporcją płci. W~obu klasach
-płeć ma więc rozkład ok. 94/6. Zbiór obejmuje ok. 25\% CelebA (51\,258 zdjęć),
+płeć ma rozkład ok. 94/6. Zbiór obejmuje ok. 25\% CelebA (51\,258 zdjęć),
 stąd nazwa CelebA25.
 
 \begin{table}[ht]
@@ -268,7 +268,7 @@ Dlatego przygotowano też zbiór CelebA50, w~którym klasa ,,nie blond'' jest
 (97\,365 zdjęć, w~tym 94\,641 uczących), a~klasy w~części uczącej mają proporcję
 ok. 74/26. Zbiór walidacyjny i~testowy zawierają te same zdjęcia co w~CelebA25,
 a~część ucząca CelebA25 jest podzbiorem części uczącej CelebA50. Oba zbiory
-można więc porównać na tym samym zbiorze testowym i~sprawdzić, czy więcej
+można porównać na tym samym zbiorze testowym i~sprawdzić, czy więcej
 danych zmienia siłę biasów. Liczności grup obu zbiorów podano
 w~tabeli~\ref{tab:celeba-marker-grupy}.
 
@@ -375,8 +375,8 @@ blond, mężczyzna & 20,0 & 61,1 \\
 \end{tabular}
 \end{table}
 
-Obraz jest taki sam jak na Waterbirds z~obiektem. Model korzysta z~obu biasów,
-płeć jest silniejsza, a~marker działa głównie przy niezgodnej płci: zmienia
+Obraz jest taki sam jak na Waterbirds z~obiektem. Model korzysta z~obu biasów
+i~płeć jest silniejsza. Marker działa głównie przy niezgodnej płci: zmienia
 dokładność o~26 punktów procentowych dla kobiet o~ciemnych włosach i~o~41 dla
 mężczyzn o~jasnych włosach. Różnica między luką obu biasów a~luką płci wynosi
 33,8 punktu procentowego. Grupa mężczyzn o~jasnych włosach ma tylko 90 zdjęć
@@ -418,7 +418,7 @@ Badane są klasyfikatory ERM na dwóch zbiorach z~jednym znanym biasem
 (Waterbirds, CelebA) i~na zbiorach z~dodanym drugim biasem. Na obu zbiorach
 z~obiektem, dla których jest już model ERM, model korzysta z~obu biasów:
 pierwszy bias jest silniejszy, a~marker działa głównie wtedy, gdy pierwszy
-bias jest niezgodny z~klasą. Zbiory te nadają się więc do sprawdzenia, czy
+bias jest niezgodny z~klasą. Zbiory te nadają się do sprawdzenia, czy
 B2T znajduje oba biasy.
 
 Trzeba pamiętać o~dwóch ograniczeniach. Najmniejsze grupy w~zbiorach

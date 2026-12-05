@@ -20,7 +20,7 @@ ocenia się wykryte opisy biasu.
 Pojęcie korelacji pozornej pochodzi ze statystyki i~zostało sformalizowane
 przez Simona \cite{simon1954spurious}. Korelacja między dwiema zmiennymi jest
 pozorna, gdy nie wynika z~zależności przyczynowej między nimi, tylko z~trzeciej
-zmiennej, która wpływa na obie. Definicja odwołuje się więc do struktury
+zmiennej, która wpływa na obie. Definicja odwołuje się do struktury
 przyczynowej, a~nie do siły zależności. Korelacja pozorna może być dowolnie
 silna.
 
@@ -36,7 +36,7 @@ przestaje obowiązywać: przy zmianie rozkładu danych \cite{muandet2013domain,
 hendrycks2019benchmarking, hendrycks2021manyfaces} albo w~podgrupie, w~której
 nigdy nie obowiązywała.
 
-Z~kolei pojęcie biasu wymaga doprecyzowania. Parraga i~in.
+Doprecyzowania wymaga również pojęcie biasu. Parraga i~in.
 \cite{parraga2023fairness} rozróżniają parametr przesunięcia w~warstwie sieci,
 obciążenie indukcyjne wynikające z~założeń architektury oraz obciążenie
 korelacyjne, którym zajmuje się ta praca. Szeroki przegląd obciążenia
@@ -71,7 +71,7 @@ Miara~\eqref{eq:wga} jest standardowym kryterium odporności na bias. Jej
 wartość widać przy porównaniu z~dokładnością średnią: gdy grupy mają bardzo
 różne liczności, model może mieć wysoką dokładność średnią i~jednocześnie
 ignorować grupy rzadkie. Żeby ją policzyć, trzeba jednak znać atrybut $a$
-i~jego wartość dla każdego obrazu, czyli dokładnie tę wiedzę, której brak
+i~jego wartość dla każdego obrazu, czyli tę wiedzę, której brak
 motywuje automatyczne wykrywanie biasu.
 
 \subsection{Zbiory referencyjne}
@@ -83,20 +83,20 @@ pracy.
 ptaków wycięto ze zbioru CUB-200-2011 \cite{wah2011cub} i~nałożono na tła ze
 zbioru Places \cite{zhou2017places}. Klasa jest binarna (ptak wodny albo
 lądowy), atrybutem pobocznym jest tło (woda albo ląd), a~w~zbiorze uczącym
-95\% obrazów ma tło zgodne z~klasą. Bias jest więc znany z~konstrukcji,
+95\% obrazów ma tło zgodne z~klasą. Bias jest znany z~konstrukcji,
 a~wartość atrybutu jest podana dla każdego obrazu.
 
 \textbf{CelebA} \cite{liu2015celeba} to zbiór zdjęć twarzy z~40 atrybutami
 binarnymi. W~wersji Sagawy i~in. \cite{sagawa2019dro} klasą jest kolor włosów
 (blond albo nie), a~atrybutem pobocznym płeć. Wśród osób o~jasnych włosach
 mężczyźni stanowią tylko ok. 6\%. W~przeciwieństwie do Waterbirds korelacja
-nie została wprowadzona celowo, tylko wynika z~danych źródłowych.
+nie została wprowadzona celowo, lecz wynika z~danych źródłowych.
 
 W~pracach o~odkrywaniu biasu używa się także większych zbiorów z~otwartą listą
 klas: ImageNet \cite{deng2009imagenet} z~wariantami do testowania odporności
 \cite{hendrycks2021manyfaces, hendrycks2019benchmarking}, Dollar Street
 \cite{rojas2022dollarstreet} czy FairFace \cite{karkkainen2021fairface}. Nie
-mają one jednak pełnych etykiet atrybutów pobocznych, więc nie nadają się na
+mają one jednak pełnych etykiet atrybutów pobocznych i~z~tego powodu nie nadają się na
 punkt odniesienia przy ocenie wykrytych słów.
 
 \subsection{Wiele biasów naraz}\label{sec:wiele-biasow}
@@ -152,7 +152,7 @@ jain2022missingness, zheng2025benchmarking}. W~pracach Singli i~Feiziego
 neurony sieci rezydualnej \cite{he2016resnet}, ich pole receptywne pokazuje się
 na mapie aktywacji, a~anotator ocenia, czy jest to cecha rdzeniowa, czy
 poboczna. Cecha rdzeniowa wynika z~definicji obiektu (skrzydła motyla),
-a~poboczna tylko z~nim współwystępuje (kwiaty wokół motyla). Autorzy pokazali,
+a~poboczna jedynie z~nim współwystępuje (kwiaty wokół motyla). Autorzy pokazali,
 że ocena jednej cechy dobrze przenosi się na inne obrazy tej samej klasy.
 
 Wynik jest dobrze uzasadniony i~czytelny, ale metoda się nie skaluje. Koszt
@@ -169,7 +169,7 @@ jako kierunek błędu, a~jego znaczenie odczytuje się, szukając najbliższego
 podpisu z~wcześniej przygotowanej listy.
 
 Metoda nie wymaga anotacji, ale ma dwa nowe ograniczenia. Słownik jest
-zamknięty, więc można wskazać tylko bias, który da się wyrazić jednym
+zamknięty, przez co można wskazać tylko bias, który da się wyrazić jednym
 z~przygotowanych opisów. Poza tym zakłada jeden kierunek błędu, co w~danych
 rzeczywistych rzadko jest prawdą, bo klasyfikator może mylić się z~kilku
 niezależnych powodów \cite{zhang2024discover}. Domino \cite{eyuboglu2022domino}
@@ -204,7 +204,7 @@ Autorzy przyjmują definicję behawioralną: jeśli obrazy z~atrybutem $a$ są
 często błędnie klasyfikowane w~swojej klasie $y$, to $a$ jest biasem
 związanym z~$y$.
 
-Metoda wymaga zbioru walidacyjnego z~etykietami klas i~dostępu tylko do
+Metoda wymaga zbioru walidacyjnego z~etykietami klas i~dostępu wyłącznie do
 predykcji klasyfikatora, więc działa również dla modeli typu czarna skrzynka
 i~nie wymaga ich douczania. Dla ustalonej klasy $y$ zbiór walidacyjny dzieli
 się na $D_{\text{wrong}}$, czyli obrazy klasy $y$ sklasyfikowane błędnie,
@@ -264,7 +264,7 @@ wykrytych słów do zapytań CLIP poprawia dokładność najgorszej grupy
 \item \textbf{Porównywanie modeli.} Listy słów dla różnych architektur
 pokazują, który model jest bardziej podatny na dany bias.
 \item \textbf{Diagnostyka etykiet.} Część słów wskazuje nie na bias modelu,
-tylko na błędne etykiety w~zbiorze.
+lecz na błędne etykiety w~zbiorze.
 \end{enumerate}
 
 W~dodatku autorzy porównują kilka metod ekstrakcji słów i~stwierdzają, że
@@ -278,7 +278,7 @@ scorującego, które mają własne obciążenia. Nie zawsze wiadomo, czy słowo
 pojawiło się dlatego, że opisuje cechę obrazów błędnych, czy dlatego, że
 generator podpisów często go używa. Autorzy zaznaczają też, że modele te słabo
 działają w~dziedzinach specjalistycznych, takich jak obrazowanie medyczne czy
-satelitarne \cite{kim2024b2t}. Metoda znajdzie tylko biasy obecne w~zbiorze
+satelitarne \cite{kim2024b2t}. Metoda znajdzie jedynie biasy obecne w~zbiorze
 walidacyjnym i~nie daje żadnej gwarancji, że znalazła wszystkie.
 
 Z~punktu widzenia tej pracy najważniejszy jest brak ilościowych miar jakości
@@ -327,7 +327,7 @@ obrazu z~modelu CLIP na krótką sekwencję wektorów (prefiks), którą dalej
 rozwija model językowy GPT-2. W~B2T używana jest wersja uczona na zbiorze
 Conceptual Captions \cite{sharma2018conceptual}, czyli na tekstach
 alternatywnych obrazów z~internetu, w~których nazwy własne zastąpiono
-ogólnymi określeniami (np. \emph{actor}, \emph{person}). Model generuje więc
+ogólnymi określeniami (np. \emph{actor}, \emph{person}). Model generuje
 krótkie, jednozdaniowe opisy w~tym stylu, skupione na głównym obiekcie. Tło
 i~drobne szczegóły pojawiają się w~nich rzadko, a~zdjęcia ludzi często
 opisywane są jak zdjęcia z~wydarzeń (\emph{actress attends the premiere}).
@@ -345,8 +345,8 @@ large ma 0,77 mld parametrów, więc mieści się na zwykłej karcie graficznej.
 Najdłuższe i~najbardziej szczegółowe opisy dają duże modele
 wizualno-językowe, takie jak LLaVA \cite{liu2023llava} czy modele GPT
 z~obsługą obrazów \cite{openai2023gpt4}. Można im podać dowolne polecenie, np.
-żeby opisały tło i~jakość zdjęcia, więc oprócz wyboru modelu dochodzi jeszcze
-wybór promptu. Modele dostępne tylko przez API kosztują jednak za każde zapytanie
+żeby opisały tło i~jakość zdjęcia, a~co za tym idzie oprócz wyboru modelu dochodzi jeszcze
+wybór promptu. Modele dostępne wyłącznie przez API kosztują jednak za każde zapytanie
 i~mogą się zmieniać w~czasie, co utrudnia powtórzenie wyników.
 
 \subsection{Ekstrakcja słów kluczowych}
@@ -355,7 +355,7 @@ Najprostszą metodą jest zliczanie częstości słów lub fraz rzeczownikowych.
 YAKE \cite{campos2020yake} ocenia frazy na podstawie cech jednego dokumentu:
 częstości, pozycji, wielkości liter i~tego, w~jak różnych kontekstach fraza
 występuje. Obie metody patrzą tylko na podpisy obrazów błędnych. Słowo częste
-we wszystkich podpisach danej klasy, np. \emph{bird}, dostaje więc wysoką
+we wszystkich podpisach danej klasy, np. \emph{bird}, dostaje wysoką
 pozycję, choć nic nie mówi o~błędach. W~B2T usuwa je dopiero krok scoringu.
 
 Inne podejście porównuje dwa zbiory tekstów. Monroe i~in.
@@ -426,7 +426,7 @@ przypadkowe.
 
 Z~tego powodu dwa warianty jednego kroku można porównać tylko przy ustalonych
 pozostałych krokach. Takiego systematycznego porównania wszystkich trzech
-kroków w~literaturze brakuje. Praca źródłowa sprawdza jakościowo tylko
+kroków w~literaturze brakuje. Praca źródłowa sprawdza jakościowo jedynie
 ekstrakcję.
 
 \section{Metody redukcji biasu}\label{sec:debiasing}
@@ -462,7 +462,7 @@ zbliżone do znacznie bardziej złożonych metod.
 
 Część metod obywa się bez etykiet grup w~zbiorze uczącym. JTT \cite{liu2021jtt}
 trenuje najpierw zwykły model, a~następnie drugi model z~większą wagą próbek,
-na których pierwszy się pomylił. LfF \cite{nam2020lff} uczy jednocześnie model
+na których pierwszy się pomylił. LfF \cite{nam2020lff} uczy równolegle model
 celowo obciążony i~model docelowy, który kładzie nacisk na próbki trudne dla
 pierwszego. GEORGE \cite{sohoni2020george} wyznacza podgrupy klasteryzacją
 reprezentacji, a~CNC \cite{zhang2022cnc} zbliża uczeniem kontrastywnym
@@ -477,7 +477,7 @@ tylko dla tego małego zbioru.
 
 B2T pozwala zastosować GroupDRO bez ręcznych etykiet. Słowa wybrane dla każdej
 wartości atrybutu trafiają do klasyfikatora zero-shot CLIP, który przypisuje
-każdemu obrazowi uczącemu wartość atrybutu. Jakość takiego treningu zależy więc
+każdemu obrazowi uczącemu wartość atrybutu. Jakość takiego treningu zależy
 bezpośrednio od jakości słów. Jeśli słowa nie opisują biasu albo zawierają
 dużo szumu, etykiety grup będą błędne, a~GroupDRO będzie wzmacniał niewłaściwe
 grupy. W~pracy źródłowej i~w~tej pracy zbiór walidacyjny i~testowy mają
@@ -502,8 +502,8 @@ się myli.
 Drugi to porównanie z~prawdziwym atrybutem. W~B2T słowa trafiają do
 klasyfikatora zero-shot, który przypisuje obrazom wartość atrybutu, a~wynik
 porównuje się z~etykietami zbioru miarą AUROC \cite{kim2024b2t}. Ocena jest
-ilościowa i~sprawdza dokładnie to, czego używa się później do treningu.
-Dotyczy jednak tylko kilku słów z~góry listy i~wymaga etykiet atrybutu.
+ilościowa i~sprawdza to, czego używa się później do treningu.
+Obejmuje jednak zaledwie kilka słów z~góry listy i~wymaga etykiet atrybutu.
 
 Trzeci to korelacja wyniku słowa z~zachowaniem klasyfikatora. W~B2T dla
 każdego słowa wyznacza się podgrupę obrazów podobnych do słowa i~liczy AUROC
@@ -538,7 +538,7 @@ scoringu.
 \subsection{Pełność i pokrycie}
 
 Prace przedstawiają słowa znalezione, ale nie podają, ile biasów metoda
-pominęła. W~danych rzeczywistych pełna lista biasów nie jest znana, więc
+pominęła. W~danych rzeczywistych pełna lista biasów nie jest znana, dlatego
 oceny pełności nie da się przeprowadzić. Częściowym rozwiązaniem są zbiory
 z~biasem wprowadzonym celowo, o~znanej sile \cite{sagawa2019dro,
 li2023whacamole, zheng2025benchmarking}. Ograniczają one jednak wnioski do

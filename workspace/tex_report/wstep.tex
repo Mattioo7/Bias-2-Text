@@ -53,18 +53,18 @@ Metoda ma jednak słaby punkt: brak ilościowej oceny samej listy słów. Autorz
 oceniają ją głównie jakościowo, sprawdzając, czy słowa zgadzają się ze znanym
 biasem zbioru. Jedyna miara liczbowa, korelacja oceny CLIP z~dokładnością
 podgrupy wyznaczonej przez słowo, jest liczona na tych samych obrazach, na
-których słowa wybrano, więc jest zawyżona. Bez takiej oceny nie da się
+których słowa wybrano, przez co jest zawyżona. Bez takiej oceny nie da się
 rozstrzygnąć, czy dana zmiana w~metodzie poprawia wynik.
 
-To pytanie ma znaczenie praktyczne, ponieważ B2T korzysta z~modeli z~2021
+Ma to znaczenie praktyczne, ponieważ B2T korzysta z~modeli z~2021
 roku: ClipCap z~dekoderem GPT-2 i~CLIP ViT-B/32. Od tego czasu pojawiły się
 znacznie silniejsze modele opisujące obrazy, np. Florence-2
 \cite{xiao2024florence2} czy duże modele wizualno-językowe dostępne przez API.
-Naturalne jest więc przypuszczenie, że lepsze modele w~poszczególnych krokach
+Naturalne jest przypuszczenie, że lepsze modele w~poszczególnych krokach
 metody dadzą lepsze słowa. Wstępne eksperymenty pokazują, gdzie słabszy model
 może zawodzić. Na zbiorze z~dodanym drugim biasem w~postaci małej
 ikony jabłka lub gwiazdy ClipCap opisuje jabłko jako serce (\emph{heart}),
-a~gwiazdy prawie nie zauważa, więc drugi bias nie trafia na listę słów
+a~gwiazdy prawie nie zauważa. W~efekcie drugi bias nie trafia na listę słów
 (podrozdział~\ref{sec:dwa-biasy}).
 
 Celem pracy jest sprawdzenie, czy silniejsze modele użyte w~krokach metody B2T
@@ -86,8 +86,8 @@ zgadza się z~miarami opartymi na etykietach tam, gdzie etykiety są dostępne?
 \item \textbf{Siła modeli:} czy zastąpienie modelu w~danym kroku (captioning,
 ekstrakcja, scoring) silniejszym modelem poprawia jakość słów kluczowych
 i~w~którym kroku zysk jest największy w~stosunku do kosztu?
-\item \textbf{Czynniki poza modelem:} czy podobny zysk dają zmiany bez zmiany
-modelu, tj. liczba i~długość opisów, prompt, kontrast z~opisami poprawnymi przy
+\item \textbf{Czynniki poza modelem:} czy podobny zysk dają modyfikacje, które
+nie wymieniają modelu, tj. liczba i~długość opisów, prompt, kontrast z~opisami poprawnymi przy
 ekstrakcji oraz szablon zapytania przy scoringu?
 \item \textbf{Wiele biasów:} czy B2T znajduje oba biasy w~zbiorze, w~którym
 model korzysta z~dwóch, czy tylko silniejszy z~nich?
@@ -107,7 +107,9 @@ i~CelebA \cite{liu2015celeba}, w~których bias jest znany (tło i~płeć), a~jeg
 wartość jest podana dla każdego obrazu. Dzięki temu wynik metody można porównać
 z~prawdziwym atrybutem. Dodatkowo przygotowano cztery zbiory kontrolowane
 z~drugim, sztucznym biasem (kolorowa ramka albo naklejona ikona), na których
-można sprawdzić, czy metoda znajduje więcej niż jeden bias. Bias rozumiany jest
+można sprawdzić, czy metoda znajduje więcej niż jeden bias.
+
+Bias rozumiany jest
 tak jak w~metodzie B2T, czyli jako atrybut skorelowany z~błędem klasyfikatora.
 Jest to definicja behawioralna, węższa niż korelacja pozorna w~sensie
 przyczynowym (podrozdział~\ref{sec:korelacje}). Słowa używane w~etapie~2
@@ -121,7 +123,7 @@ Praca składa się z~pięciu rozdziałów. Rozdział~\ref{rozdz:literatura}
 przedstawia przegląd literatury: pojęcie korelacji pozornej, metody wykrywania
 biasu, metodę B2T i~modele używane w~jej krokach, metody redukcji biasu oraz
 sposoby oceny wykrytych opisów. Rozdział~\ref{rozdz:metodyka} opisuje
-metodykę: warianty każdego kroku, proponowane miary oceny, etap~2 i~projekt
+warianty każdego kroku, proponowane miary oceny, etap~2 i~projekt
 eksperymentów. Rozdział~\ref{rozdz:dane} opisuje zbiory danych, w~tym
 przygotowane zbiory z~drugim biasem, oraz klasyfikatory bazowe, których bias
 jest badany. Rozdziały~\ref{rozdz:etap1} i~\ref{rozdz:etap2} zawierają wyniki

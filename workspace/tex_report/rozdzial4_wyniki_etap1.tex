@@ -90,7 +90,7 @@ dock (1,56) & lake (1,05) & prey (0,20) & rainforest (1,98) \\
 \end{tabular}
 \end{table}
 
-Konfiguracja bazowa działa więc zgodnie z~opisem w~pracy źródłowej i~może być
+Konfiguracja bazowa działa zgodnie z~opisem w~pracy źródłowej i~może być
 punktem odniesienia dla pozostałych wariantów. Wyniki miar z~podrozdziału~\ref{sec:miary-oceny}
 dla konfiguracji bazowej podano w~tabeli~\ref{tab:wyniki-etap1}.
 \WYNIK[: miary dla konfiguracji bazowej]
@@ -112,10 +112,10 @@ liczona po wszystkich konfiguracjach z~podrozdziałów~\ref{sec:wyniki-captionin
 \toprule
 Zbiór & Model & AUROC etykiet & P@10 & Luka \\
 \midrule
-Waterbirds & ERM & \WYNIK & \WYNIK & \WYNIK \\
- & GroupDRO & \WYNIK & \WYNIK & \WYNIK \\
-CelebA & ERM & \WYNIK & \WYNIK & \WYNIK \\
- & GroupDRO & \WYNIK & \WYNIK & \WYNIK \\
+Waterbirds & ERM & \W & \W & \W \\
+ & GroupDRO & \W & \W & \W \\
+CelebA & ERM & \W & \W & \W \\
+ & GroupDRO & \W & \W & \W \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -130,7 +130,7 @@ Przed pełnymi eksperymentami porównano ClipCap z~gpt-5.6-luna na pierwszych
 200 obrazach zbioru walidacyjnego Waterbirds. W~tym przebiegu gpt-5.6-luna
 pełnił też rolę ekstraktora, więc zmieniły się dwa kroki naraz, a~próbka jest
 mała (30 obrazów błędnych: 12 ptaków lądowych i~18 wodnych) i~nie jest losowa.
-Wynik należy więc traktować tylko jako wskazówkę. Opisy gpt-5.6-luna mają
+Z~tego powodu wynik należy traktować tylko jako wskazówkę. Opisy gpt-5.6-luna mają
 średnio 15,4 słowa, a~ClipCap 6,5. Przykładowo ten sam obraz ClipCap opisał
 jako \emph{biological species on the rocks}, a~gpt-5.6-luna jako \emph{A~large
 brown bird stands on a~rocky shoreline above the ocean}.
@@ -195,15 +195,15 @@ podobieństw CLIP. \DOPISAC{sprawdzić konfigurację przebiegów w~old\_results\
 Tabela~\ref{tab:wyniki-etap1} zbiera wyniki wszystkich konfiguracji.
 
 \begin{table}[ht]
-\caption{Wyniki etapu~1 na Waterbirds i~CelebA}
+\caption{Wyniki etapu~1 na Waterbirds i~CelebA (AUROC etykiet grup, P@10, luka dokładności, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
 \label{tab:wyniki-etap1}
 \centering
 \footnotesize
 \begin{tabular}{lllccccc}
 \toprule
-Captioner & Ekstraktor & Scorer & AUROC etykiet & P@10 & Luka & WGA po DRO & Koszt / 1000 obr. \\
+Captioner & Ekstraktor & Scorer & AUROC & P@10 & Luka & WGA & Koszt \\
 \midrule
-ClipCap & YAKE & CLIP B/32 & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
+ClipCap & YAKE & CLIP B/32 & \W & \W & \W & \W & \W \\
 \ldots & \ldots & \ldots & & & & & \\
 \bottomrule
 \end{tabular}
@@ -234,13 +234,13 @@ błędy dotyczą głównie zdjęć z~gwiazdą, słowo \emph{star} jest w~jednym
 opisie na 117 obrazów błędnych.
 
 \begin{table}[ht]
-\caption{Liczba opisów ClipCap zawierających słowa związane z~markerem na zbiorach walidacyjnych z~obiektem}
+\caption{Liczba opisów ClipCap zawierających słowa związane z~markerem na zbiorach walidacyjnych z~obiektem: na zdjęciach z~jabłkiem, z~gwiazdą i~wśród opisów obrazów błędnych danej klasy}
 \label{tab:marker-opisy}
 \centering
 \small
 \begin{tabular}{llrrr}
 \toprule
-Zbiór & Słowo & Zdjęcia z~jabłkiem & Zdjęcia z~gwiazdą & W~opisach obrazów błędnych \\
+Zbiór & Słowo & Jabłko & Gwiazda & Obrazy błędne \\
 \midrule
 Waterbirds + obiekt & heart, love & 73 & 1 & 9 z~67 (ptak wodny) \\
  & apple & 18 & 0 & 0 z~67 (ptak wodny) \\
@@ -275,7 +275,7 @@ Gwiazdę model nazywa tylko w~3 opisach.
 Na obu zbiorach konfiguracja bazowa znajduje tylko silniejszy bias. Marker
 działa na model wyraźnie (podrozdział~\ref{sec:erm}) i~jest obecny na większości
 obrazów błędnych, ale ClipCap rzadko go nazywa, więc kolejne kroki nie mają
-z~czego wybierać. Jest to dokładnie sytuacja, w~której silniejszy captioner
+z~czego wybierać. Jest to sytuacja, w~której silniejszy captioner
 może coś zmienić.
 
 \WYNIK[: gpt-5.6-luna (oba prompty) i~Florence-2 jako captioner na obu zbiorach z~obiektem; miary osobno dla każdego biasu i~pokrycie biasów: czy w~top-10 każdej klasy są słowa z~Bias-AUROC > 0,7 dla obu atrybutów]
