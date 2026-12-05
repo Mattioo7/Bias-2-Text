@@ -16,7 +16,14 @@
 
 \usepackage{commath} % różne komendy ułatwiające pisanie wyrażeń matematycznych --- warto zapoznać się z dokumentacją: https://ctan.gust.org.pl/tex-archive/macros/latex/contrib/commath/commath.pdf
 
+\usepackage{graphicx} % rysunki
+\usepackage{booktabs} % linie w tabelach wyników
+
 \usepackage[hidelinks]{hyperref} % dla hiperlinków, m.in url , odnośników do równań, czy bibliografii --- opcja hideboxes usuwa prostokąty wokół kiperlinków
+
+% ---------------- Znaczniki robocze (usunąć przed oddaniem) ------------------
+\newcommand{\WYNIK}[1][]{\textbf{[WYNIK#1]}}       % brakujący wynik eksperymentu
+\newcommand{\DOPISAC}[1]{\textbf{[DOPISAĆ: #1]}}  % fragment do napisania
 
 % ---------------- Marginesy, akapity, interlinia ------------------
 
@@ -287,35 +294,18 @@ Lorem ipsum dolor sit amet, consetetur sadipscing elit, sed diam nonumyeirmod te
 \pagenumbering{arabic}
 \setcounter{page}{11} % JEŻELI Z POWODU DUŻEJ ILOŚCI STRON W SPISIE TREŚCI SIĘ NIE ZGADZA, TRZEBA ZMODYFIKOWAĆ RĘCZNIE
 
-% \chapter{Wstęp}
-% \markboth{}{Wstęp}
-% \addcontentsline{toc}{chapter}{Wstęp}
- 
-% \section{Kontekst i motywacja}
+% Układ wzorowany na pracy KB (workspace/other_works/KB-3-63.pdf):
+% nienumerowany Wstęp i Podsumowanie, każdy rozdział kończy się "Wnioski i uwagi".
+% Treść merytoryczna: workspace/notes/plan.md (nadrzędny). Styl: workspace/notes/styl.md.
+% Stare rozdziały (przed przebudową) są w old/ jako materiał do przepisania.
 
-% O czym jest praca? Co się w niej znajduje? Jaki jest wkład autora?
-% \par
-
-% Klasyczny sposób na mierzenie dokładności modeli rozpoznawania obrazów, tak zwanych klasyfikatorów, jest zgodności predykcji z etykietą obrazu, uśredniona po zbiorze testowym. Modele osiągają dzisiaj niezwykle wysoką skuteczność, ale miara ta nie mówi nam jak obiektywnie dobry jest dany model, lecz to co mierzy, czyli dokładność predykcji na zbiorze testowym. Nie mówi również nic o tym, na podstawie jakich cech decyzja została podjęta. Jeśli w danych treningowych atrybut A występuje systematycznie razem z klasą Y to, jeśli rozpoznowanie A jest łatwiejsze niż nauka cech Y, model może pójść na skróty i nauczyć się wykrywać atrybut A. Przykładowo w obszarze monitoringu model charakteryzujący się wysokim odsetkiem błędnych klasyfikacji dla określonych grup może wyrządzić tym grupom znaczne szkody (CYTOWANIE 7,9). 
-
-
-% \section{Cel pracy i pytania badawcze}
-
-% \section{Zakres pracy i przyjęte ograniczenia}
-
-% \section{Struktura pracy}
-
-
-
-% \chapter{Rozdział pokazowy -- być może przydatne informacje}
-
-
-\input{rozdzial1}
-\input{rozdzial2}
-
-
-
-\chapter{Następny rozdział}
+\input{wstep}
+\input{rozdzial1_literatura}
+\input{rozdzial2_metodyka}
+\input{rozdzial3_dane}
+\input{rozdzial4_wyniki_etap1}
+\input{rozdzial5_wyniki_etap2}
+\input{podsumowanie}
 
 
 
@@ -343,41 +333,31 @@ Lorem ipsum dolor sit amet, consetetur sadipscing elit, sed diam nonumyeirmod te
 
 
 
-% --- 7. Wykaz symboli i skrótów - jeśli nie ma, zakomentować
-\chapter*{Wykaz symboli i skrótów}
-
-\begin{tabular}{cl}
-nzw. & nadzwyczajny \\
-* & operator gwiazdka \\
-$\widetilde{}$ & tylda
-\end{tabular}
-\\
-Jak nie występują, usunąć.
-\thispagestyle{empty}
+% --- 7. Wykaz symboli i skrótów - jak w pracy KB: brak
+% \chapter*{Wykaz symboli i skrótów}
+% \begin{tabular}{cl}
+% ERM & empirical risk minimization \\
+% \end{tabular}
+% \thispagestyle{empty}
 
 
-% ----- 8. Spis rysunków - jeśli nie ma, zakomentować --------
+% ----- 8. Spis rysunków --------
 \listoffigures
 \thispagestyle{empty}
-Jak nie występują, usunąć.
 
 
-% ------------ 9. Spis tabel - jak wyżej ------------------
+% ------------ 9. Spis tabel ------------------
 \renewcommand{\listtablename}{Spis tabel}
 \listoftables
 \thispagestyle{empty}
-Jak nie występują, usunąć.
 
 
-% 10. Spis załączników - jak nie ma załączników, to zakomentować lub usunąć
-
-\chapter*{Spis załączników}
-\begin{enumerate}
-\item Załącznik 1
-\item Załącznik 2
-\item Jak nie występują, usunąć rozdział.
-\end{enumerate}
-\thispagestyle{empty}
+% 10. Spis załączników - jak w pracy KB: brak
+% \chapter*{Spis załączników}
+% \begin{enumerate}
+% \item Załącznik 1
+% \end{enumerate}
+% \thispagestyle{empty}
 
 
 \end{document}

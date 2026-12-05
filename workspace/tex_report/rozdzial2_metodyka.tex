@@ -1,0 +1,42 @@
+% =====================================================================
+% ROZDZIAŁ 2 — METODYKA, ok. 10 stron
+% Źródło: plan.md (Struktura projektu, 1.1-1.5.4, Etap 2)
+% =====================================================================
+
+\chapter{Metodyka}\label{rozdz:metodyka}
+
+\section{Formalizacja problemu}\label{sec:formalizacja}
+% grupy (y, a), D_wrong / D_correct, ranking słów kluczowych
+\DOPISAC{sekcja 2.1}
+
+\section{Etap 1: kroki i warianty}\label{sec:etap1}
+
+\subsection{Captioning}\label{sec:captioning}
+% plan.md 1.2: ClipCap, MultiCap, Florence-2 (3 tryby), gpt-5.6-luna (2 prompty)
+\DOPISAC{captioning}
+
+\subsection{Ekstrakcja słów kluczowych}\label{sec:ekstrakcja}
+% plan.md 1.3: YAKE, noun chunks + częstość, log-odds, gpt-5.6-luna zwykły i kontrastowy;
+% wspólny post-processing, top-k = 20
+\DOPISAC{ekstrakcja}
+
+\subsection{Scoring}\label{sec:scoring}
+% plan.md 1.4: CLIP B/32 i L/14, ensemble szablonów, VQA przez GPT; AUROC obok różnicy średnich
+\DOPISAC{scoring}
+
+\section{Miary oceny etapu 1}\label{sec:miary-oceny}
+% plan.md 1.1: pseudo-etykiety (AUROC, balanced acc.), P@10 z Bias-AUROC (SigLIP),
+% luka na odłożonej połowie val, kontrola DRO, koszt; niezależność oceniającego
+\DOPISAC{sekcja 2.3}
+
+\section{Etap 2: trening bez biasu}\label{sec:etap2}
+% plan.md Etap 2: pseudo-etykiety grup (infer_group_label.py), GroupDRO
+\DOPISAC{sekcja 2.4}
+
+\section{Projekt eksperymentów i środowisko}\label{sec:projekt}
+% plan.md 1.5.1-1.5.2: one-factor-at-a-time, kombinacje, stałe warunki, seedy, bootstrap;
+% sprzęt (RTX 4070 Laptop 8 GB, 16 GB RAM), biblioteki, API
+\DOPISAC{sekcja 2.5}
+
+\section{Wnioski i uwagi}
+\DOPISAC{sekcja 2.6}
