@@ -137,7 +137,7 @@ Zasada: mały zestaw (praca magisterska), w którym każdy model odpowiada na je
 
 | Model | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
-| ✅ **ClipCap** (COCO, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
+| ✅ **ClipCap** (Conceptual Captions, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
 | ✅ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); ustawić seed per obraz, jeśli będzie liczona stabilność. |
 | **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 2 GB VRAM w fp16; cały CelebA val to kilka godzin. `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
 | ◐ **gpt-5.6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Waterbirds w całości, CelebA na stałej podpróbce. |
@@ -342,7 +342,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ### 1.5.5 Odłożony test: ISIC 2018 z adnotacjami artefaktów [P2]
 - **Zbiór**: ISIC 2018 Task 1/2 (melanoma vs benign) z ręcznymi adnotacjami 7 artefaktów od Bissoto i in. 2020 („Debiasing Skin Lesion Datasets and Models? Not So Fast”, arXiv 2004.11457): m.in. ciemne rogi (winietowanie), linijka, ślady markera, plastry. Drugi oznaczony zbiór tych autorów: Interactive Atlas of Dermoscopy (sprawdzenie, czy wynik się powtarza).
 - **Cel**: sprawdzić, czy najlepsza konfiguracja z Waterbirds/CelebA wygrywa z baseline z pracy na zbiorze, na którym nie była wybierana. Bias jest nieoczywisty (nie tło, nie płeć) i trafia w słabe punkty baseline'u:
-  - ClipCap (COCO) źle opisuje dermoskopię, a artefakty to drobne szczegóły, nie główny obiekt,
+  - ClipCap (Conceptual Captions) źle opisuje dermoskopię, a artefakty to drobne szczegóły, nie główny obiekt,
   - YAKE wyciąga słowa częste w opisach, czyli słowa o samej zmianie,
   - „a photo of a {w}” słabo działa z cechami jakości obrazu.
 - **Tylko dwie konfiguracje**: baseline (ClipCap + YAKE + CLIP B/32) i najlepsza z 1.5.1. Bez strojenia pod ISIC.

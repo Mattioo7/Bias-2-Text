@@ -35,3 +35,5 @@ b2t_debias/results/
 # LaTeX report build artifacts
 workspace/tex_report/build/
 /out/
+
+workspace/other_works/
