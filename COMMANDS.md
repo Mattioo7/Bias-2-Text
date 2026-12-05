@@ -297,7 +297,7 @@ uv run python model/train_erm.py --dataset waterbirds_object --amp --epochs 1 --
 uv run python model/train_erm.py --dataset waterbirds_object --amp                              # pełny trening, ok. 2–3 h
 ```
 
-`model/eval_groups.py` — ta sama tabela grup i luk dla dowolnego checkpointu z `model/`:
+`model/eval_groups.py` — ta sama tabela grup i luk dla dowolnego checkpointu z `model/`, plus bootstrap CI (percentylowe) dla każdej grupy, średniej, worst-group i luk. Losowanie ze zwracaniem odbywa się w obrębie każdej grupy (bootstrap warstwowy), więc liczności grup się nie zmieniają. Argumenty: `--bootstrap` (liczba prób, domyślnie `1000`; `0` wyłącza), `--ci` (poziom ufności w %, domyślnie `95`), `--seed` (ziarno losowania, domyślnie `0`).
 ```bash
 uv run python model/eval_groups.py --model best_model_waterbirds_object_erm.pth --dataset waterbirds_object --split test
 ```
