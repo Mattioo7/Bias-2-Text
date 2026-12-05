@@ -22,10 +22,10 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
-- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje przebiegu ERM (skrypt `model/train_erm.py` gotowy). Szczegóły w 1.5.6.
-- ◐ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. ✅ ERM (`model/best_model_waterbirds_object_erm.pth`: test avg 84.9, worst-group 44.9; model korzysta z obu biasów). ✅ B2T ClipCap i MultiCap: tło znalezione, marker prawie nie. Szczegóły w 1.5.6.
-- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany, loader gotowy; ERM: smoke test (2 epoki) przeszedł, brakuje pełnego przebiegu. Szczegóły w 1.5.6.
-- ◐ **CelebA50 + obiekt** (P2, `data/celeba50_object`): CelebA25 z ok. 2,9 razy większą klasą not blond w train (ta sama proporcja płci i ten sam val/test), ok. 48% CelebA (97 365 zdjęć, 94 641 train). Generator i loadery gotowe; brakuje wygenerowania zbioru i ERM. Szczegóły w 1.5.6.
+- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. ✅ Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje przebiegu ERM (skrypt `model/train_erm.py` gotowy). Szczegóły w 1.5.6.
+- ✅ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Model ERM (`model/best_model_waterbirds_object_erm.pth`: test avg 84.9, worst-group 44.9; model korzysta z obu biasów). Szczegóły w 1.5.6.
+- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. ✅ Zbiór wygenerowany, loader gotowy; ERM: smoke test (2 epoki) przeszedł, brakuje pełnego przebiegu. Szczegóły w 1.5.6.
+- ✅ **CelebA50 + obiekt** (P2, `data/celeba50_object`): CelebA25 z ok. 2,9 razy większą klasą not blond w train (ta sama proporcja płci i ten sam val/test), ok. 48% CelebA (97 365 zdjęć, 94 641 train). Model ERM (`model/best_model_celeba50_object_erm.pth`: test avg 83.5, worst-group 20.0; model korzysta z obu biasów). Szczegóły w 1.5.6.
 - **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
 - **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
@@ -69,6 +69,10 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - **One-factor-at-a-time**: od baseline (ClipCap + YAKE + CLIP B/32) zmienia się jeden krok naraz.
 - **Kombinacje najlepszych**: 1–2 zwycięzców z każdego kroku łączy się, żeby sprawdzić, czy zyski się sumują.
 - **2–3 najlepsze konfiguracje przechodzą do etapu 2**: końcowa weryfikacja przez worst-group accuracy.
+- ◐ **Dwa biasy naraz: zbiory z markerem** (P2, 1.5.6): `b2t.py` na modelu ERM każdego zbioru z markerem; czy B2T znajduje oba biasy.
+  - ✅ Waterbirds + obiekt, baseline (ClipCap i MultiCap, YAKE, CLIP B/32): tło znalezione, marker prawie nie.
+  - CelebA50 + obiekt: model ERM gotowy, `b2t.py` jeszcze nie uruchomiony.
+  - Waterbirds + ramka, CelebA25 + obiekt: najpierw pełny ERM.
 
 ### Etap 2: trening bez biasu
 - ◐ **Krok: pseudo-etykiety grup** (P1): `infer_group_label.py` (zero-shot CLIP) przypisuje obrazom treningowym atrybut biasu na podstawie `class_keywords_all`. Są pseudo-etykiety dla Waterbirds i CelebA (słowa wybrane ręcznie).
@@ -454,7 +458,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Tak jak ERM z pracy B2T (Appendix A.1.1: modele z repo GroupDRO): torchvision ResNet-50 z ImageNet, SGD momentum 0.9, wd 1e-4, batch 128, **bez augmentacji**, zwykłe tasowanie (bez reweightingu grup), **wybór modelu po średniej dokładności na val**. Waterbirds: lr 1e-3, 300 epok; CelebA: lr 1e-4, 50 epok. Do tego `--amp` (bf16) i `--patience` (po średniej val).
   - Dane i transform jak w `b2t.py` (`MarkerDataset`, `get_transform_cub` / `get_transform_celeba`). Model zapisany w całości jako torchvision `ResNet`, jak stare checkpointy; po zapisie skrypt wczytuje go z powrotem i porównuje logity.
   - Raport: dokładność 8 grup, worst-group i **luki w stylu Whac-A-Mole** z balansem klas (komórka = średnia grupy y=0 i y=1), względem komórki „oba biasy zgodne z klasą”: luka tła (tylko tło/płeć niezgodne), luka markera (tylko marker niezgodny), luka obu. Zapis do `model/<model>_metrics.json`.
-  - Czasy na RTX 4070 Laptop z `--amp`: Waterbirds ok. 15 s / epokę, CelebA25 ok. 2 min / epokę, CelebA50 szacunkowo ok. 4 min / epokę.
+  - Czasy na RTX 4070 Laptop z `--amp`: Waterbirds ok. 15 s / epokę, CelebA25 ok. 2 min / epokę, CelebA50 ok. 3,9 min / epokę (zmierzone, z oceną val).
 - Etap 2: `group_dro.py` ma `num_groups = 4` na sztywno; tu 8 grup (`4·y + 2·a + m`). `infer_group_label.py`: dwa atrybuty (osobne `class_keywords_all`).
 
 **Wyniki: ERM na Waterbirds + obiekt** (`model/best_model_waterbirds_object_erm.pth`, seed 0, najlepsza epoka 116, patience 50)
@@ -478,6 +482,21 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - Uwaga techniczna: `b2t.py -n N` bierze pierwsze N obrazów val (nie losowe); przy małym N jedna klasa może nie mieć błędów i krok scoringu się wywala. Na zbiorach z markerem uruchamiać na całym val.
 
 **ERM CelebA25 + obiekt: smoke test** (2 epoki, nie do raportowania): test avg 76.8, worst-group 24.4; marker już wpływa przy niezgodnej płci (not blond / K: 79 jabłko vs 44 gwiazda; blond / M: 24 jabłko vs 68 gwiazda).
+
+**Wyniki: ERM na CelebA50 + obiekt** (`model/best_model_celeba50_object_erm.pth`, seed 0, lr 1e-4, `--amp`, patience 10: najlepsza epoka 30, zatrzymanie po 40, ok. 2,6 h)
+- Test: średnia 83.5, worst-group 20.0 (blond / M / jabłko). Luki: płeć −20.7, marker −8.4, oba −54.5 p.p. (val: średnia 84.1, worst-group 8.8 w tej samej grupie; luki −14.4 / −6.1 / −59.0).
+- Dokładność na teście (jabłko = marker not blond, gwiazda = marker blond):
+
+  | | jabłko | gwiazda |
+  |---|---|---|
+  | not blond / M | 100.0 | 94.4 |
+  | not blond / K | 95.2 | 68.8 |
+  | blond / K | 86.7 | 97.8 |
+  | blond / M | 20.0 | 61.1 |
+
+- Ten sam obraz co w Waterbirds + obiekt: model korzysta z **obu** biasów, płeć jest silniejsza, a marker działa głównie przy niezgodnej płci (26 p.p. w not blond / K, 41 p.p. w blond / M). „Luka obu − luka płci” = 33.8 p.p.
+- Grupa blond / M ma tylko 90 zdjęć testowych (błąd standardowy ok. 4 p.p. przy 20%), a w val wynik jest jeszcze niższy (8.8), więc worst-group jest zaszumiony.
+- Do porównania z CelebA25 (pkt 5 eksperymentów) brakuje pełnego ERM na CelebA25.
 
 **Eksperymenty**
 1. B2T na ERM: miary 1.1.1, 1.1.2 i 1.1.4 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
