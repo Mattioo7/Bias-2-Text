@@ -1,17 +1,89 @@
 % =====================================================================
-% ROZDZIAŁ 5 — WYNIKI ETAPU 2, ok. 5 stron
-% Źródło: plan.md (Etap 2, 1.5.6 Eksperymenty)
+% ROZDZIAŁ 5 — WYNIKI ETAPU 2
+% Źródło: plan.md (Etap 2, 1.5.6 Eksperymenty), praca B2T (tab. 1)
+% Stan: szkic, brak przebiegów GroupDRO dla konfiguracji z etapu 1.
 % =====================================================================
 
 \chapter{Wyniki etapu 2}\label{rozdz:etap2}
 
+Etap~2 sprawdza, czy słowa ocenione wyżej w~etapie~1 dają lepszy model po
+treningu GroupDRO (pytanie badawcze~5). Podrozdział~\ref{sec:gdro} dotyczy
+Waterbirds i~CelebA, a~podrozdział~\ref{sec:whac} zbiorów z~dwoma biasami.
+
 \section{GroupDRO z pseudo-etykietami}\label{sec:gdro}
-% vs ERM, GDRO z etykietami GT, GDRO z etykietami z baseline B2T (pytanie badawcze 5)
-\DOPISAC{sekcja 5.1}
+
+Do etapu~2 przechodzą dwie lub trzy konfiguracje z~etapu~1
+(podrozdział~\ref{sec:kombinacje}). Dla każdej z~nich słowa wybrane z~listy
+służą do przypisania etykiet grup obrazom uczącym, a~następnie trenowany jest
+model metodą GroupDRO z~ustawieniami z~podrozdziału~\ref{sec:etap2}.
+
+Punktem odniesienia są wyniki z~pracy źródłowej
+(tabela~\ref{tab:gdro-praca}). GroupDRO z~etykietami z~B2T osiągnął tam
+dokładność najgorszej grupy równą lub nieco wyższą niż GroupDRO z~prawdziwymi
+etykietami. Autorzy tłumaczą to szumem w~prawdziwych etykietach.
+
+\begin{table}[ht]
+\caption{Dokładność najgorszej grupy i~średnia (\%) na zbiorach testowych według pracy B2T \cite{kim2024b2t}}
+\label{tab:gdro-praca}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{CelebA} & \multicolumn{2}{c}{Waterbirds} \\
+Metoda & Najgorsza & Średnia & Najgorsza & Średnia \\
+\midrule
+ERM & 47,7 & 94,9 & 62,6 & 97,3 \\
+JTT & 81,5 & 88,1 & 83,8 & 89,3 \\
+GroupDRO z~etykietami B2T & 90,4 & 93,2 & 90,7 & 92,1 \\
+GroupDRO z~prawdziwymi etykietami & 90,0 & 93,3 & 89,9 & 91,5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Wyniki dla konfiguracji z~etapu~1 podano w~tabeli~\ref{tab:gdro-wyniki}. Dla
+każdej konfiguracji podana jest też jakość etykiet grup na zbiorze uczącym
+(AUROC i~zbalansowana dokładność względem prawdziwego atrybutu), żeby można
+było sprawdzić, czy lepsze etykiety przekładają się na lepszy model.
+
+\begin{table}[ht]
+\caption{Wyniki GroupDRO dla konfiguracji z~etapu~1 (\%, zbiór testowy)}
+\label{tab:gdro-wyniki}
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Waterbirds} & \multicolumn{3}{c}{CelebA} \\
+Etykiety grup & AUROC & Najgorsza & Średnia & AUROC & Najgorsza & Średnia \\
+\midrule
+ERM (bez GroupDRO) & -- & \WYNIK & \WYNIK & -- & \WYNIK & \WYNIK \\
+prawdziwe & -- & \WYNIK & \WYNIK & -- & \WYNIK & \WYNIK \\
+B2T, konfiguracja bazowa & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
+B2T, najlepsza konfiguracja & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\WYNIK[: omówienie; czy kolejność konfiguracji według miar z~etapu~1 zgadza się z~kolejnością według dokładności najgorszej grupy]
 
 \section{Whac-A-Mole na zbiorach z markerem}\label{sec:whac}
 % [P2]
-\DOPISAC{sekcja 5.2}
+
+Na zbiorach z~dwoma biasami GroupDRO trenowany jest w~trzech wariantach:
+z~prawdziwymi etykietami tylko pierwszego biasu (cztery grupy), tylko markera
+(cztery grupy) oraz obu biasów (osiem grup, górna granica). Dla każdego
+modelu podawane są luki z~podrozdziału~\ref{sec:erm}. Jeśli występuje efekt
+Whac-A-Mole \cite{li2023whacamole}, usunięcie pierwszego biasu powinno
+zwiększyć lukę markera. Następnie B2T uruchamiany jest ponownie na modelach
+z~usuniętym jednym biasem, żeby sprawdzić, czy na górze listy pojawią się słowa
+opisujące drugi.
+
+\WYNIK[: luki dla trzech wariantów GroupDRO na Waterbirds + obiekt i~CelebA50 + obiekt; listy słów B2T dla modeli z~usuniętym jednym biasem]
 
 \section{Wnioski i uwagi}
-\DOPISAC{sekcja 5.3}
+
+\WYNIK[: odpowiedź na pytanie badawcze~5]
+
+Przy interpretacji wyników trzeba pamiętać, że w~tej pracy, tak jak w~pracy
+źródłowej, zbiór walidacyjny ma prawdziwe etykiety grup i~to na nim wybierany
+jest model. W~zastosowaniu praktycznym takich etykiet nie ma, więc wynik
+GroupDRO z~etykietami z~B2T jest raczej górną granicą tego, co da się osiągnąć
+bez żadnych ręcznych etykiet.

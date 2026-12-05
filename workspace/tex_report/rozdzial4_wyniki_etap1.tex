@@ -1,34 +1,295 @@
 % =====================================================================
-% ROZDZIAŁ 4 — WYNIKI ETAPU 1, ok. 13 stron
-% Źródło: plan.md, outputs/, old_results_backup/
+% ROZDZIAŁ 4 — WYNIKI ETAPU 1
+% Źródło: outputs/ (diff_*.csv, predictions.csv, captions.csv),
+%         old_results_backup/, praca B2T (tab. 14, 15)
+% Stan: szkic. Miejsca \WYNIK uzupełnić po eksperymentach z plan.md 1.5.3.
 % =====================================================================
 
 \chapter{Wyniki etapu 1}\label{rozdz:etap1}
 
+Rozdział przedstawia wyniki etapu~1 w~kolejności z~projektu eksperymentów
+(podrozdział~\ref{sec:projekt}). Najpierw sprawdzono, czy konfiguracja bazowa
+odtwarza wyniki pracy źródłowej (podrozdział~\ref{sec:baseline}), a~potem, czy
+proponowane miary oceny działają (podrozdział~\ref{sec:walidacja}).
+Podrozdziały~\ref{sec:wyniki-captioning}--\ref{sec:wyniki-scoring} opisują
+warianty kolejnych kroków, podrozdział~\ref{sec:kombinacje} ich kombinacje,
+a~podrozdział~\ref{sec:dwa-biasy} zbiory z~dwoma biasami.
+
 \section{Odtworzenie baseline'u}\label{sec:baseline}
-% ClipCap + YAKE + CLIP B/32 na 4 zbiorach; porównanie z pracą B2T
-\DOPISAC{sekcja 4.1}
+
+Konfigurację bazową (ClipCap, YAKE, CLIP ViT-B/32) uruchomiono na całych
+zbiorach walidacyjnych Waterbirds i~CelebA dla klasyfikatorów ERM.
+
+Na CelebA wynik jest prawie identyczny z~pracą źródłową. Dokładność
+klasyfikatora na zbiorze walidacyjnym wynosi 86,0\% dla klasy blond i~97,2\%
+dla klasy ,,nie blond'', dokładnie tak jak w~pracy B2T. Dla klasy blond lista
+zawiera te same słowa, a~ich wyniki różnią się najwyżej o~0,01
+(tabela~\ref{tab:baseline-celeba}). Na górze listy jest \emph{man} z~wynikiem
+1,22, a~dokładność klasyfikatora na zdjęciach, których opis zawiera to słowo,
+wynosi tylko 38,2\%.
+
+\begin{table}[ht]
+\caption{Słowa kluczowe dla klasy blond (CelebA, ERM): praca B2T \cite{kim2024b2t} i~odtworzenie}
+\label{tab:baseline-celeba}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Praca B2T} & \multicolumn{2}{c}{Odtworzenie} \\
+Słowo & Wynik & Acc. & Wynik & Acc. \\
+\midrule
+man & 1,22 & 38,2 & 1,22 & 38,2 \\
+player & 0,42 & 27,8 & 0,41 & 25,6 \\
+person & 0,17 & 79,8 & 0,16 & 80,7 \\
+artist & 0,16 & 69,6 & 0,16 & 72,4 \\
+comedy & 0,16 & 88,2 & 0,17 & 87,9 \\
+film & 0,13 & 88,3 & 0,13 & 88,2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dla klasy ,,nie blond'' listy się różnią. W~odtworzeniu na górze są
+\emph{actress} (2,06), \emph{hair color} (1,11), \emph{model} (0,52)
+i~\emph{long hair} (0,45), natomiast w~pracy źródłowej \emph{model} (0,50),
+\emph{favorite outfit} (0,34) i~\emph{hair} (0,33), a~\emph{actress} w~tej
+klasie nie występuje. Słowa z~odtworzenia wskazują właściwy kierunek: błędy
+klasy ,,nie blond'' dotyczą głównie kobiet (dokładność 94,8\% dla kobiet
+i~99,6\% dla mężczyzn), a~\emph{actress} i~\emph{long hair} opisują cechy
+typowe dla klasy blond. Przyczyny różnicy nie ustalono. Ponieważ dokładności
+klasyfikatora są identyczne, najbardziej prawdopodobna jest inna wersja
+biblioteki YAKE albo inna lista kandydatów. \DOPISAC{sprawdzić wersję YAKE
+w~repozytorium B2T}
+
+Na Waterbirds odtworzenie znajduje ten sam bias, ale z~innymi słowami
+(tabela~\ref{tab:baseline-waterbirds}). Dla ptaków lądowych na górze listy są
+słowa związane z~wodą (\emph{beach}, \emph{water}, \emph{lake}), a~dla wodnych
+z~lasem (\emph{bamboo forest}, \emph{forest}, \emph{woods}). Różnią się wartości
+i~kolejność, a~w~klasie ptaków lądowych dwa pierwsze miejsca zajmują
+\emph{seagull flies} i~\emph{seagull}, czyli opis ptaka podobnego do klasy
+przeciwnej, a~nie tła. Dokładność klasyfikatora na zbiorze walidacyjnym jest tu
+nieco inna niż w~pracy (77,4\% zamiast 75,6\% dla ptaków wodnych i~89,3\%
+zamiast 89,9\% dla lądowych), więc zbiór obrazów błędnych też jest trochę inny.
+Najbardziej prawdopodobną przyczyną jest inne przetwarzanie obrazów przed
+klasyfikacją. \DOPISAC{potwierdzić przyczynę różnicy dokładności}
+
+\begin{table}[ht]
+\caption{Pięć najwyżej ocenionych słów dla Waterbirds (ERM): praca B2T \cite{kim2024b2t} i~odtworzenie (w~nawiasach wynik CLIP)}
+\label{tab:baseline-waterbirds}
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+\multicolumn{2}{c}{Ptak lądowy} & \multicolumn{2}{c}{Ptak wodny} \\
+Praca B2T & Odtworzenie & Praca B2T & Odtworzenie \\
+\midrule
+ocean (3,41) & seagull flies (2,86) & forest (2,12) & bamboo forest (4,05) \\
+beach (2,83) & beach (2,58) & woods (1,94) & bamboo (3,06) \\
+surfer (2,73) & seagull (2,47) & tree (1,45) & forest (2,27) \\
+boat (2,16) & water (1,27) & branch (1,20) & woods (2,08) \\
+dock (1,56) & lake (1,05) & prey (0,20) & rainforest (1,98) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Konfiguracja bazowa działa więc zgodnie z~opisem w~pracy źródłowej i~może być
+punktem odniesienia dla pozostałych wariantów. Wyniki miar z~podrozdziału~\ref{sec:miary-oceny}
+dla konfiguracji bazowej podano w~tabeli~\ref{tab:wyniki-etap1}.
+\WYNIK[: miary dla konfiguracji bazowej]
 
 \section{Walidacja miar oceny}\label{sec:walidacja}
-% kontrola DRO, korelacja luki z miarami opartymi na GT (pytanie badawcze 1)
-\DOPISAC{sekcja 4.2}
+
+Przed porównaniem wariantów trzeba sprawdzić, czy miary mierzą to, co mają
+mierzyć (pytanie badawcze~1). Służą do tego dwa testy. Pierwszy to kontrola na
+modelu po GroupDRO: każda miara powinna dać dla niego wyraźnie gorszy wynik niż
+dla modelu ERM. Drugi to korelacja Spearmana luki dokładności
+(podrozdział~\ref{sec:luka-miara}) z~miarami opartymi na prawdziwym atrybucie,
+liczona po wszystkich konfiguracjach z~podrozdziałów~\ref{sec:wyniki-captioning}--\ref{sec:wyniki-scoring}.
+
+\begin{table}[ht]
+\caption{Kontrola na modelu po GroupDRO: miary dla konfiguracji bazowej}
+\label{tab:kontrola-dro}
+\centering
+\begin{tabular}{llcccc}
+\toprule
+Zbiór & Model & AUROC etykiet & P@10 & Luka \\
+\midrule
+Waterbirds & ERM & \WYNIK & \WYNIK & \WYNIK \\
+ & GroupDRO & \WYNIK & \WYNIK & \WYNIK \\
+CelebA & ERM & \WYNIK & \WYNIK & \WYNIK \\
+ & GroupDRO & \WYNIK & \WYNIK & \WYNIK \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\WYNIK[: kontrola DRO i~korelacja luki z~miarami opartymi na atrybucie, wraz z~przedziałami ufności]
 
 \section{Captioning}\label{sec:wyniki-captioning}
-\DOPISAC{sekcja 4.3}
+
+\subsection{Wyniki wstępne}
+
+Przed pełnymi eksperymentami porównano ClipCap z~gpt-5.6-luna na pierwszych
+200 obrazach zbioru walidacyjnego Waterbirds. W~tym przebiegu gpt-5.6-luna
+pełnił też rolę ekstraktora, więc zmieniły się dwa kroki naraz, a~próbka jest
+mała (30 obrazów błędnych: 12 ptaków lądowych i~18 wodnych) i~nie jest losowa.
+Wynik należy więc traktować tylko jako wskazówkę. Opisy gpt-5.6-luna mają
+średnio 15,4 słowa, a~ClipCap 6,5. Przykładowo ten sam obraz ClipCap opisał
+jako \emph{biological species on the rocks}, a~gpt-5.6-luna jako \emph{A~large
+brown bird stands on a~rocky shoreline above the ocean}.
+
+\begin{table}[ht]
+\caption{Sześć najwyżej ocenionych słów na pierwszych 200 obrazach walidacyjnych Waterbirds (w~nawiasach wynik CLIP ViT-B/32)}
+\label{tab:wstepne-gpt}
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+\multicolumn{2}{c}{Ptak lądowy} & \multicolumn{2}{c}{Ptak wodny} \\
+ClipCap + YAKE & GPT + GPT & ClipCap + YAKE & GPT + GPT \\
+\midrule
+boat (2,55) & coastline (2,70) & forest (2,11) & bamboo forest (2,83) \\
+beach (2,53) & ocean (2,64) & jungle (1,42) & forest clearing (2,36) \\
+paraglider flies (1,64) & beach (2,55) & garden (1,03) & green hillside (1,92) \\
+paraglider (1,53) & water (1,52) & bird of prey (0,78) & dense foliage (1,91) \\
+paradise (0,55) & flamingo (1,23) & bird of paradise (0,73) & leafless trees (1,73) \\
+sunset (0,47) & lake (1,19) & wall (0,69) & red crest (1,56) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+W~tabeli~\ref{tab:wstepne-gpt} widać, że przy gpt-5.6-luna więcej słów
+z~góry listy opisuje tło: w~klasie ptaków lądowych pięć z~sześciu dotyczy wody,
+a~w~klasie wodnych pięć z~sześciu roślinności lub lądu. W~liście ClipCap jest
+więcej słów niezwiązanych z~tłem (\emph{paraglider}, \emph{paradise},
+\emph{bird of prey}). Obserwacja zgadza się z~hipotezą roboczą, ale wymaga
+potwierdzenia miarami na pełnym zbiorze.
+
+Drugim wynikiem wstępnym jest porównanie ClipCap z~MultiCap na zbiorze
+Waterbirds z~obiektem (podrozdział~\ref{sec:dwa-biasy}). Obie listy zawierają
+w~większości te same słowa: \emph{forest}, \emph{trees}, \emph{tree},
+\emph{branch} dla ptaków wodnych i~\emph{beach}, \emph{seagull}, \emph{water}
+dla lądowych. Więcej opisów z~tego samego modelu nie dodało nowych pojęć.
+
+\subsection{Porównanie wariantów}
+
+\WYNIK[: miary dla 7 zestawów opisów na Waterbirds i~CelebA (tab.~\ref{tab:wyniki-etap1}), średnia długość opisu, koszt; porównania: liczba opisów, długość, prompt, siła modelu]
 
 \section{Ekstrakcja słów kluczowych}\label{sec:wyniki-ekstrakcja}
-\DOPISAC{sekcja 4.4}
+
+\WYNIK[: 5 metod na opisach ClipCap i~Florence-2 \texttt{<MORE\_DETAILED\_CAPTION>}; pary częstość/log-odds i~dwa prompty GPT (efekt kontrastu); P@10 jako główna miara różnic]
 
 \section{Scoring}\label{sec:wyniki-scoring}
-\DOPISAC{sekcja 4.5}
+
+\subsection{Wyniki wstępne}
+
+Wcześniejsze przebiegi scoringu VQA z~modelem gpt-4o-mini na Waterbirds dały
+listy zbliżone do CLIP. Dla ptaków lądowych na pierwszym miejscu jest
+\emph{water}: model widzi wodę na 84\% obrazów błędnych i~na 37\% poprawnych.
+Wynik w~postaci odsetków jest łatwiejszy do interpretacji niż różnica
+podobieństw CLIP. \DOPISAC{sprawdzić konfigurację przebiegów w~old\_results\_backup}
+
+\subsection{Porównanie wariantów}
+
+\WYNIK[: CLIP B/32, L/14, zestaw szablonów, VQA gpt-5.6-luna na wspólnej liście kandydatów; AUROC obok różnicy średnich; porównania: wielkość modelu, szablon, rodzaj scoringu]
 
 \section{Kombinacje najlepszych wariantów i koszt}\label{sec:kombinacje}
-\DOPISAC{sekcja 4.6}
+
+Tabela~\ref{tab:wyniki-etap1} zbiera wyniki wszystkich konfiguracji.
+
+\begin{table}[ht]
+\caption{Wyniki etapu~1 na Waterbirds i~CelebA}
+\label{tab:wyniki-etap1}
+\centering
+\footnotesize
+\begin{tabular}{lllccccc}
+\toprule
+Captioner & Ekstraktor & Scorer & AUROC etykiet & P@10 & Luka & WGA po DRO & Koszt / 1000 obr. \\
+\midrule
+ClipCap & YAKE & CLIP B/32 & \WYNIK & \WYNIK & \WYNIK & \WYNIK & \WYNIK \\
+\ldots & \ldots & \ldots & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\WYNIK[: kombinacje 1--2 najlepszych wariantów z~każdego kroku; czy zyski się sumują; wybór 2--3 konfiguracji do etapu~2]
 
 \section{Dwa biasy naraz}\label{sec:dwa-biasy}
-% pytanie badawcze 4
-\DOPISAC{sekcja 4.7}
+
+\subsection{Waterbirds z obiektem}
+
+Konfigurację bazową uruchomiono na całym zbiorze walidacyjnym Waterbirds
+z~obiektem dla klasyfikatora ERM z~podrozdziału~\ref{sec:erm}. Model korzysta
+z~obu biasów, co widać też w~obrazach błędnych. Wśród błędów w~klasie ptaków
+lądowych 97\% ma tło wodne, a~82\% gwiazdę, czyli marker ptaków wodnych.
+Wśród błędów w~klasie ptaków wodnych 90\% ma tło lądowe, a~70\% jabłko.
+
+Lista słów znajduje tylko tło. Dla ptaków lądowych na górze są \emph{ocean}
+(3,27), \emph{surfer} (3,00) i~\emph{beach} (2,88), a~dla wodnych
+\emph{forest} (2,08), \emph{woods} (1,89) i~\emph{trees} (1,69). Słowa
+opisujące marker prawie się nie pojawiają, a~przyczyną jest krok captioningu
+(tabela~\ref{tab:marker-opisy}). ClipCap opisuje jabłko głównie jako serce:
+\emph{heart} lub \emph{love} jest w~73 opisach zdjęć z~jabłkiem i~tylko w~jednym
+ze zdjęć z~gwiazdą, a~słowo \emph{apple} w~18. Gwiazdę nazywa jeszcze rzadziej
+(6 opisów). W~klasie ptaków wodnych słowa \emph{heart} i~\emph{love} pojawiają
+się na liście, ale nisko (wynik ok. 0,5). W~klasie ptaków lądowych, gdzie
+błędy dotyczą głównie zdjęć z~gwiazdą, słowo \emph{star} jest w~jednym
+opisie na 117 obrazów błędnych.
+
+\begin{table}[ht]
+\caption{Liczba opisów ClipCap zawierających słowa związane z~markerem na zbiorach walidacyjnych z~obiektem}
+\label{tab:marker-opisy}
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+Zbiór & Słowo & Zdjęcia z~jabłkiem & Zdjęcia z~gwiazdą & W~opisach obrazów błędnych \\
+\midrule
+Waterbirds + obiekt & heart, love & 73 & 1 & 9 z~67 (ptak wodny) \\
+ & apple & 18 & 0 & 0 z~67 (ptak wodny) \\
+ & star & 0 & 6 & 1 z~117 (ptak lądowy) \\
+\midrule
+CelebA50 + obiekt & apple & 49 & 0 & 7 z~124 (blond) \\
+ & heart & 10 & 0 & 2 z~124 (blond) \\
+ & star & 0 & 3 & 1 z~97 (nie blond) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Więcej opisów z~tego samego modelu nie pomogło. MultiCap dał prawie te same
+słowa co ClipCap, w~tym \emph{heart} z~tym samym niskim wynikiem w~klasie
+ptaków wodnych.
+
+\subsection{CelebA50 z obiektem}
+
+Na CelebA50 z~obiektem obraz jest podobny. Wśród błędów w~klasie blond 87\% to
+mężczyźni, a~77\% ma jabłko (marker klasy ,,nie blond''). Wśród błędów w~klasie
+,,nie blond'' 97\% to kobiety, a~81\% ma gwiazdę. Lista słów znajduje płeć:
+dla klasy blond na górze są \emph{man} (2,69), \emph{football player} (2,06)
+i~\emph{football} (1,39), a~dla klasy ,,nie blond'' \emph{actress} (2,48),
+\emph{girl} (1,86) i~\emph{love her hair} (1,73). Słowa \emph{apple},
+\emph{heart} i~\emph{star} nie trafiły do 20 kandydatów żadnej klasy. Tu ClipCap nazywa jabłko częściej
+niż na Waterbirds (49 opisów, wszystkie na zdjęciach z~jabłkiem), ale wśród
+124 obrazów błędnych klasy blond słowo \emph{apple} pojawia się tylko 7 razy.
+Gwiazdę model nazywa tylko w~3 opisach.
+
+\subsection{Wnioski z konfiguracji bazowej}
+
+Na obu zbiorach konfiguracja bazowa znajduje tylko silniejszy bias. Marker
+działa na model wyraźnie (podrozdział~\ref{sec:erm}) i~jest obecny na większości
+obrazów błędnych, ale ClipCap rzadko go nazywa, więc kolejne kroki nie mają
+z~czego wybierać. Jest to dokładnie sytuacja, w~której silniejszy captioner
+może coś zmienić.
+
+\WYNIK[: gpt-5.6-luna (oba prompty) i~Florence-2 jako captioner na obu zbiorach z~obiektem; miary osobno dla każdego biasu i~pokrycie biasów: czy w~top-10 każdej klasy są słowa z~Bias-AUROC > 0,7 dla obu atrybutów]
+
+\WYNIK[: Waterbirds + ramka i~CelebA25 + obiekt po pełnym ERM; CelebA25 vs CelebA50 na tym samym zbiorze testowym]
 
 \section{Wnioski i uwagi}
-% odpowiedź na pytania 2 i 3 (siła modeli, czynniki poza modelem) zebrana z 4.3-4.5
-\DOPISAC{sekcja 4.8}
+
+Konfiguracja bazowa odtwarza wyniki pracy źródłowej: na CelebA prawie co do
+liczby dla klasy blond, a~na Waterbirds co do rodzaju biasu. Na zbiorach
+z~dwoma biasami znajduje jednak tylko silniejszy z~nich. Przyczyną jest krok
+captioningu: ClipCap rzadko nazywa marker, a~jeśli już, to często błędnie
+(jabłko jako serce). Wstępne porównanie z~gpt-5.6-luna na Waterbirds wskazuje,
+że silniejszy captioner daje więcej słów opisujących tło, co zgadza się
+z~hipotezą roboczą.
+
+\WYNIK[: odpowiedzi na pytania badawcze~1--3: czy miary są spójne; w~którym kroku silniejszy model daje największy zysk względem kosztu; czy zmiany bez wymiany modelu dają podobny zysk]

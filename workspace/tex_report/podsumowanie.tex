@@ -1,11 +1,54 @@
 % =====================================================================
-% PODSUMOWANIE (nienumerowane, jak w pracy KB), ok. 2 strony
+% PODSUMOWANIE (nienumerowane, jak w pracy KB)
+% Stan: szkic. Odpowiedzi na pytania badawcze uzupełnić po eksperymentach.
 % =====================================================================
 
 \chapter*{Podsumowanie}
 \addcontentsline{toc}{chapter}{Podsumowanie}
 \markboth{Podsumowanie}{Podsumowanie}
 
-% Odpowiedzi na pytania badawcze, weryfikacja hipotezy roboczej,
-% ograniczenia, dalsze prace.
-\DOPISAC{podsumowanie}
+Celem pracy było sprawdzenie, czy silniejsze modele użyte w~krokach metody
+Bias-to-Text lepiej wykrywają słowa kluczowe opisujące bias klasyfikatora
+obrazów. W~tym celu metodę rozłożono na trzy wymienne kroki (captioning,
+ekstrakcję słów kluczowych i~scoring), dla każdego przygotowano mały zestaw
+wariantów i~zaproponowano automatyczne miary jakości listy słów. Jedna z~nich,
+luka dokładności na odłożonej połowie zbioru, nie wymaga znajomości atrybutu.
+Dodatkowo przygotowano cztery zbiory z~drugim, sztucznym biasem, na których
+można sprawdzić, czy metoda znajduje więcej niż jeden bias.
+
+Konfiguracja bazowa odtworzyła wyniki pracy źródłowej: na CelebA prawie co do
+liczby dla klasy blond, na Waterbirds co do rodzaju biasu. Na zbiorach z~dwoma
+biasami znalazła jednak tylko silniejszy z~nich, mimo że klasyfikator wyraźnie
+korzysta z~obu. ClipCap rzadko nazywa naklejony obiekt, a~jabłko opisuje
+najczęściej jako serce, więc dalsze kroki nie mają z~czego wybierać.
+
+\WYNIK[: odpowiedzi na pytania badawcze]
+\begin{enumerate}
+\item \textbf{Kryterium oceny:} \WYNIK
+\item \textbf{Siła modeli:} \WYNIK
+\item \textbf{Czynniki poza modelem:} \WYNIK
+\item \textbf{Wiele biasów:} \WYNIK
+\item \textbf{Użyteczność:} \WYNIK
+\end{enumerate}
+
+Hipoteza robocza zakładała, że silniejsze modele dają lepsze słowa kluczowe,
+a~największy zysk daje krok captioningu. \WYNIK[: weryfikacja hipotezy]
+
+Praca ma kilka ograniczeń. Miary oparte na prawdziwym atrybucie działają tylko
+na zbiorach, w~których atrybut jest znany, a~takich zbiorów jest niewiele.
+Zbiory z~markerem mają bias sztuczny, a~ich najmniejsze grupy są bardzo małe.
+Najsilniejszy captioner jest dostępny tylko przez API, więc jego wyniki mogą
+być trudne do powtórzenia po zmianie wersji modelu. Wreszcie bias rozumiany
+jest behawioralnie: słowo związane z~błędami nie musi oznaczać korelacji
+pozornej, a~ostateczną decyzję podejmuje człowiek.
+
+Wyniki otwierają kilka kierunków dalszych prac. Pierwszym jest sprawdzenie
+najlepszej konfiguracji na zbiorze z~naturalnymi biasami, np. ISIC 2018
+z~adnotacjami artefaktów albo UrbanCars. Drugim jest automatyczne nazywanie
+biasu na podstawie listy słów, które w~tej pracy wykonywał człowiek. Trzecim
+jest porównanie B2T z~innymi metodami odkrywania biasu na poziomie całego
+etapu~1, np. Domino \cite{eyuboglu2022domino}, VisDiff \cite{dunlap2024visdiff}
+czy SpLiCE \cite{bhalla2024splice}, z~użyciem zaproponowanych miar.
+Wreszcie etykiety grup z~B2T można wykorzystać w~innych metodach redukcji
+biasu niż GroupDRO, np. DFR \cite{kirichenko2023dfr}, które wymagają znacznie
+mniej obliczeń.
