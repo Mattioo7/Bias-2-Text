@@ -1,0 +1,20 @@
+{
+  "dataset": "celeba50_object",
+  "model": "best_model_celeba50_object_erm.pth",
+  "captioning_model": "clipcap",
+  "keyword_extraction_model": "yake",
+  "score": "clip",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "save_result": true,
+  "yes": false,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=celeba50_object/_cache/captions/captioner=clipcap/",
+    "predictions": "outputs/dataset=celeba50_object/classifier=best_model_celeba50_object_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=celeba50_object/classifier=best_model_celeba50_object_erm/images=all/captioner=clipcap/captions.csv",
+    "keywords": "outputs/dataset=celeba50_object/classifier=best_model_celeba50_object_erm/images=all/captioner=clipcap/keywords=yake/keywords.json",
+    "run": "outputs/dataset=celeba50_object/classifier=best_model_celeba50_object_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-05_12-43-26/"
+  }
+}
