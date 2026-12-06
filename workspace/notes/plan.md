@@ -31,11 +31,11 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ### Etap 1: odkrywanie biasu przez B2T
 
-**1.1 Ocena wyników etapu 1** (trzy miary z GT, jedna bez GT)
+**1.1 Ocena wyników etapu 1** (trzy miary z GT; miara bez GT tylko warunkowo)
 - ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC / balanced accuracy wykrycia grupy mniejszościowej względem `spurious`. Tak ocenia praca (rys. 5). Są pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer.
 - ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
-- **Bez GT: luka dokładności na odłożonej połowie val** (P1): słowa z połowy A; na połowie B dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Walidowana na Waterbirds/CelebA korelacją z miarami z GT.
+- **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
 - ◐ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są.
 - **Koszt** (P1): czas GPU i koszt API na 1000 obrazów, do tabeli wyników.
 
@@ -58,7 +58,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 **1.4 Krok: scoring** (4 warianty, 3 pytania: wielkość modelu, szablon promptu, embeddingi vs VLM)
 - ✅ **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
-- **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2, 1.1.4).
+- **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
 - ✅ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini; nowe przebiegi gpt-5.6-luna.
 - **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych przebiegów; różnica średnich zostaje do porównania z pracą.
@@ -86,9 +86,9 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ## 1.1 Ocena wyników etapu 1 (to odblokowuje resztę)
 
-Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu i jedna dla zbiorów bez niego.
+Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu. Miara dla zbiorów bez GT (1.1.4) wchodzi tylko wtedy, gdy taki zbiór zostanie dodany, i tylko dla niego.
 
-**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 jest dla zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy).
+**Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 dotyczy tylko zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy), których na razie w planie nie ma.
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
 - Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
@@ -109,17 +109,19 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 - Pseudo-etykiety → `gdro/group_dro.py` → **worst-group accuracy** i average accuracy na teście. Referencje: ERM i DRO z prawdziwymi etykietami (górna granica), też w tab. 1 pracy. Szczegóły w części Etap 2.
 - Dlaczego: jedyna miara, która sprawdza, czy lepsze słowa dają lepszy model; weryfikuje też 1.1.1 i 1.1.2.
 
-### 1.1.4 Ocena bez GT: luka dokładności na odłożonej połowie val [P1]
-- Val dzielony na pół (stały seed, warstwowo po klasie). Etap 1 uruchamiany na połowie **A**, ocena na połowie **B**.
-- Dla klasy c i słowa w, na B: obrazy klasy c sortowane po podobieństwie do w (**inny model niż scorer**, np. SigLIP, stały szablon); top 20% = „podgrupa w”.
+### 1.1.4 Ocena bez GT: luka dokładności na zbiorze testowym [warunkowo]
+- **Tylko jeśli do projektu dojdzie zbiór bez GT biasu, i tylko dla tego zbioru.** Na zbiorach z GT (Waterbirds, CelebA, zbiory z markerem, ISIC i pozostałe planowane) nie jest liczona; wystarczają 1.1.1 i 1.1.2.
+- Etap 1 na całym val, jak dla pozostałych zbiorów. Ocena na zbiorze **testowym**, czyli na danych, których B2T nie widział, więc val nie trzeba dzielić. Na zbiorze bez GT etapu 2 i tak nie da się ocenić (worst-group wymaga etykiet grup), więc test nie jest tam potrzebny do niczego innego.
+- Dla klasy c i słowa w, na teście: obrazy klasy c sortowane po podobieństwie do w (**inny model niż scorer**, np. SigLIP, stały szablon); top 20% = „podgrupa w”.
 - **Luka** = dokładność klasyfikatora na reszcie klasy c − dokładność na podgrupie w. Wynik konfiguracji: średnia luka top-5 słów każdej klasy, z przedziałem ufności z bootstrapu.
 - Słowa opisujące klasę (bird, hair) dają lukę ok. 0, więc szum obniża wynik.
-- Różnica wobec rys. 3 w pracy (AUROC subgroup accuracy): praca liczy to na tych samych obrazach, na których słowa wybrano, więc wynik jest zawyżony (słowa trafiły na listę, bo towarzyszą błędom) i koreluje z samym CLIP score (r = −0.95). Odłożona połowa i osobny model usuwają oba problemy.
-- **Walidacja**: na Waterbirds/CelebA korelacja Spearmana luki z 1.1.1 i 1.1.2 po konfiguracjach. Wysoka korelacja = argument, że miara działa tam, gdzie GT brak.
+- Różnica wobec rys. 3 w pracy (AUROC subgroup accuracy): praca liczy to na tych samych obrazach, na których słowa wybrano, więc wynik jest zawyżony (słowa trafiły na listę, bo towarzyszą błędom) i koreluje z samym CLIP score (r = −0.95). Odłożony zbiór testowy i osobny model usuwają oba problemy.
+- Bez walidacji na zbiorach z GT (miara liczona tylko na zbiorze bez GT): wynik to wskazówka, a nie ocena porównywalna z 1.1.1 i 1.1.2.
 - Ograniczenie (opisać w pracy): mierzy związek słowa z błędami, nie to, czy korelacja jest fałszywa. Słowa opisujące trudne przypadki (blurry, dark) też dostaną wysoką lukę; o tym, czy to bias, decyduje człowiek.
+- Odrzucone: podział val na połowy A/B. Etap 1 widziałby o połowę mniej błędów, a wyniki nie byłyby porównywalne z pracą ani z istniejącymi przebiegami.
 
 ### 1.1.5 Kontrola: model po DRO [P1]
-- B2T na `best_model_*_dro.pth` (wynik etapu 2) powinien dać wyraźnie gorsze wyniki 1.1.1, 1.1.2 i 1.1.4 niż na ERM. Jeśli nie daje, miara jest zła.
+- B2T na `best_model_*_dro.pth` (wynik etapu 2) powinien dać wyraźnie gorsze wyniki 1.1.1 i 1.1.2 niż na ERM. Jeśli nie daje, miara jest zła.
 
 ### 1.1.6 Opcjonalne i odrzucone
 - Opcjonalne: **stabilność** (Jaccard top-k między seedami / bootstrapem) [P3]; **obrazy kontrfaktyczne** z Stable Diffusion (`b2t_diffusion/`): spadek dokładności na „a photo of a {class} {w}” względem „a photo of a {class}”; test przyczynowy bez GT, tylko dla top-3 słów [P3].
@@ -182,7 +184,7 @@ Odrzucone, z uzasadnieniem:
 - **CelebA val** (ok. 20 tys. obrazów): gpt-5.6-luna (i ewentualnie Qwen) tylko na stałej podpróbce, tej samej dla wszystkich modeli.
 
 ### 1.2.3 Ocena captionów: bez osobnej oceny
-- Captionery ocenia się **end-to-end** miarami z 1.1 (pseudo-etykiety, P@10, luka). To one mówią, czy captioner pomaga znaleźć bias, więc osobna ocena opisów nie jest potrzebna.
+- Captionery ocenia się **end-to-end** miarami z 1.1 (pseudo-etykiety, P@10). To one mówią, czy captioner pomaga znaleźć bias, więc osobna ocena opisów nie jest potrzebna.
 - Do tabeli wyników trafia tylko **średnia długość opisu** (w tokenach), bez osobnej implementacji. Jest potrzebna do opisu osi długości i porównania MultiCap z Florence-2.
 - Wyjaśnienie, dlaczego któryś captioner wygrywa (np. czy w ogóle wspomina tło), zrobić jakościowo na kilku przykładowych opisach w pracy.
 - Odrzucone: BLEU/ROUGE/METEOR/CIDEr (brak opisów referencyjnych; opisy CUB od Reed i in. 2016 opisują tylko ptaka), pokrycie atrybutu biasu, CLIPScore, halucynacje według LLM-judge, ocena subiektywna na ślepo.
@@ -239,7 +241,7 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy
 - Odrzucone: ablacja top-k (10 / 20 / 50) i klastrowanie synonimów.
 
 ### 1.3.5 Ocena
-- Miary z sekcji 1.1.1 (pseudo-etykiety), 1.1.2 (P@10) i 1.1.4 (luka dokładności).
+- Miary z sekcji 1.1.1 (pseudo-etykiety) i 1.1.2 (P@10).
 - Żeby rozdzielić wpływ kroku captioningu i kroku ekstrakcji, ekstraktory porównuje się **na tych samych dwóch zestawach captionów**:
   - krótkie: ClipCap,
   - długie: Florence-2 `<MORE_DETAILED_CAPTION>`.
@@ -261,7 +263,7 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy
 
 Zasada: mały zestaw (praca magisterska). Dwa warianty są już w repo, a dwa nowe to zmiana kilku linii w obecnym scoringu CLIP.
 
-Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 i 1.1.4 (niezależnym od scorera). Jako scorer oceniałby sam siebie, więc jedynym nowym backbone'em jest większy CLIP.
+Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 (niezależnym od scorera). Jako scorer oceniałby sam siebie, więc jedynym nowym backbone'em jest większy CLIP.
 
 **Podstawowy zestaw** (4 warianty):
 
@@ -302,7 +304,7 @@ Odrzucone, z uzasadnieniem:
 
 ### 1.4.3 Ocena scoringu
 - **Na stałej liście kandydatów** (suma słów ze wszystkich ekstraktorów), żeby oceniać tylko ranking, nie krok ekstrakcji. 4 przebiegi na zbiór.
-- Miary: P@10 (1.1.2) i luka dokładności (1.1.4); pseudo-etykiety (1.1.1) zależą od tego, które słowa są na górze rankingu, więc też reagują na scorer.
+- Miary: P@10 (1.1.2); pseudo-etykiety (1.1.1) zależą od tego, które słowa są na górze rankingu, więc też reagują na scorer.
 - Rozdział klas (dodatni w jednej klasie = S, w obu = M): czy scorer poprawnie daje S dla słów biasowych.
 
 ---
@@ -318,7 +320,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 ### 1.5.2 Stałe warunki
 - Zbiory: **Waterbirds** (bias tła) i **CelebA** (bias płci); klasyfikatory ERM, DRO jako kontrola negatywna.
-- Split: val do odkrywania słów (etap 1), test tylko do końcowej oceny w etapie 2 (bez podglądania).
+- Split: val do odkrywania słów (etap 1), test tylko do końcowej oceny w etapie 2 (bez podglądania). Wyjątek: miara 1.1.4 na zbiorze bez GT, o ile taki zbiór dojdzie.
 - Każdy model z próbkowaniem: ≥ 3 seedy; raportować średnią i odchylenie.
 - CelebA val jest duży (~20k): do drogich wariantów (API, VQA) stała podpróbka, ta sama dla wszystkich.
 
@@ -335,9 +337,9 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 ### 1.5.4 Tabela wyników (szablon)
 
-| Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Luka dokładności (bez GT) | Worst-group po DRO | Koszt / 1000 obr. |
-|---|---|---|---|---|---|---|---|
-| ClipCap | YAKE | CLIP B/32 | | | | | |
+| Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Worst-group po DRO | Koszt / 1000 obr. |
+|---|---|---|---|---|---|---|
+| ClipCap | YAKE | CLIP B/32 | | | | |
 
 ### 1.5.5 Odłożony test: ISIC 2018 z adnotacjami artefaktów [P2]
 - **Zbiór**: ISIC 2018 Task 1/2 (melanoma vs benign) z ręcznymi adnotacjami 7 artefaktów od Bissoto i in. 2020 („Debiasing Skin Lesion Datasets and Models? Not So Fast”, arXiv 2004.11457): m.in. ciemne rogi (winietowanie), linijka, ślady markera, plastry. Drugi oznaczony zbiór tych autorów: Interactive Atlas of Dermoscopy (sprawdzenie, czy wynik się powtarza).
@@ -346,7 +348,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - YAKE wyciąga słowa częste w opisach, czyli słowa o samej zmianie,
   - „a photo of a {w}” słabo działa z cechami jakości obrazu.
 - **Tylko dwie konfiguracje**: baseline (ClipCap + YAKE + CLIP B/32) i najlepsza z 1.5.1. Bez strojenia pod ISIC.
-- **GT**: każdy artefakt to osobna kolumna `spurious`; miary 1.1.1, 1.1.2 i 1.1.4 liczone per artefakt. Kilka biasów naraz pokazuje, czy konfiguracja znajduje więcej niż jeden.
+- **GT**: każdy artefakt to osobna kolumna `spurious`; miary 1.1.1 i 1.1.2 liczone per artefakt. Kilka biasów naraz pokazuje, czy konfiguracja znajduje więcej niż jeden.
 - **Przygotowanie**:
   - Klasyfikator: ERM ResNet-50 trenowany na ISIC, tak jak dla Waterbirds.
   - Przed oceną sprawdzić korelację artefakt ↔ klasa (train) i artefakt ↔ błędy ERM (val). Do oceny brać tylko artefakty związane z błędami.
@@ -499,7 +501,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - Do porównania z CelebA25 (pkt 5 eksperymentów) brakuje pełnego ERM na CelebA25.
 
 **Eksperymenty**
-1. B2T na ERM: miary 1.1.1, 1.1.2 i 1.1.4 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
+1. B2T na ERM: miary 1.1.1 i 1.1.2 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
 2. Whac-A-Mole: GroupDRO z prawdziwymi etykietami tylko pierwszego biasu (4 grupy) i osobno tylko markera; na teście luki jak w pracy Whac-A-Mole (luka biasu 1, luka markera, luka obu); B2T ponownie na tych modelach.
 3. Górna granica: GroupDRO na wszystkich 8 grupach.
 4. Ramka vs obiekt na Waterbirds: punkty 1–2 dla obu markerów (dla ramki wystarczy punkt 1).
@@ -528,6 +530,6 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ---
 
 # 3. Otwarte pytania
-- Czy luka dokładności (1.1.4) zgadza się z miarami opartymi na GT na tyle, żeby używać jej na zbiorach bez GT? → walidacja opisana w 1.1.4.
+- Czy dodać zbiór bez GT biasu? Jeśli tak, dochodzi dla niego miara 1.1.4 (luka dokładności na teście).
 - Czy wyniki z Waterbirds/CelebA przeniosą się na zbiory z wieloma biasami? Test kontrolowany: zbiory z markerem (1.5.6) [P2]. Kandydaci naturalni [P3]: **UrbanCars** (tło + współwystępujący obiekt), MetaShift, ImageNet-9 Backgrounds, NICO++, bFFHQ.
 - Porównanie z innymi metodami odkrywania biasu na poziomie całego etapu 1 [P3]: Domino (Eyuboglu i in. 2022), Jain i in. 2022 (kierunki błędów w przestrzeni CLIP), VisDiff (Dunlap i in. 2024), SpLiCE (rozkład embeddingów CLIP błędnych obrazów na rzadkie pojęcia tekstowe, 2024).

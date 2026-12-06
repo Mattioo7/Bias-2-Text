@@ -557,7 +557,7 @@ nie pozwala uszeregować wariantów. Porównanie etykiet grup z~prawdziwym
 atrybutem obejmuje tylko kilka słów z~góry listy. Korelacja z~dokładnością
 podgrupy jest liczona na tych samych danych, na których słowa wybrano, a~ocena
 przez GroupDRO jest kosztowna. Żadna z~tych miar nie mówi, ile szumu jest na
-liście, i~żadna nie działa bez etykiet atrybutu na danych odłożonych.
+liście.
 
 Metoda B2T korzysta z~modeli z~2021 roku. Od tego czasu pojawiły się modele
 opisujące obrazy znacznie dokładniej i~większe modele CLIP, ale nikt nie
@@ -566,8 +566,8 @@ wykryte słowa. Nie wiadomo też, czy metoda znajduje więcej niż jeden bias,
 ponieważ była oceniana na zbiorach z~jednym biasem.
 
 Praca wypełnia tę lukę na trzy sposoby. Proponuje zestaw automatycznych miar
-jakości listy słów, w~tym miarę bez etykiet atrybutu liczoną na odłożonej
-części danych i~innym modelem niż scorer. Wykorzystuje je do porównania
+jakości listy słów, liczonych innym modelem niż scorer, w~tym miarę szumu na
+liście. Wykorzystuje je do porównania
 wariantów każdego kroku, w~szczególności modeli różnej siły. Sprawdza też
 metodę na zbiorach z~dwoma biasami, a~najlepsze konfiguracje weryfikuje przez
 trening GroupDRO.

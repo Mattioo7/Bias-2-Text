@@ -223,7 +223,10 @@ to cztery przebiegi na zbiór.
 
 Wynik etapu~1 oceniany jest automatycznie, tak samo dla każdej konfiguracji.
 Zestaw jest celowo mały: trzy miary wymagają znajomości prawdziwego atrybutu,
-a~jedna nie. Do tego dochodzi kontrola na modelu po redukcji biasu i~koszt.
+który jest znany we wszystkich używanych zbiorach. Do tego dochodzi kontrola
+na modelu po redukcji biasu i~koszt. Miara dla zbiorów bez znanego atrybutu
+(podrozdział~\ref{sec:luka-miara}) liczona jest tylko wtedy, gdy taki zbiór
+zostanie dodany.
 W~zbiorach z~drugim biasem (podrozdział~\ref{sec:marker}) miary liczone są
 osobno dla każdego biasu.
 
@@ -276,16 +279,16 @@ Waterbirds trwa jednak kilka godzin, dlatego miarę liczy się tylko dla dwóch
 lub trzech konfiguracji: bazowej, najlepszej według pozostałych miar
 i~ewentualnie jednej pośredniej (podrozdział~\ref{sec:etap2}).
 
-\subsection{Luka dokładności na odłożonej połowie zbioru}\label{sec:luka-miara}
+\subsection{Miara dla zbiorów bez znanego atrybutu}\label{sec:luka-miara}
 
-Trzy poprzednie miary wymagają znajomości prawdziwego atrybutu, więc nie
-działają na zbiorach, w~których bias jest nieznany. Do takich zbiorów
-zaproponowano miarę opartą wyłącznie na zachowaniu klasyfikatora:
+Trzy poprzednie miary nie działają na zbiorach, w~których bias jest nieznany.
+Wszystkie zbiory planowane w~pracy mają znany atrybut, dlatego poniższa miara
+liczona jest tylko wtedy, gdy dojdzie zbiór bez niego, i~tylko dla tego zbioru.
+Jest to luka dokładności, oparta wyłącznie na zachowaniu klasyfikatora:
 \begin{enumerate}
-\item zbiór walidacyjny dzielony jest na dwie połowy A~i~B, losowo ze stałym
-ziarnem i~z~zachowaniem proporcji klas,
-\item etap~1 uruchamiany jest tylko na połowie A,
-\item dla klasy $c$ i~słowa $w$ obrazy klasy $c$ z~połowy B sortowane są
+\item etap~1 uruchamiany jest na całym zbiorze walidacyjnym, tak jak dla
+pozostałych zbiorów,
+\item dla klasy $c$ i~słowa $w$ obrazy klasy $c$ ze zbioru testowego sortowane są
 według podobieństwa do $w$ (model SigLIP, stały szablon), a~20\% najbardziej
 podobnych tworzy podgrupę słowa $w$,
 \item luka to dokładność klasyfikatora na pozostałych obrazach klasy $c$ minus
@@ -296,20 +299,20 @@ klasy, z~przedziałem ufności z~bootstrapu \cite{efron1994bootstrap}. Słowa
 opisujące samą klasę, np. \emph{bird}, dają lukę bliską zeru, przez co szum na
 liście obniża wynik.
 
-Miara przypomina analizę z~pracy źródłowej, w~której AUROC dokładności
-podgrupy było skorelowane z~CLIP score ($r = -0{,}95$). Różnica polega na tym,
-że tam słowa wybierano i~oceniano na tych samych obrazach i~tym samym modelem.
-Słowa trafiły na listę właśnie dlatego, że towarzyszą błędom, więc wynik był
-zawyżony. Odłożona połowa i~osobny model usuwają oba źródła zawyżenia.
+Lukę liczy się na zbiorze testowym, ponieważ słowa trafiły na listę właśnie
+dlatego, że towarzyszą błędom na zbiorze walidacyjnym. Luka liczona na tych
+samych obrazach byłaby z~tego powodu zawyżona. Ten problem ma analiza z~pracy
+źródłowej, w~której AUROC dokładności podgrupy było skorelowane z~CLIP score
+($r = -0{,}95$): słowa wybierano i~oceniano tam na tych samych obrazach i~tym
+samym modelem. Zbiór testowy i~osobny model usuwają oba źródła zawyżenia. Na
+zbiorze bez znanego atrybutu nie da się policzyć dokładności najgorszej grupy
+po GroupDRO, więc zbiór testowy nie jest tam potrzebny do innej oceny.
 
-Miarę trzeba sprawdzić na zbiorach, w~których atrybut jest znany. Dla
-Waterbirds i~CelebA liczona jest korelacja Spearmana \cite{spearman1904proof}
-luki z~miarami z~podrozdziałów~\ref{sec:pseudo} i~\ref{sec:p10} po wszystkich
-konfiguracjach. Wysoka korelacja jest argumentem, że miara działa również tam,
-gdzie atrybutu nie znamy. Ograniczenie jest takie, że luka mierzy związek
-słowa z~błędami, a~nie to, czy korelacja jest pozorna. Słowa opisujące trudne
-przypadki (\emph{blurry}, \emph{dark}) też dostaną dużą lukę, a~o~tym, czy są
-biasem, decyduje człowiek.
+Ograniczenie jest takie, że luka mierzy związek słowa z~błędami, a~nie to, czy
+korelacja jest pozorna. Słowa opisujące trudne przypadki (\emph{blurry},
+\emph{dark}) też dostaną dużą lukę, a~o~tym, czy są biasem, decyduje człowiek.
+Miara nie jest też sprawdzana na zbiorach ze znanym atrybutem, więc jej wynik
+jest wskazówką, a~nie oceną porównywalną z~pozostałymi miarami.
 
 \subsection{Kontrola na modelu po redukcji biasu}
 
@@ -388,7 +391,8 @@ i~sprawdzane są ich kombinacje, żeby zobaczyć, czy zyski się sumują,
 
 Głównymi zbiorami są Waterbirds i~CelebA z~klasyfikatorami ERM, a~klasyfikatory
 po GroupDRO służą jako kontrola. Słowa odkrywane są na zbiorze walidacyjnym,
-a~zbiór testowy używany jest tylko do końcowej oceny w~etapie~2. Modele
+a~zbiór testowy używany jest tylko do końcowej oceny w~etapie~2 (wyjątkiem
+jest miara z~podrozdziału~\ref{sec:luka-miara}). Modele
 z~próbkowaniem uruchamiane są z~co najmniej trzema ziarnami, a~raportowana jest
 średnia i~odchylenie standardowe. Zbiór walidacyjny CelebA ma prawie 20~tys.
 obrazów, więc drogie warianty (API, VQA) korzystają ze stałej podpróbki
@@ -404,16 +408,16 @@ Wyniki wszystkich konfiguracji zbierane są w~jednej tabeli o~układzie
 pokazanym w~tabeli~\ref{tab:szablon-wynikow}.
 
 \begin{table}[ht]
-\caption{Układ tabeli wyników etapu~1 (AUROC etykiet grup, P@10, luka dokładności, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
+\caption{Układ tabeli wyników etapu~1 (AUROC etykiet grup, P@10, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
 \label{tab:szablon-wynikow}
 \centering
 \footnotesize
-\begin{tabular}{lllccccc}
+\begin{tabular}{lllcccc}
 \toprule
-Captioner & Ekstraktor & Scorer & AUROC & P@10 & Luka & WGA & Koszt \\
+Captioner & Ekstraktor & Scorer & AUROC & P@10 & WGA & Koszt \\
 \midrule
-ClipCap & YAKE & CLIP B/32 & & & & & \\
-\ldots & \ldots & \ldots & & & & & \\
+ClipCap & YAKE & CLIP B/32 & & & & \\
+\ldots & \ldots & \ldots & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -441,11 +445,11 @@ Etap~1 rozłożono na trzy kroki z~małym zestawem wariantów w~każdym. Wariant
 pozwalają porównać modele różnej siły (ClipCap, Florence-2, gpt-5.6-luna;
 YAKE, log-odds, gpt-5.6-luna; CLIP B/32, L/14, VQA) oraz zmiany bez wymiany
 modelu (liczba i~długość opisów, prompt, kontrast przy ekstrakcji, szablon).
-Wyniki oceniane są miarami automatycznymi, z~których jedna nie wymaga
-znajomości atrybutu, a~model oceniający jest zawsze inny niż scorer. Etap~2
+Wyniki oceniane są miarami automatycznymi, a~model oceniający jest zawsze
+inny niż scorer. Etap~2
 sprawdza na kilku konfiguracjach, czy lepsze słowa dają lepszy model.
 
-Najważniejszym ograniczeniem projektu jest to, że miary oparte na prawdziwym
-atrybucie działają tylko na zbiorach, w~których atrybut jest znany. Miara bez
-atrybutu ma ten problem rozwiązać, ale sama wymaga sprawdzenia, co jest
-częścią pytania badawczego~1.
+Najważniejszym ograniczeniem projektu jest to, że miary działają tylko na
+zbiorach, w~których atrybut biasu jest znany. Dla zbioru bez znanego atrybutu
+przewidziano lukę dokładności (podrozdział~\ref{sec:luka-miara}), liczoną
+tylko wtedy, gdy taki zbiór zostanie dodany.

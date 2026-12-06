@@ -11,9 +11,8 @@ Celem pracy było sprawdzenie, czy silniejsze modele użyte w~krokach metody
 Bias-to-Text lepiej wykrywają słowa kluczowe opisujące bias klasyfikatora
 obrazów. W~tym celu metodę rozłożono na trzy wymienne kroki (captioning,
 ekstrakcję słów kluczowych i~scoring), dla każdego przygotowano mały zestaw
-wariantów i~zaproponowano automatyczne miary jakości listy słów. Jedna z~nich,
-luka dokładności na odłożonej połowie zbioru, nie wymaga znajomości atrybutu.
-Dodatkowo przygotowano cztery zbiory z~drugim, sztucznym biasem, na których
+wariantów i~zaproponowano automatyczne miary jakości listy słów, w~tym miarę
+szumu na liście. Dodatkowo przygotowano cztery zbiory z~drugim, sztucznym biasem, na których
 można sprawdzić, czy metoda znajduje więcej niż jeden bias.
 
 Konfiguracja bazowa odtworzyła wyniki pracy źródłowej: na CelebA prawie co do
@@ -36,7 +35,8 @@ a~największy zysk daje krok captioningu. \WYNIK[: weryfikacja hipotezy]
 
 Praca ma kilka ograniczeń. Miary oparte na prawdziwym atrybucie działają tylko
 na zbiorach, w~których atrybut jest znany, a~takich zbiorów jest niewiele.
-Zbiory z~markerem mają bias sztuczny, a~ich najmniejsze grupy są bardzo małe.
+Miarę dla zbiorów bez znanego atrybutu opisano, ale nie została użyta,
+ponieważ wszystkie zbiory w~pracy mają znany atrybut. Zbiory z~markerem mają bias sztuczny, a~ich najmniejsze grupy są bardzo małe.
 Najsilniejszy captioner jest dostępny tylko przez API, więc jego wyniki mogą
 być trudne do powtórzenia po zmianie wersji modelu. Wreszcie bias rozumiany
 jest behawioralnie: słowo związane z~błędami nie musi oznaczać korelacji

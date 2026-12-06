@@ -98,29 +98,29 @@ dla konfiguracji bazowej podano w~tabeli~\ref{tab:wyniki-etap1}.
 \section{Walidacja miar oceny}\label{sec:walidacja}
 
 Przed porównaniem wariantów trzeba sprawdzić, czy miary mierzą to, co mają
-mierzyć (pytanie badawcze~1). Służą do tego dwa testy. Pierwszy to kontrola na
-modelu po GroupDRO: każda miara powinna dać dla niego wyraźnie gorszy wynik niż
-dla modelu ERM. Drugi to korelacja Spearmana luki dokładności
-(podrozdział~\ref{sec:luka-miara}) z~miarami opartymi na prawdziwym atrybucie,
-liczona po wszystkich konfiguracjach z~podrozdziałów~\ref{sec:wyniki-captioning}--\ref{sec:wyniki-scoring}.
+mierzyć (pytanie badawcze~1). Służy do tego kontrola na modelu po GroupDRO:
+każda miara powinna dać dla niego wyraźnie gorszy wynik niż dla modelu ERM.
+Dodatkowo sprawdzana jest spójność obu miar, tj. czy AUROC etykiet grup i~P@10
+podobnie szeregują konfiguracje
+z~podrozdziałów~\ref{sec:wyniki-captioning}--\ref{sec:wyniki-scoring}.
 
 \begin{table}[ht]
 \caption{Kontrola na modelu po GroupDRO: miary dla konfiguracji bazowej}
 \label{tab:kontrola-dro}
 \centering
-\begin{tabular}{llcccc}
+\begin{tabular}{llcc}
 \toprule
-Zbiór & Model & AUROC etykiet & P@10 & Luka \\
+Zbiór & Model & AUROC etykiet & P@10 \\
 \midrule
-Waterbirds & ERM & \W & \W & \W \\
- & GroupDRO & \W & \W & \W \\
-CelebA & ERM & \W & \W & \W \\
- & GroupDRO & \W & \W & \W \\
+Waterbirds & ERM & \W & \W \\
+ & GroupDRO & \W & \W \\
+CelebA & ERM & \W & \W \\
+ & GroupDRO & \W & \W \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\WYNIK[: kontrola DRO i~korelacja luki z~miarami opartymi na atrybucie, wraz z~przedziałami ufności]
+\WYNIK[: kontrola DRO i~spójność AUROC etykiet grup z~P@10, wraz z~przedziałami ufności]
 
 \section{Captioning}\label{sec:wyniki-captioning}
 
@@ -195,16 +195,16 @@ podobieństw CLIP. \DOPISAC{sprawdzić konfigurację przebiegów w~old\_results\
 Tabela~\ref{tab:wyniki-etap1} zbiera wyniki wszystkich konfiguracji.
 
 \begin{table}[ht]
-\caption{Wyniki etapu~1 na Waterbirds i~CelebA (AUROC etykiet grup, P@10, luka dokładności, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
+\caption{Wyniki etapu~1 na Waterbirds i~CelebA (AUROC etykiet grup, P@10, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
 \label{tab:wyniki-etap1}
 \centering
 \footnotesize
-\begin{tabular}{lllccccc}
+\begin{tabular}{lllcccc}
 \toprule
-Captioner & Ekstraktor & Scorer & AUROC & P@10 & Luka & WGA & Koszt \\
+Captioner & Ekstraktor & Scorer & AUROC & P@10 & WGA & Koszt \\
 \midrule
-ClipCap & YAKE & CLIP B/32 & \W & \W & \W & \W & \W \\
-\ldots & \ldots & \ldots & & & & & \\
+ClipCap & YAKE & CLIP B/32 & \W & \W & \W & \W \\
+\ldots & \ldots & \ldots & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
