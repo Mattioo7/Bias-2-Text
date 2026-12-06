@@ -329,16 +329,19 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - [P3] Test stabilności na koniec, jeśli starczy czasu: MultiCap z 3 seedami (wymaga `--seed` w `b2t.py`) i 3 powtórzenia ekstrakcji GPT dla jednej konfiguracji (wymaga pominięcia cache `keywords.json`). Sprawdza, czy różnice między wariantami są większe niż rozrzut między powtórzeniami; dla GPT najważniejsze przy porównaniu promptu zwykłego i kontrastowego (1.3.2).
   - [P2/P3] Etap 2 (GroupDRO, proof of concept): domyślnie 1 seed; 3 seedy na konfigurację, jeśli starczy czasu (co najmniej Waterbirds).
 - Wszystkie warianty, także z API, na całym val (CelebA val: 19 867 obrazów).
-- **Koszt API, zmierzony** (`cost_test`, pierwsze 500 obrazów CelebA, gpt-6-luna, 06.12.2026; tokeny z `usage`, ceny standard 0.10 / 0.50 USD za 1M):
+- **Koszt API, zmierzony** (gpt-6-luna, 06.12.2026; tokeny z `usage`, ceny standard 0.10 / 0.50 USD za 1M). CelebA: `cost_test`, pierwsze 500 obrazów val. Waterbirds: captioning na pierwszych 100 obrazach val; VQA na Waterbirds niezmierzone, szacunek = tokeny obrazu Waterbirds + prompt VQA z CelebA.
 
-  | Krok | Tokeny / zapytanie (wejście / wyjście) | Koszt / 1000 obrazów | Pełny przebieg CelebA | Pełny przebieg Waterbirds (1199) |
+  | Krok | Zbiór | Tokeny / zapytanie (wejście / wyjście) | Koszt / 1000 obrazów | Pełny przebieg |
   |---|---|---|---|---|
-  | Captioning | 101 / 19 | 0.020 USD | ~0.39 USD | ~0.02 USD |
-  | VQA (20 słów na klasę) | 196 / 18 | 0.029 USD | ~0.57 USD (z listą `union` ok. 1 USD) | ~0.03 USD |
-  | Ekstrakcja słów | 286 / 76 (29 błędów) | — | < 0.01 USD | < 0.01 USD |
+  | Captioning | CelebA | 101 / 19 | 0.020 USD | ~0.39 USD (19 867 obr.) |
+  | Captioning | Waterbirds | 264 / 22 | 0.037 USD | ~0.045 USD (1199 obr.) |
+  | VQA (20 słów na klasę) | CelebA | 196 / 18 | 0.029 USD | ~0.57 USD (z listą `union` ok. 1 USD) |
+  | VQA (20 słów na klasę) | Waterbirds | ~360 / ~18 (szacunek) | ~0.045 USD | ~0.05 USD |
+  | Ekstrakcja słów | oba | 170–290 / 66–76 (przy 14–29 błędach) | — | < 0.01 USD |
 
-  - Obraz CelebA (178×218) to tylko ok. 45 tokenów; większość wejścia to prompt.
-  - Wszystkie przebiegi GPT z planu razem: kilka USD. Wąskim gardłem jest czas: ~1.06 s na zapytanie, czyli ~5.8 h na przebieg CelebA po kolei; z `--api_workers 8` (domyślnie) ok. 8× krócej.
+  - Obraz CelebA (178×218) to ok. 45 tokenów, obraz Waterbirds (większy) ok. 210; reszta wejścia to prompt. Zbiory z markerem mają te same obrazy co bazowe, więc te same stawki.
+  - Wszystkie przebiegi GPT z planu razem: kilka USD.
+  - Czas: po kolei ~1.06 s na zapytanie (~5.8 h na przebieg CelebA); z `--api_workers 8` (domyślnie) zmierzone ~0.18 s na obraz, czyli ~1 h na przebieg CelebA i ~4 min na Waterbirds.
   - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
 
 ### 1.5.3 Proponowana kolejność

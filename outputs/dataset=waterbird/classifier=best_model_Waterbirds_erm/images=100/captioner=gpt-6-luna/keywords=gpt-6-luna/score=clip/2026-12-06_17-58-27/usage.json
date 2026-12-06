@@ -1,0 +1,47 @@
+{
+  "steps": {
+    "captioning": {
+      "model": "gpt-6-luna",
+      "requests": 100,
+      "input_tokens": 26439,
+      "cached_input_tokens": 0,
+      "output_tokens": 2178,
+      "reasoning_tokens": 0,
+      "cost_usd": 0.003732899999999999,
+      "cost_usd_per_1000_requests": 0.03732899999999999
+    },
+    "keywords": {
+      "model": "gpt-6-luna",
+      "requests": 2,
+      "input_tokens": 341,
+      "cached_input_tokens": 0,
+      "output_tokens": 133,
+      "reasoning_tokens": 0,
+      "cost_usd": 0.0001006,
+      "cost_usd_per_1000_requests": 0.050300000000000004
+    }
+  },
+  "total_cost_usd": 0.0038334999999999992,
+  "prices_usd_per_1m_tokens": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "gpt-5.6-luna": {
+      "input": 0.2,
+      "cached_input": 0.02,
+      "output": 1.2
+    },
+    "gpt-4o": {
+      "input": 2.5,
+      "cached_input": 1.25,
+      "output": 10.0
+    },
+    "gpt-4o-mini": {
+      "input": 0.15,
+      "cached_input": 0.075,
+      "output": 0.6
+    }
+  }
+}

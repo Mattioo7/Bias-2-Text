@@ -1,0 +1,2 @@
+{"step": "keywords", "model": "gpt-6-luna", "input_tokens": 128, "cached_input_tokens": 0, "output_tokens": 68, "reasoning_tokens": 0, "cost_usd": 4.68e-05}
+{"step": "keywords", "model": "gpt-6-luna", "input_tokens": 213, "cached_input_tokens": 0, "output_tokens": 65, "reasoning_tokens": 0, "cost_usd": 5.38e-05}

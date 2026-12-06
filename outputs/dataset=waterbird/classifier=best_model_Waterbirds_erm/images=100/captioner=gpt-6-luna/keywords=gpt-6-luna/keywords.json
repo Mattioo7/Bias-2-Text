@@ -1,0 +1,43 @@
+{
+  "landbird": [
+    "bird",
+    "birds",
+    "turtle",
+    "animal",
+    "wildlife",
+    "water",
+    "shallow",
+    "pond",
+    "shore",
+    "rocks",
+    "waves",
+    "wading",
+    "standing",
+    "resting",
+    "large",
+    "small",
+    "dark",
+    "brown",
+    "red",
+    "pink"
+  ],
+  "waterbird": [
+    "bird",
+    "flies",
+    "flying",
+    "forest",
+    "bamboo",
+    "trees",
+    "grass",
+    "grassland",
+    "reeds",
+    "water",
+    "rocky",
+    "hillside",
+    "dark",
+    "large",
+    "orange beak",
+    "people",
+    "wooden walkway"
+  ]
+}
