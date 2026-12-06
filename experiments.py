@@ -1,0 +1,149 @@
+"""Stage 1 experiments (plan.md 1.5): which b2t.py configurations to run.
+
+This file only describes the runs; run_experiments.py executes them.
+
+Design (plan.md 1.5.1): one factor at a time. Every group starts from the baseline
+(ClipCap + YAKE + CLIP ViT-B/32) and changes one step. Combinations of the best variants
+are added to the "combinations" group once the single-step results are known.
+
+A run is identified by its b2t.py arguments, so a run listed in several groups is done once.
+"""
+
+from dataclasses import dataclass, replace
+
+from function.common.gpt_models import GPT_MODELS
+
+LLM = "gpt-6-luna"
+
+# Option values planned in plan.md but not yet accepted by b2t.py. Runs using them are
+# listed as "todo" and never started. Remove a value here once b2t.py implements it.
+NOT_IMPLEMENTED = {
+    # captioning (plan.md 1.2)
+    "florence2-caption", "florence2-detailed", "florence2-more-detailed",
+    f"{LLM}-context",
+    # keyword extraction (plan.md 1.3)
+    "nounchunks-freq", "logodds", f"{LLM}-contrast",
+    # fixed candidate list for the scoring step: union of all extractors (plan.md 1.4.3)
+    "union",
+    # scoring (plan.md 1.4)
+    "clip-l14", "clip-ens",
+}
+
+# Main datasets: ERM classifier and GroupDRO classifier (negative control, plan.md 1.1.5).
+# All runs use the full val set, also the API ones on CelebA (~20k images, plan.md 1.5.2).
+DATASETS = {
+    "waterbird": dict(erm="best_model_Waterbirds_erm.pth", dro="best_model_Waterbirds_dro.pth"),
+    "celeba": dict(erm="best_model_CelebA_erm.pth", dro="best_model_CelebA_dro.pth"),
+}
+
+# Two-bias datasets (plan.md 1.5.6), always on the full val set: with a small sample
+# one class may have no errors at all. Runs whose checkpoint is missing are skipped.
+MARKER_DATASETS = {
+    "waterbirds_frame": "best_model_waterbirds_frame_erm.pth",
+    "waterbirds_object": "best_model_waterbirds_object_erm.pth",
+    "celeba25_object": "best_model_celeba25_object_erm.pth",
+    "celeba50_object": "best_model_celeba50_object_erm.pth",
+}
+
+
+@dataclass(frozen=True)
+class Run:
+    """One b2t.py call."""
+    dataset: str
+    model: str
+    captioner: str = "clipcap"
+    keywords: str = "yake"
+    score: str = "clip"
+    vqa_model: str | None = None
+    n_images: int | None = None
+
+    @property
+    def options(self):
+        return {self.captioner, self.keywords, self.score, self.vqa_model} - {None}
+
+    @property
+    def implemented(self):
+        return not (self.options & NOT_IMPLEMENTED)
+
+    @property
+    def uses_api(self):
+        """Whether the run calls the OpenAI API (costs money), e.g. gpt-6-luna or gpt-6-luna-context."""
+        return any(option.startswith(GPT_MODELS) for option in self.options)
+
+    @property
+    def name(self):
+        parts = [self.dataset, self.model.split(".")[0],
+                 f"n={self.n_images or 'all'}", self.captioner, self.keywords, self.score]
+        if self.vqa_model:
+            parts.append(self.vqa_model)
+        return "/".join(parts)
+
+    def b2t_args(self):
+        args = ["--dataset", self.dataset, "--model", self.model,
+                "--captioning_model", self.captioner,
+                "--keyword_extraction_model", self.keywords,
+                "--score", self.score]
+        if self.vqa_model:
+            args += ["--vqa_model", self.vqa_model]
+        if self.n_images:
+            args += ["--number_val_images", str(self.n_images)]
+        return args
+
+
+def _main_dataset_groups(dataset, erm, dro):
+    base = Run(dataset, erm)
+
+    def variant(**changes):
+        return replace(base, **changes)
+
+    baseline = [base]
+
+    # plan.md 1.2: 4 models, 7 caption sets
+    captioning = [variant(captioner=c) for c in (
+        "clipcap", "multicap",
+        "florence2-caption", "florence2-detailed", "florence2-more-detailed",
+        LLM, f"{LLM}-context",
+    )]
+
+    # plan.md 1.3: 5 methods x 2 caption sets (short ClipCap, long Florence-2)
+    extraction = [variant(captioner=c, keywords=k)
+                  for c in ("clipcap", "florence2-more-detailed")
+                  for k in ("yake", "nounchunks-freq", "logodds", LLM, f"{LLM}-contrast")]
+
+    # plan.md 1.4: 4 scorers on one fixed candidate list
+    scoring = [variant(keywords="union", score=s) for s in ("clip", "clip-l14", "clip-ens")]
+    scoring.append(variant(keywords="union", score="vqa", vqa_model=LLM))
+
+    # plan.md 1.1.5: B2T on the GroupDRO classifier should score clearly worse than on ERM
+    dro_control = [replace(base, model=dro)]
+
+    return {
+        "baseline": baseline,
+        "captioning": captioning,
+        "extraction": extraction,
+        "scoring": scoring,
+        "dro_control": dro_control,
+    }
+
+
+def _two_bias_runs():
+    # plan.md 1.5.6 and rozdzial4: baseline, more captions, longer captions, both LLM prompts
+    captioners = ("clipcap", "multicap", "florence2-more-detailed", LLM, f"{LLM}-context")
+    return [Run(dataset, model, captioner=c)
+            for dataset, model in MARKER_DATASETS.items()
+            for c in captioners]
+
+
+def build_groups():
+    """Group name -> list of runs, in the order they should be run."""
+    groups = {}
+    for dataset, cfg in DATASETS.items():
+        for group, runs in _main_dataset_groups(dataset, **cfg).items():
+            groups.setdefault(group, []).extend(runs)
+    groups["two_biases"] = _two_bias_runs()
+    # Filled in after the single-step groups: 1-2 best variants of each step (plan.md 1.5.1).
+    groups["combinations"] = []
+    return groups
+
+
+GROUPS = build_groups()

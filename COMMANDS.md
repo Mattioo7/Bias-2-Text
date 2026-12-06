@@ -50,10 +50,10 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 |---|---|---|---|
 | `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object`, `celeba50_object` | `waterbird` | Zbiór danych. Cztery ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
-| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
-| `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna` | `yake` | Ekstrakcja słów kluczowych |
+| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
+| `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `yake` | Ekstrakcja słów kluczowych |
 | `-s`, `--sc`, `--score` | `clip`, `vqa` | `clip` | `clip` = score z artykułu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
-| `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
+| `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
 | `-n`, `--n_val_img`, `--number_val_images` | liczba całkowita | brak (wszystkie) | Ogranicza zbiór walidacyjny do pierwszych N obrazów (szybciej / taniej) |
 | `-v`, `--cel_var`, `--celeba_variant` | `align`, `raw` | `align` | Zestaw obrazów CelebA. `raw` nie pasuje do checkpointów, więc wyniki nie są porównywalne z artykułem. Dla waterbird ignorowane |
 | `-r`, `--save`, `--save_result` | dowolna wartość | `True` | Zapis wyników do CSV (patrz uwagi) |
@@ -121,12 +121,12 @@ uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth -
 
 Opisy i słowa kluczowe z GPT (wymaga `OPENAI_API_KEY`, kosztuje):
 ```bash
-uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-5.6-luna --keyword_extraction_model gpt-5.6-luna --number_val_images 50
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-6-luna --keyword_extraction_model gpt-6-luna --number_val_images 50
 ```
 
 Score VQA zamiast CLIP (wymaga `OPENAI_API_KEY`, jedno zapytanie na obraz):
 ```bash
-uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score vqa --vqa_model gpt-5.6-luna --number_val_images 50
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score vqa --vqa_model gpt-6-luna --number_val_images 50
 ```
 
 Test ścieżki VQA bez API i kosztów (losowe odpowiedzi):
@@ -136,7 +136,7 @@ uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth -
 
 Pełny wariant GPT (opisy + słowa kluczowe + VQA):
 ```bash
-uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-5.6-luna --keyword_extraction_model gpt-5.6-luna --score vqa --vqa_model gpt-5.6-luna
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-6-luna --keyword_extraction_model gpt-6-luna --score vqa --vqa_model gpt-6-luna
 ```
 
 Bez pytania o potwierdzenie configu (np. do skryptów albo długich runów w tle):
@@ -146,12 +146,12 @@ uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth -
 
 Jednoliterowe wersje argumentów (GPT, 50 obrazów, bez potwierdzenia):
 ```bash
-uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c gpt-5.6-luna -k gpt-5.6-luna -n 50 -y
+uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c gpt-6-luna -k gpt-6-luna -n 50 -y
 ```
 
 To samo ze skróconymi wersjami (`--model` nie ma formy skróconej):
 ```bash
-uv run python b2t.py --ds waterbird --model best_model_Waterbirds_erm.pth --cap_model gpt-5.6-luna --kw_ex gpt-5.6-luna --n_val_img 50 --yes
+uv run python b2t.py --ds waterbird --model best_model_Waterbirds_erm.pth --cap_model gpt-6-luna --kw_ex gpt-6-luna --n_val_img 50 --yes
 ```
 
 Lista argumentów:
@@ -167,6 +167,30 @@ uv run python b2t.py --help
 - Cache nie wykrywa zmian w kodzie ani promptach. Po takiej zmianie usuń odpowiedni plik lub katalog.
 - **`--save_result`** jest parsowany jako tekst, więc `--save_result False` nadal zapisuje wyniki (każdy niepusty napis jest prawdziwy). Nie da się tego wyłączyć z linii poleceń.
 - **`--number_val_images` + `--score clip`:** jeśli w którejś klasie wszystkie obrazy zostaną sklasyfikowane poprawnie, liczenie score rzuci błąd.
+
+### `run_experiments.py` — seria przebiegów `b2t.py` z listy eksperymentów
+
+Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `baseline`, `captioning`, `extraction`, `scoring`, `dro_control`, `two_biases`, `combinations`. `run_experiments.py` uruchamia każdy przebieg jako osobny proces `b2t.py --yes`, więc output jest na żywo. Przebiegi z gotowym wynikiem w `outputs/` są pomijane, więc tę samą komendę można powtórzyć po awarii.
+
+| Argument | Opis |
+|---|---|
+| `-g`, `--group` | Grupy do uruchomienia (domyślnie wszystkie) |
+| `-d`, `--dataset` | Tylko te zbiory, np. `waterbird celeba` |
+| `-m`, `--match` | Tylko przebiegi, których nazwa zawiera tekst, np. `florence2` |
+| `-l`, `--list` | Tylko tabela przebiegów ze statusem |
+| `--dry-run` | Tylko wypisuje komendy `b2t.py` |
+| `--allow-api` | Uruchamia też przebiegi z API OpenAI (bez tej flagi mają status `api`) |
+| `--force` | Uruchamia ponownie przebiegi z gotowym wynikiem |
+| `--keep-going` | Po błędzie przechodzi do następnego przebiegu |
+| `-y`, `--yes` | Bez pytania o potwierdzenie |
+
+Statusy: `done` (wynik jest), `pending` (zostanie uruchomiony), `api` (wymaga `--allow-api`), `todo` (opcja jeszcze niezaimplementowana w `b2t.py`, lista `NOT_IMPLEMENTED` w `experiments.py`), `no-model` (brak checkpointu w `model/`).
+
+```bash
+uv run python run_experiments.py --list
+uv run python run_experiments.py --group baseline dro_control --dry-run
+uv run python run_experiments.py --group captioning --dataset waterbird --allow-api
+```
 
 ---
 

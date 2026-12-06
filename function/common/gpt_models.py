@@ -1,5 +1,5 @@
-GPT_MODELS = ("gpt-4o", "gpt-4o-mini", "gpt-5.6-luna")
-REASONING_MODELS = ("gpt-5.6-luna",)
+GPT_MODELS = ("gpt-4o", "gpt-4o-mini", "gpt-5.6-luna", "gpt-6-luna")
+REASONING_MODELS = ("gpt-5.6-luna", "gpt-6-luna")
 
 
 def completion_kwargs(model, max_tokens=300):

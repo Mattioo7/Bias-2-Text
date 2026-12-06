@@ -66,6 +66,7 @@ from function.captioning.extract_caption import CaptionError, caption_params, ex
 from function.keyword_extraction.extract_keyword import extract_keyword
 from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
 from function.common.gpt_models import GPT_MODELS
+from function.common.output_paths import step_dirs
 from function.scoring.calculate_similarity import calc_similarity
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
@@ -86,7 +87,6 @@ all_vqa_models = [*GPT_MODELS, 'random']
 # CelebA ships two image sets under data/celeba/; both share the annotation CSVs.
 celeba_variant_dirs = {'align': 'img_align_celeba', 'raw': 'img_celeba'}
 
-outputs_dir = 'outputs/'
 model_dir = 'model/'
 
 
@@ -148,29 +148,17 @@ def confirm_config(args):
 
 def output_paths(args):
     """Where each step stores its result; see the module docstring for the layout."""
-    dataset = args.dataset
-    if args.dataset == 'celeba':
-        dataset += "_" + args.celeba_variant
-    dataset_dir = f"{outputs_dir}dataset={dataset}"
-    images = "all" if args.number_val_images is None else str(args.number_val_images)
-    predictions_dir = f"{dataset_dir}/classifier={args.model.split('.')[0]}/images={images}"
-    captioning_dir = f"{predictions_dir}/captioner={args.captioning_model}"
-    keywords_dir = f"{captioning_dir}/keywords={args.keyword_extraction_model}"
-
-    run_dir = f"{keywords_dir}/score={args.score}"
-    if args.score == "vqa":
-        run_dir += f"/vqa={args.vqa_model}"
-    run_dir += "/" + time.strftime("%Y-%m-%d_%H-%M-%S")
-
+    dirs = step_dirs(args.dataset, args.model, args.captioning_model, args.keyword_extraction_model,
+                     args.score, args.vqa_model, args.number_val_images, args.celeba_variant)
     paths = {
-        "caption_pool": f"{dataset_dir}/_cache/captions/captioner={args.captioning_model}/",
-        "predictions": f"{predictions_dir}/predictions.csv",
-        "captions": f"{captioning_dir}/captions.csv",
-        "keywords": f"{keywords_dir}/keywords.json",
-        "run": f"{run_dir}/",
+        "caption_pool": dirs["caption_pool"] + "/",
+        "predictions": f"{dirs['predictions']}/predictions.csv",
+        "captions": f"{dirs['captioning']}/captions.csv",
+        "keywords": f"{dirs['keywords']}/keywords.json",
+        "run": f"{dirs['score']}/{time.strftime('%Y-%m-%d_%H-%M-%S')}/",
     }
     # The run directory is created in step 5, so a run that fails earlier leaves no empty one behind.
-    for directory in (paths["caption_pool"], keywords_dir):
+    for directory in (paths["caption_pool"], dirs["keywords"]):
         os.makedirs(directory, exist_ok=True)
     return paths
 
