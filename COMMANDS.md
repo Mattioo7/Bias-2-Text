@@ -66,17 +66,23 @@ Wszystko trafia do `outputs/`. Ścieżka każdego kroku zawiera tylko argumenty,
 ```
 outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
   _cache/captions/<captioning_model>/<obraz>.txt  # pula opisów, wspólna dla wszystkich modeli i podzbiorów
+  _cache/captions/<captioning_model>/usage.jsonl  # GPT: tokeny i koszt każdego zapytania (linia na obraz)
   <model bez .pth>/<n_all | n<N>>/                # np. best_model_Waterbirds_erm/n50
     predictions.csv                               # krok 2: predykcje klasyfikatora
     <captioning_model>/
       captions.csv                                # krok 3: image, caption dla obrazów tego eksperymentu
       <keyword_extraction_model>/
         keywords.json                             # krok 4: słowa kluczowe per klasa
+        usage.jsonl                               # GPT: tokeny i koszt ekstrakcji
         score=<score>/[vqa=<vqa_model>/]<data_godzina>/  # krok 5: nowy katalog przy każdym runie
           config.json                             # wszystkie argumenty + ścieżki użytych plików
           diff_<klasa>.csv                        # --score clip
           vqa_scores.csv                          # --score vqa
+          usage.jsonl                             # GPT VQA: tokeny i koszt każdego zapytania
+          usage.json                              # suma tokenów i kosztu nowych zapytań API tego runu, per krok
 ```
+
+Koszt liczony jest z pola `usage` odpowiedzi API i cen z `function/common/usage.py` (`PRICES`, cennik standard z 06.12.2026). Na końcu runu `b2t.py` wypisuje podsumowanie: liczba zapytań, tokeny wejścia i wyjścia na zapytanie, koszt i koszt na 1000 zapytań. Kroki wczytane z cache nie kosztują nic i nie trafiają do podsumowania, ale ich koszt zostaje w plikach `usage.jsonl` obok cache.
 
 Stare katalogi `result/`, `diff/`, `data/cub/caption/`, `data/celeba/caption_<variant>/` nie są już używane.
 
@@ -170,11 +176,11 @@ uv run python b2t.py --help
 
 ### `run_experiments.py` — seria przebiegów `b2t.py` z listy eksperymentów
 
-Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `baseline`, `captioning`, `extraction`, `scoring`, `dro_control`, `two_biases`, `combinations`. `run_experiments.py` uruchamia każdy przebieg jako osobny proces `b2t.py --yes`, więc output jest na żywo. Przebiegi z gotowym wynikiem w `outputs/` są pomijane, więc tę samą komendę można powtórzyć po awarii.
+Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `baseline`, `captioning`, `extraction`, `scoring`, `dro_control`, `two_biases`, `combinations` oraz testowa `cost_test` (koszt API: gpt-6-luna jako captioner, ekstraktor i VQA na pierwszych 500 obrazach CelebA; uruchamiana tylko po nazwie). `run_experiments.py` uruchamia każdy przebieg jako osobny proces `b2t.py --yes`, więc output jest na żywo. Przebiegi z gotowym wynikiem w `outputs/` są pomijane, więc tę samą komendę można powtórzyć po awarii.
 
 | Argument | Opis |
 |---|---|
-| `-g`, `--group` | Grupy do uruchomienia (domyślnie wszystkie) |
+| `-g`, `--group` | Grupy do uruchomienia (domyślnie wszystkie poza testowymi, np. `cost_test`) |
 | `-d`, `--dataset` | Tylko te zbiory, np. `waterbird celeba` |
 | `-m`, `--match` | Tylko przebiegi, których nazwa zawiera tekst, np. `florence2` |
 | `-l`, `--list` | Tylko tabela przebiegów ze statusem |

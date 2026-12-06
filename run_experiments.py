@@ -16,6 +16,7 @@ Examples:
     uv run python run_experiments.py --group captioning --dataset waterbird --dry-run
     uv run python run_experiments.py --group baseline dro_control
     uv run python run_experiments.py --group captioning --allow-api
+    uv run python run_experiments.py --group cost_test --allow-api -y
 """
 
 import argparse
@@ -25,7 +26,7 @@ import subprocess
 import sys
 import time
 
-from experiments import GROUPS
+from experiments import DEFAULT_GROUPS, GROUPS
 from function.common.output_paths import step_dirs
 
 REPO_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,8 +35,8 @@ MODEL_DIR = os.path.join(REPO_DIR, "model")
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-g", "--group", nargs="+", choices=list(GROUPS), default=list(GROUPS),
-                        help="Groups to run (default: all).")
+    parser.add_argument("-g", "--group", nargs="+", choices=list(GROUPS), default=DEFAULT_GROUPS,
+                        help="Groups to run (default: all except test groups such as cost_test).")
     parser.add_argument("-d", "--dataset", nargs="+", help="Only these datasets, e.g. waterbird celeba.")
     parser.add_argument("-m", "--match", help="Only runs whose name contains this text, e.g. florence2.")
     parser.add_argument("-l", "--list", action="store_true", help="Print the runs and their status, run nothing.")

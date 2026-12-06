@@ -67,6 +67,7 @@ from function.keyword_extraction.extract_keyword import extract_keyword
 from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
 from function.common.gpt_models import GPT_MODELS
 from function.common.output_paths import step_dirs
+from function.common import usage
 from function.scoring.calculate_similarity import calc_similarity
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
@@ -502,6 +503,7 @@ if __name__ == "__main__":  #MR added this to prevent an error
     images_to_caption = df.loc[needs_caption, 'image'].tolist()
     print(f"Captions needed for {len(images_to_caption)} of {len(df)} images ({args.score.upper()} score)")
     check_caption_pool(caption_dir, args.captioning_model)
+    usage.start_step("captioning", log_path=caption_dir + "usage.jsonl")
     extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model)
     df.loc[needs_caption, 'caption'] = read_captions(images_to_caption, caption_dir)
     save_captions(df, caption_dir, paths["captions"])
@@ -512,16 +514,22 @@ if __name__ == "__main__":  #MR added this to prevent an error
     df_wrong = {c: df_class[c][df_class[c]['correct'] == 0] for c in (0, 1)}
 
     print_step("STEP 4/5: Extract keywords")
+    usage.start_step("keywords", log_path=os.path.join(os.path.dirname(paths["keywords"]), "usage.jsonl"))
     keywords = load_or_extract_keywords(paths["keywords"], df_wrong, class_names, args.keyword_extraction_model)
 
     print_step(f"STEP 5/5: Calculate {args.score.upper()} score")
     if args.save_result:
         os.makedirs(paths["run"])
         save_config(args, device, paths)
+    usage.start_step("vqa", log_path=paths["run"] + "usage.jsonl" if args.save_result else None)
     if args.score == "vqa":
         vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"])
     else:  # if not otherwise specified use CLIP score from paper
         clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, paths["run"])
+
+    usage.print_summary()
+    if args.save_result:
+        usage.save_summary(paths["run"] + "usage.json")
 
     elapsed = int(time.perf_counter() - start_time)
     print(f"\nB2T finished in {elapsed // 3600}h {elapsed % 3600 // 60}m {elapsed % 60}s")

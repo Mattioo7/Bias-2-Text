@@ -1,6 +1,7 @@
 from collections import Counter
 from function.common.gpt_models import completion_kwargs
 from function.common.openai_utils import get_client, encode_image, extract_list_from_string
+from function.common import usage
 from tqdm import tqdm
 
 
@@ -55,6 +56,7 @@ def query_gpt_as_vqa(image_path, keywords, model="gpt-4o-mini"):
         model=model,
         **completion_kwargs(model),
     )
+    usage.record(model, chat_completion, image=image_path.split("/")[-1])
     if chat_completion.choices[0].finish_reason == "length":
         # The cut-off list usually fails to parse, so this image counts as showing no keywords.
         tqdm.write(f"WARNING: {model} hit the output token limit for '{image_path}'; the VQA answer was cut off.")

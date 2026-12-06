@@ -143,7 +143,20 @@ def build_groups():
     groups["two_biases"] = _two_bias_runs()
     # Filled in after the single-step groups: 1-2 best variants of each step (plan.md 1.5.1).
     groups["combinations"] = []
+    groups["cost_test"] = _cost_test_runs()
     return groups
 
 
+def _cost_test_runs():
+    # API cost check before the full runs (plan.md 1.5.2): GPT captioning + extraction, then GPT VQA,
+    # on the first 500 CelebA val images (16 + 13 errors). The VQA run reuses the cached captions and
+    # keywords, so it adds only the VQA calls. Tokens and cost end up in usage.json of each run.
+    erm = DATASETS["celeba"]["erm"]
+    captions = Run("celeba", erm, captioner=LLM, keywords=LLM, n_images=500)
+    return [captions, replace(captions, score="vqa", vqa_model=LLM)]
+
+
 GROUPS = build_groups()
+# Groups run when --group is not given. Test groups only run when named.
+TEST_GROUPS = {"cost_test"}
+DEFAULT_GROUPS = [group for group in GROUPS if group not in TEST_GROUPS]

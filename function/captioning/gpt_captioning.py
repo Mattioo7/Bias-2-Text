@@ -1,5 +1,7 @@
+import os
 from function.common.gpt_models import completion_kwargs
 from function.common.openai_utils import get_client, encode_image
+from function.common import usage
 
 default_prompt = "Generate a descriptive caption for the given image. Please respond only with the caption!"
 default_prompt_2 = ("Generate a caption to the given image that is descriptive and precise."
@@ -57,6 +59,7 @@ def generate_gpt_caption(img_path, prompt=CAPTION_PROMPT, model="gpt-4o-mini"):
         model=model,
         **completion_kwargs(model),
     )
+    usage.record(model, chat_completion, image=os.path.basename(img_path))
     choice = chat_completion.choices[0]
     caption = choice.message.content
     if choice.finish_reason == "length":
