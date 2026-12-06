@@ -68,6 +68,7 @@ from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
 from function.common.gpt_models import GPT_MODELS
 from function.common.output_paths import step_dirs
 from function.common import usage
+from function.common.parallel import map_threads
 from function.scoring.calculate_similarity import calc_similarity
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
@@ -103,6 +104,8 @@ def parse_args(argv=None):
     parser.add_argument("-n", "--number_val_images", "--n_val_img", type=int, default=None, help="How many images should be used from the original val dataset. This reduces time and costs if a low number is chosen. None uses all images")
     parser.add_argument("-v", "--celeba_variant", "--cel_var", type=str, default='align', choices=list(celeba_variant_dirs),
                         help="Which CelebA image set to use: 'align' (178x218 crops, matches the pretrained checkpoints) or 'raw' (in-the-wild originals). Ignored for waterbird.")
+    parser.add_argument("-w", "--api_workers", type=int, default=8,
+                        help="How many OpenAI API calls run at the same time (GPT captioning and VQA). 1 = one after another.")
     parser.add_argument("-r", "--save_result", "--save", default = True)
     parser.add_argument("-y", "--yes", action="store_true",
                         help="Skip the config confirmation prompt. It is skipped anyway when stdin is not a terminal (notebook, pipe, CI).")
@@ -334,7 +337,7 @@ def check_caption_pool(caption_dir, captioning_model):
     print(f"Caption pool parameters stored in \"{meta_path}\"")
 
 
-def extract_captions(images, image_dir, caption_dir, captioning_model):
+def extract_captions(images, image_dir, caption_dir, captioning_model, api_workers=1):
     """Writes one caption .txt per image into caption_dir, skipping images an earlier run already captioned.
 
     An image without a usable caption (CaptionError) is tried CAPTION_ATTEMPTS times and then left
@@ -344,8 +347,9 @@ def extract_captions(images, image_dir, caption_dir, captioning_model):
     print(f"{len(images) - len(missing)} captions loaded from '{caption_dir}', {len(missing)} to extract")
     if not missing:
         return
-    failed = {}
-    for image in tqdm(missing):
+
+    def caption_one(image):
+        """Stores the caption of one image; returns None, or the reason there is no caption."""
         for attempt in range(1, CAPTION_ATTEMPTS + 1):
             try:
                 caption = extract_caption(image_dir + image, captioning_model)
@@ -354,10 +358,15 @@ def extract_captions(images, image_dir, caption_dir, captioning_model):
                 reason = str(e)
                 tqdm.write(f"WARNING: no caption for '{image}' (attempt {attempt}/{CAPTION_ATTEMPTS}): {reason}")
         else:
-            failed[image] = reason
-            continue
+            return reason
         with open(caption_path_for(caption_dir, image), 'w') as f:
             f.write(caption)
+        return None
+
+    # GPT captions are API calls, so several run at once; ClipCap runs on the GPU one image at a time.
+    workers = api_workers if captioning_model in GPT_MODELS else 1
+    reasons = map_threads(caption_one, missing, workers=workers)
+    failed = {image: reason for image, reason in zip(missing, reasons) if reason is not None}
     print("Captions of {} images extracted".format(len(missing) - len(failed)))
     if failed:
         listed = "\n".join(f"  {image}: {reason}" for image, reason in failed.items())
@@ -428,13 +437,14 @@ def save_config(args, device, paths):
     print(f"Run directory: \"{paths['run']}\"")
 
 
-def vqa_score(image_dir, df_correct, df_wrong, keywords, vqa_model, save_result, run_dir):
+def vqa_score(image_dir, df_correct, df_wrong, keywords, vqa_model, save_result, run_dir, api_workers=1):
     stats = {}
     for c in (0, 1):
         print(f"\nCalculate VQA score for class {c}")
         img_paths_correct = [image_dir + image for image in df_correct[c]['image'].to_list()]
         img_paths_wrong = [image_dir + image for image in df_wrong[c]['image'].to_list()]
-        stats[c] = calculate_vqa_score(img_paths_correct, img_paths_wrong, keywords[c], model=vqa_model)
+        stats[c] = calculate_vqa_score(img_paths_correct, img_paths_wrong, keywords[c], model=vqa_model,
+                                       workers=api_workers)
 
     if save_result:
         df_result = pd.DataFrame({
@@ -504,7 +514,7 @@ if __name__ == "__main__":  #MR added this to prevent an error
     print(f"Captions needed for {len(images_to_caption)} of {len(df)} images ({args.score.upper()} score)")
     check_caption_pool(caption_dir, args.captioning_model)
     usage.start_step("captioning", log_path=caption_dir + "usage.jsonl")
-    extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model)
+    extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model, args.api_workers)
     df.loc[needs_caption, 'caption'] = read_captions(images_to_caption, caption_dir)
     save_captions(df, caption_dir, paths["captions"])
 
@@ -523,7 +533,8 @@ if __name__ == "__main__":  #MR added this to prevent an error
         save_config(args, device, paths)
     usage.start_step("vqa", log_path=paths["run"] + "usage.jsonl" if args.save_result else None)
     if args.score == "vqa":
-        vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"])
+        vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"],
+                  args.api_workers)
     else:  # if not otherwise specified use CLIP score from paper
         clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, paths["run"])
 

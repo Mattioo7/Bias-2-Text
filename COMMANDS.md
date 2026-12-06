@@ -55,6 +55,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 | `-s`, `--sc`, `--score` | `clip`, `vqa` | `clip` | `clip` = score z artykułu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
 | `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
 | `-n`, `--n_val_img`, `--number_val_images` | liczba całkowita | brak (wszystkie) | Ogranicza zbiór walidacyjny do pierwszych N obrazów (szybciej / taniej) |
+| `-w`, `--api_workers` | liczba całkowita | `8` | Ile zapytań do API OpenAI idzie naraz (captioning GPT i VQA). Koszt bez zmian, czas ok. N× krótszy. `1` = po kolei. ClipCap zawsze po kolei (GPU) |
 | `-v`, `--cel_var`, `--celeba_variant` | `align`, `raw` | `align` | Zestaw obrazów CelebA. `raw` nie pasuje do checkpointów, więc wyniki nie są porównywalne z artykułem. Dla waterbird ignorowane |
 | `-r`, `--save`, `--save_result` | dowolna wartość | `True` | Zapis wyników do CSV (patrz uwagi) |
 | `-y`, `--yes` | flaga (bez wartości) | wyłączona | Pomija pytanie `Run with this config? [Y/n]` i od razu startuje. Pytanie jest pomijane też wtedy, gdy stdin nie jest terminalem (notebook, pipe, CI) |

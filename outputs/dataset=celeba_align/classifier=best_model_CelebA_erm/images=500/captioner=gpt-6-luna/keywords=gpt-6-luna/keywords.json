@@ -1,0 +1,40 @@
+{
+  "not blond": [
+    "blonde hair",
+    "light-brown hair",
+    "highlighted hair",
+    "long hair",
+    "shoulder-length hair",
+    "wavy hair",
+    "curled hair",
+    "bangs",
+    "pigtails",
+    "makeup",
+    "dangling earrings",
+    "hoop earrings",
+    "choker",
+    "strapless dress",
+    "dark jacket",
+    "red top",
+    "blue top",
+    "white background"
+  ],
+  "blond": [
+    "woman",
+    "man",
+    "blonde",
+    "red-haired",
+    "brown-haired",
+    "curly-haired",
+    "long hair",
+    "short hair",
+    "sunglasses",
+    "microphone",
+    "stage",
+    "bright background",
+    "dark clothing",
+    "suit",
+    "red tie",
+    "scarf"
+  ]
+}

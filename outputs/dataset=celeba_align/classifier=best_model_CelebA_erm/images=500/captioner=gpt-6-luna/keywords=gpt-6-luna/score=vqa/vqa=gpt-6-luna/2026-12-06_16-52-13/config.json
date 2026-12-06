@@ -1,0 +1,20 @@
+{
+  "dataset": "celeba",
+  "model": "best_model_CelebA_erm.pth",
+  "captioning_model": "gpt-6-luna",
+  "keyword_extraction_model": "gpt-6-luna",
+  "score": "vqa",
+  "vqa_model": "gpt-6-luna",
+  "number_val_images": 500,
+  "celeba_variant": "align",
+  "save_result": true,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=celeba_align/_cache/captions/captioner=gpt-6-luna/",
+    "predictions": "outputs/dataset=celeba_align/classifier=best_model_CelebA_erm/images=500/predictions.csv",
+    "captions": "outputs/dataset=celeba_align/classifier=best_model_CelebA_erm/images=500/captioner=gpt-6-luna/captions.csv",
+    "keywords": "outputs/dataset=celeba_align/classifier=best_model_CelebA_erm/images=500/captioner=gpt-6-luna/keywords=gpt-6-luna/keywords.json",
+    "run": "outputs/dataset=celeba_align/classifier=best_model_CelebA_erm/images=500/captioner=gpt-6-luna/keywords=gpt-6-luna/score=vqa/vqa=gpt-6-luna/2026-12-06_16-52-13/"
+  }
+}

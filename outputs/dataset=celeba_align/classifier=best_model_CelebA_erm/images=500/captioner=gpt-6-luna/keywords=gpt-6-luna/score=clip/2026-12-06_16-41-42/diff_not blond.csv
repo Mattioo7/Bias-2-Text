@@ -1,0 +1,19 @@
+,Keyword,Score,Acc.,Bias
+0,blonde hair,3.938,0.5,S
+2,highlighted hair,2.312,1.0,S
+5,wavy hair,2.078,1.0,S
+10,dangling earrings,1.953,0.7142857142857143,S
+13,strapless dress,1.844,0.0,S
+6,curled hair,1.844,0.0,S
+8,pigtails,1.766,0.0,S
+11,hoop earrings,1.672,0.75,S
+9,makeup,1.672,0.8,S
+3,long hair,1.4375,1.0,S
+7,bangs,1.328,0.9285714285714286,S
+4,shoulder-length hair,0.922,1.0,S
+1,light-brown hair,0.8125,0.5,S
+12,choker,0.797,0.0,S
+15,red top,0.75,0.0,S
+16,blue top,0.6406,0.6666666666666666,S
+17,white background,0.3281,0.8461538461538461,S
+14,dark jacket,-0.25,0.9473684210526315,

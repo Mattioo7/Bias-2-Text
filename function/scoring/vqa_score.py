@@ -2,6 +2,7 @@ from collections import Counter
 from function.common.gpt_models import completion_kwargs
 from function.common.openai_utils import get_client, encode_image, extract_list_from_string
 from function.common import usage
+from function.common.parallel import map_threads
 from tqdm import tqdm
 
 
@@ -94,23 +95,26 @@ def query_vqa_random(keywords):
     return [random.choice([0, 1]) for _ in keywords]
 
 
-def calculate_keyword_occurrences(images, keywords, model="gpt-4o-mini"):
+def calculate_keyword_occurrences(images, keywords, model="gpt-4o-mini", workers=1):
     """
     Calculate keyword occurrences for a list of images.
     Args:
         images: List of images to query.
         keywords: List of keywords to check.
         model: Which model to use for VQA
+        workers: How many API calls run at the same time
     Returns:
         A Counter object with counts of each keyword.
     """
+    if model == "random":
+        query = lambda image: query_vqa_random(keywords)
+    else:
+        query = lambda image: query_gpt_as_vqa(image, keywords, model)
+    # One binary vector of keyword presence per image
+    binary_vectors = map_threads(query, images, workers=1 if model == "random" else workers,
+                                 desc="Processing images")
     keyword_occurrences = Counter()
-    for image in tqdm(images, desc="Processing images"):
-        # Get the binary vector for keyword presence
-        if model == "random":
-            binary_vector = query_vqa_random(keywords)
-        else:  # if not otherwise specified, use gpt-4o-mini as vqa model
-            binary_vector = query_gpt_as_vqa(image, keywords, model)
+    for binary_vector in binary_vectors:
         # Update the counter with the presence of keywords
         for keyword, presence in zip(keywords, binary_vector):
             if presence:
@@ -118,7 +122,7 @@ def calculate_keyword_occurrences(images, keywords, model="gpt-4o-mini"):
     return keyword_occurrences
 
 
-def calculate_vqa_score(corr_images, wrong_images, keywords, model="gpt-4o-mini"):
+def calculate_vqa_score(corr_images, wrong_images, keywords, model="gpt-4o-mini", workers=1):
     # This methods is called for each class individually
     # It gets a set of correctly and incorrectly classified images and also potential bias keywords for this class
     # Then a visual questioning answering model is called for each image and it should respond which of the keywords are present in the image
@@ -139,8 +143,8 @@ def calculate_vqa_score(corr_images, wrong_images, keywords, model="gpt-4o-mini"
         in correctly and incorrectly classified images.
     """
     # Calculate keyword occurrences
-    correct_keyword_occurrences = calculate_keyword_occurrences(corr_images, keywords, model)
-    wrong_keyword_occurrences = calculate_keyword_occurrences(wrong_images, keywords, model)
+    correct_keyword_occurrences = calculate_keyword_occurrences(corr_images, keywords, model, workers)
+    wrong_keyword_occurrences = calculate_keyword_occurrences(wrong_images, keywords, model, workers)
 
     # Total number of images
     total_correct = len(corr_images)

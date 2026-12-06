@@ -8,6 +8,7 @@ so the cost of a cached result can still be read later, after the run that paid 
 
 import json
 import os
+import threading
 
 # USD per 1M tokens, standard tier, short context.
 # Source: developers.openai.com/api/docs/pricing, read on 2026-12-06. Update when prices change.
@@ -23,6 +24,7 @@ _TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "output_tokens", "reason
 _step = None       # name of the current step, e.g. "captioning"
 _log_path = None   # JSON lines file of the current step, or None
 _totals = {}       # step -> {"model", "requests", token fields..., "cost_usd"}
+_lock = threading.Lock()  # record() is called from several threads at once (parallel API calls)
 
 
 def start_step(step, log_path=None):
@@ -56,7 +58,13 @@ def record(model, response, **extra):
     }
     entry["cost_usd"] = cost_usd(model, entry["input_tokens"], entry["cached_input_tokens"], entry["output_tokens"])
 
+    with _lock:
+        _add(entry, extra)
+
+
+def _add(entry, extra):
     step = _step or "other"
+    model = entry["model"]
     totals = _totals.setdefault(step, {"model": model, "requests": 0, **{f: 0 for f in _TOKEN_FIELDS},
                                        "cost_usd": 0.0})
     totals["requests"] += 1
