@@ -21,3 +21,5 @@
 - a jutro muszę ogarnąć latex'a
 - może jakiś dataset z nieoczywistym biasem???
 
+- jest problem z ekstrakcją GPT, że wymyśla sobie słowa
+

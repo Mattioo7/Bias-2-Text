@@ -39,7 +39,7 @@ P@10 (podrozdział~\ref{sec:p10}).
 
 Dla porównania z~pracą źródłową obok wyniku słowa podawane są jeszcze dwie
 wielkości. Pierwsza to dokładność klasyfikatora na obrazach klasy $c$, których
-opis zawiera dane słowo (w~tabelach kolumna ,,Acc.''). Druga to oznaczenie
+opis zawiera dane słowo dosłownie (w~tabelach kolumna ,,Acc.'', podrozdział~\ref{sec:ekstrakcja}). Druga to oznaczenie
 ,,S'', gdy wynik słowa jest dodatni tylko w~jednej klasie, i~,,M'', gdy jest
 dodatni w~obu. Słowa typu S są kandydatami na bias, a~słowa typu M opisują
 raczej obrazy trudne dla obu klas.
@@ -145,6 +145,18 @@ błędnych i~ma wskazać 10--20 słów mogących opisywać bias,
 \item \textbf{gpt-6-luna, prompt kontrastowy}: model dostaje dwie grupy
 opisów, błędnych i~poprawnych, z~pytaniem, co odróżnia pierwszą od drugiej.
 \end{itemize}
+
+Metody statystyczne zwracają frazy wzięte wprost z~opisów, natomiast
+gpt-6-luna często je przeformułowuje i~uogólnia. W~teście na 500 obrazach
+CelebA z~opisu ,,woman with red hair'' powstało słowo \emph{red-haired},
+a~z~opisów ,,black shirt'', ,,dark top'' i~,,dark suit'' słowo
+\emph{dark clothing}. Nie jest to wymyślanie słów, ponieważ każde z~nich ma
+pokrycie w~opisach. Uogólnienie łączy kilka opisów w~jedno słowo, co wzmacnia
+sygnał. Wynik słowa liczony jest z~obrazów, więc takie słowa oceniane są tak
+samo jak pozostałe. Nie da się jednak policzyć dla nich kolumny ,,Acc.'', która
+wymaga dosłownego wystąpienia słowa w~opisie. Nie wpływa to na miary
+z~podrozdziału~\ref{sec:miary-oceny}, ponieważ korzystają one z~podobieństwa
+słowa do obrazów.
 
 Dla log-odds niech $y^{w}_{i}$ oznacza liczbę wystąpień frazy $i$ w~opisach
 obrazów błędnych, $y^{c}_{i}$ w~opisach poprawnych, $n^{w}$ i~$n^{c}$ łączną

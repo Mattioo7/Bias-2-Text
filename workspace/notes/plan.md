@@ -238,6 +238,7 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy
 ### 1.3.4 Elementy wspólne dla wszystkich metod
 - **Post-processing taki sam dla wszystkich metod**: lematyzacja, deduplikacja (bird / birds) i **usuwanie słów opisujących klasę** (podobieństwo embeddingów do nazwy klasy). To automatyzuje ręczne „odrzuć bird, wading” z `summaries/03-interpretacja-i-automatyzacja.md`. Bez wspólnego post-processingu metody różniłyby się ilością szumu, a nie jakością.
 - **Stałe top-k = 20**.
+- **GPT przeformułowuje słowa** (obserwacja z `cost_test`, CelebA 500 obrazów, 06.12.2026): zamiast fraz wziętych wprost z opisów zwraca uogólnienia, np. „woman with red hair” → „red-haired”, „black shirt / dark top / dark suit” → „dark clothing”, „bright yellow and orange background” → „bright background”. Nie wymyśla: każde słowo ma pokrycie w opisach. Skutek tylko dla kolumny Acc. (wymaga dosłownego wystąpienia słowa w opisie, więc „X”); scoring CLIP / VQA i miary z 1.1 działają na obrazach, więc bez wpływu. **Decyzja: bez zmian** (prompt i post-processing zostają); uogólnianie łączy kilka opisów w jedno słowo, co jest zaletą GPT. W pracy jako uwaga przy kolumnie Acc.
 - Odrzucone: ablacja top-k (10 / 20 / 50) i klastrowanie synonimów.
 
 ### 1.3.5 Ocena
@@ -327,7 +328,18 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - MultiCap i GPT: jeden przebieg (cache zamraża wynik, więc jest odtwarzalny z plików). W pracy jako ograniczenie.
   - [P3] Test stabilności na koniec, jeśli starczy czasu: MultiCap z 3 seedami (wymaga `--seed` w `b2t.py`) i 3 powtórzenia ekstrakcji GPT dla jednej konfiguracji (wymaga pominięcia cache `keywords.json`). Sprawdza, czy różnice między wariantami są większe niż rozrzut między powtórzeniami; dla GPT najważniejsze przy porównaniu promptu zwykłego i kontrastowego (1.3.2).
   - [P2/P3] Etap 2 (GroupDRO, proof of concept): domyślnie 1 seed; 3 seedy na konfigurację, jeśli starczy czasu (co najmniej Waterbirds).
-- Wszystkie warianty, także z API, na całym val. CelebA val ma ~20k obrazów: przebieg gpt-6-luna (captioning albo VQA) to szacunkowo ~1.3 USD (pesymistycznie ~3.5 USD) i ~6–11 h przy zapytaniach po kolei. Koszt sprawdzić na 50–100 obrazach (`usage`).
+- Wszystkie warianty, także z API, na całym val (CelebA val: 19 867 obrazów).
+- **Koszt API, zmierzony** (`cost_test`, pierwsze 500 obrazów CelebA, gpt-6-luna, 06.12.2026; tokeny z `usage`, ceny standard 0.10 / 0.50 USD za 1M):
+
+  | Krok | Tokeny / zapytanie (wejście / wyjście) | Koszt / 1000 obrazów | Pełny przebieg CelebA | Pełny przebieg Waterbirds (1199) |
+  |---|---|---|---|---|
+  | Captioning | 101 / 19 | 0.020 USD | ~0.39 USD | ~0.02 USD |
+  | VQA (20 słów na klasę) | 196 / 18 | 0.029 USD | ~0.57 USD (z listą `union` ok. 1 USD) | ~0.03 USD |
+  | Ekstrakcja słów | 286 / 76 (29 błędów) | — | < 0.01 USD | < 0.01 USD |
+
+  - Obraz CelebA (178×218) to tylko ok. 45 tokenów; większość wejścia to prompt.
+  - Wszystkie przebiegi GPT z planu razem: kilka USD. Wąskim gardłem jest czas: ~1.06 s na zapytanie, czyli ~5.8 h na przebieg CelebA po kolei; z `--api_workers 8` (domyślnie) ok. 8× krócej.
+  - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
 
 ### 1.5.3 Proponowana kolejność
 1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1]
