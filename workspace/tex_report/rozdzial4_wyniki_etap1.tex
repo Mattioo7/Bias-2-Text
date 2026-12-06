@@ -130,7 +130,8 @@ Przed pełnymi eksperymentami porównano ClipCap z~gpt-5.6-luna na pierwszych
 200 obrazach zbioru walidacyjnego Waterbirds. W~tym przebiegu gpt-5.6-luna
 pełnił też rolę ekstraktora, więc zmieniły się dwa kroki naraz, a~próbka jest
 mała (30 obrazów błędnych: 12 ptaków lądowych i~18 wodnych) i~nie jest losowa.
-Z~tego powodu wynik należy traktować tylko jako wskazówkę. Opisy gpt-5.6-luna mają
+Z~tego powodu wynik należy traktować tylko jako wskazówkę. Główne eksperymenty
+korzystają z~nowszego i~tańszego modelu gpt-6-luna. Opisy gpt-5.6-luna mają
 średnio 15,4 słowa, a~ClipCap 6,5. Przykładowo ten sam obraz ClipCap opisał
 jako \emph{biological species on the rocks}, a~gpt-5.6-luna jako \emph{A~large
 brown bird stands on a~rocky shoreline above the ocean}.
@@ -188,7 +189,7 @@ podobieństw CLIP. \DOPISAC{sprawdzić konfigurację przebiegów w~old\_results\
 
 \subsection{Porównanie wariantów}
 
-\WYNIK[: CLIP B/32, L/14, zestaw szablonów, VQA gpt-5.6-luna na wspólnej liście kandydatów; AUROC obok różnicy średnich; porównania: wielkość modelu, szablon, rodzaj scoringu]
+\WYNIK[: CLIP B/32, L/14, zestaw szablonów, VQA gpt-6-luna na wspólnej liście kandydatów; AUROC obok różnicy średnich; porównania: wielkość modelu, szablon, rodzaj scoringu]
 
 \section{Kombinacje najlepszych wariantów i koszt}\label{sec:kombinacje}
 
@@ -278,7 +279,7 @@ obrazów błędnych, ale ClipCap rzadko go nazywa, więc kolejne kroki nie mają
 z~czego wybierać. Jest to sytuacja, w~której silniejszy captioner
 może coś zmienić.
 
-\WYNIK[: gpt-5.6-luna (oba prompty) i~Florence-2 jako captioner na obu zbiorach z~obiektem; miary osobno dla każdego biasu i~pokrycie biasów: czy w~top-10 każdej klasy są słowa z~Bias-AUROC > 0,7 dla obu atrybutów]
+\WYNIK[: gpt-6-luna (oba prompty) i~Florence-2 jako captioner na obu zbiorach z~obiektem; miary osobno dla każdego biasu i~pokrycie biasów: czy w~top-10 każdej klasy są słowa z~Bias-AUROC > 0,7 dla obu atrybutów]
 
 \WYNIK[: Waterbirds + ramka i~CelebA25 + obiekt po pełnym ERM; CelebA25 vs CelebA50 na tym samym zbiorze testowym]
 

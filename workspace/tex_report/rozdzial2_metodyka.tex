@@ -68,7 +68,7 @@ każdego zbioru (tabela~\ref{tab:captionery}).
 ClipCap (Conceptual Captions, CLIP ViT-B/32) & 1 & punkt odniesienia z~pracy źródłowej \\ \hline
 MultiCap (ClipCap, 10 próbek) & 1 & czy więcej opisów tego samego modelu pomaga? \\ \hline
 Florence-2-large & 3 & czy dłuższy opis pomaga? (trzy poziomy szczegółowości) \\ \hline
-gpt-5.6-luna & 2 & czy prompt nastawiony na kontekst pomaga? górna granica jakości \\ \hline
+gpt-6-luna & 2 & czy prompt nastawiony na kontekst pomaga? górna granica jakości \\ \hline
 \end{tabular}
 \end{table}
 
@@ -95,7 +95,7 @@ MultiCap z~\texttt{<MORE\_DETAILED\_CAPTION>} oddziela efekt większej liczby
 próbek od efektu dłuższego tekstu, ponieważ oba zestawy mają podobną liczbę
 słów na obraz.
 
-\textbf{gpt-5.6-luna} jest modelem dostępnym przez API OpenAI i~pełni rolę
+\textbf{gpt-6-luna} jest modelem dostępnym przez API OpenAI i~pełni rolę
 górnej granicy jakości opisów. Używane są dwa prompty. Pierwszy, obecny
 w~repozytorium, prosi o~prosty, precyzyjny opis bez ,,niepotrzebnych
 szczegółów'':
@@ -117,8 +117,8 @@ rozdzielczości (\texttt{detail} = \texttt{low}). Koszt każdego zapytania
 odczytywany jest z~odpowiedzi API.
 
 Z~tych wariantów wynikają trzy porównania: liczba opisów (ClipCap i~MultiCap),
-długość opisu (trzy tryby Florence-2) i~prompt (dwa prompty gpt-5.6-luna).
-Kolejność ClipCap, Florence-2, gpt-5.6-luna to z~kolei porównanie modeli
+długość opisu (trzy tryby Florence-2) i~prompt (dwa prompty gpt-6-luna).
+Kolejność ClipCap, Florence-2, gpt-6-luna to z~kolei porównanie modeli
 rosnącej siły. Dawniejsze wyniki z~modeli gpt-4o i~gpt-4o-mini są
 wykorzystywane jedynie tam, gdzie już istnieją. Jakość samych opisów nie jest
 oceniana osobno, bo nie ma dla nich opisów referencyjnych. Captioner ocenia
@@ -140,9 +140,9 @@ słów, próg deduplikacji 0,9, 20 słów,
 \item \textbf{log-odds z~priorem Dirichleta} \cite{monroe2008fightin}: te same
 frazy, ale uporządkowane według tego, o~ile częściej występują w~opisach
 obrazów błędnych niż poprawnych,
-\item \textbf{gpt-5.6-luna, prompt zwykły}: model dostaje opisy obrazów
+\item \textbf{gpt-6-luna, prompt zwykły}: model dostaje opisy obrazów
 błędnych i~ma wskazać 10--20 słów mogących opisywać bias,
-\item \textbf{gpt-5.6-luna, prompt kontrastowy}: model dostaje dwie grupy
+\item \textbf{gpt-6-luna, prompt kontrastowy}: model dostaje dwie grupy
 opisów, błędnych i~poprawnych, z~pytaniem, co odróżnia pierwszą od drugiej.
 \end{itemize}
 
@@ -160,10 +160,10 @@ a~frazy sortowane są malejąco według $z_i$. Dzielenie przez odchylenie
 zmniejsza wagę fraz rzadkich, dla których sam iloraz jest niewiarygodny.
 
 Metody tworzą dwie pary, które różnią się tylko kontrastem: częstość i~log-odds
-na tych samych frazach (wersja statystyczna) oraz dwa prompty gpt-5.6-luna
+na tych samych frazach (wersja statystyczna) oraz dwa prompty gpt-6-luna
 (wersja z~modelem językowym). Jeśli kontrast pomaga w~obu parach, wniosek nie
 zależy od rodzaju metody. YAKE służy do porównania z~pracą źródłową. Para YAKE
-i~gpt-5.6-luna z~promptem zwykłym jest przy okazji porównaniem metody bez
+i~gpt-6-luna z~promptem zwykłym jest przy okazji porównaniem metody bez
 modelu z~dużym modelem językowym.
 
 Wszystkie metody przechodzą ten sam post-processing: lematyzację, usunięcie
@@ -188,7 +188,7 @@ i~wzorem~\eqref{eq:clipscore}: punkt odniesienia,
 szablonach (\emph{,,a photo of [słowo]''}, \emph{,,a photo with [słowo]''},
 \emph{,,[słowo]''} i~in.), ponieważ pojedynczy szablon źle działa
 z~przymiotnikami,
-\item \textbf{VQA}: model gpt-5.6-luna dostaje obraz i~listę słów i~zwraca te,
+\item \textbf{VQA}: model gpt-6-luna dostaje obraz i~listę słów i~zwraca te,
 które widzi na obrazie, a~wynik liczony jest wzorem~\eqref{eq:vqascore}.
 \end{itemize}
 Pytania tego kroku dotyczą wielkości modelu (B/32 i~L/14), szablonu (pojedynczy
@@ -196,7 +196,7 @@ i~zestaw) oraz rodzaju scoringu (podobieństwo zanurzeń i~odpowiedź modelu
 wizualno-językowego). Kolejność B/32, L/14, VQA jest też porównaniem
 modeli rosnącej siły. Wyniki VQA z~modelu gpt-4o-mini już istnieją i~są
 wykorzystywane jako dodatkowy punkt porównania. VQA pyta wyłącznie o~obrazy danej
-klasy, a~dla CelebA o~stałą podpróbkę.
+klasy.
 
 SigLIP \cite{zhai2023siglip} nie jest wśród scorerów, ponieważ jest modelem
 oceniającym w~miarach z~podrozdziału~\ref{sec:miary-oceny}. Jako scorer
@@ -245,7 +245,8 @@ dwie liczby:
 gdzie wynikiem obrazu jest różnica podobieństw do obu wartości atrybutu,
 \item zbalansowana dokładność przypisania wartości atrybutu.
 \end{itemize}
-Miara ocenia całą konfigurację jedną liczbą i~mierzy to, czego
+AUROC podawane jest z~przedziałem ufności z~bootstrapu po obrazach
+\cite{efron1994bootstrap}. Miara ocenia całą konfigurację jedną liczbą i~mierzy to, czego
 używa etap~2. Jest też zgodna z~oceną w~pracy źródłowej, dzięki czemu punkt odniesienia
 da się porównać z~opublikowanym wynikiem. Szablony i~model CLIP są takie same
 dla każdej konfiguracji. Reguła wyboru słów nie zastępuje ręcznego wyboru
@@ -357,7 +358,9 @@ trwa do 50 epok z~zatrzymaniem po 10 epokach bez poprawy. Próbki losowane są
 z~wagą odwrotnie proporcjonalną do liczności grupy, a~wagi grup aktualizowane
 są wykładniczo z~krokiem 0,01 (wzór~\eqref{eq:gdro}). Model wybierany jest po
 najwyższej dokładności najgorszej grupy na zbiorze walidacyjnym. Zbiór
-walidacyjny i~testowy używają prawdziwych etykiet grup.
+walidacyjny i~testowy używają prawdziwych etykiet grup. Etap~2 jest
+sprawdzeniem koncepcji, dlatego każda konfiguracja trenowana jest z~jednym
+ziarnem, a~z~trzema tylko wtedy, gdy pozwoli na to czas.
 
 Każdy wynik porównywany jest z~trzema punktami odniesienia:
 \begin{itemize}
@@ -392,11 +395,25 @@ i~sprawdzane są ich kombinacje, żeby zobaczyć, czy zyski się sumują,
 Głównymi zbiorami są Waterbirds i~CelebA z~klasyfikatorami ERM, a~klasyfikatory
 po GroupDRO służą jako kontrola. Słowa odkrywane są na zbiorze walidacyjnym,
 a~zbiór testowy używany jest tylko do końcowej oceny w~etapie~2 (wyjątkiem
-jest miara z~podrozdziału~\ref{sec:luka-miara}). Modele
-z~próbkowaniem uruchamiane są z~co najmniej trzema ziarnami, a~raportowana jest
-średnia i~odchylenie standardowe. Zbiór walidacyjny CelebA ma prawie 20~tys.
-obrazów, więc drogie warianty (API, VQA) korzystają ze stałej podpróbki
-\DOPISAC{rozmiar podpróbki CelebA}, tej samej dla wszystkich modeli.
+jest miara z~podrozdziału~\ref{sec:luka-miara}). Wszystkie warianty, także
+te korzystające z~API, uruchamiane są na całym zbiorze walidacyjnym. Dla
+CelebA jest to prawie 20~tys. obrazów, ale przy cenach modeli API jeden
+przebieg kosztuje kilka dolarów.
+
+Każda konfiguracja etapu~1 uruchamiana jest raz. Większość kroków jest
+deterministyczna (ClipCap, Florence-2, YAKE, log-odds, CLIP), więc powtórzenie
+dałoby ten sam wynik. Niepewność wynika głównie z~małej liczby błędnie
+sklasyfikowanych obrazów, dlatego AUROC etykiet grup podawane jest
+z~przedziałem ufności z~bootstrapu po obrazach. P@10 zmienia się skokowo co
+0,1, więc różnica tego rzędu nie jest traktowana jako różnica między
+konfiguracjami.
+
+MultiCap i~modele GPT są losowe, ale też uruchamiane są raz. Ich wyniki
+zapisywane są w~plikach pośrednich, z~których można je odtworzyć. Jeśli
+pozwoli na to czas, MultiCap uruchamiany jest z~trzema ziarnami, a~ekstrakcja
+GPT trzykrotnie dla jednej konfiguracji, żeby sprawdzić, czy różnice między
+wariantami są większe niż rozrzut między powtórzeniami. Model GroupDRO
+trenowany jest z~jednym ziarnem, a~z~trzema, jeśli czas na to pozwoli.
 
 Zbiory z~drugim biasem (rozdział~\ref{rozdz:dane}) służą do pytania
 badawczego~4. Na nich B2T uruchamiany jest na całym zbiorze walidacyjnym,
@@ -427,7 +444,7 @@ ClipCap & YAKE & CLIP B/32 & & & & \\
 Obliczenia lokalne wykonano na laptopie z~kartą NVIDIA RTX 4070 Laptop
 (8~GB pamięci), 16~GB pamięci RAM i~systemem Windows~11. Kod napisano
 w~Pythonie 3.11 z~biblioteką PyTorch, a~zależności zarządzane są narzędziem
-uv. Modele gpt-5.6-luna i~gpt-4o(-mini) wywoływane są przez API OpenAI.
+uv. Modele gpt-6-luna, gpt-5.6-luna (przebieg wstępny) i~gpt-4o(-mini) wywoływane są przez API OpenAI.
 Ograniczenie pamięci karty zdecydowało o~wyborze modeli lokalnych: Florence-2
 w~wersji large mieści się z~dużym zapasem, natomiast większe modele
 wizualno-językowe wymagałyby kwantyzacji.
@@ -442,8 +459,8 @@ co jest istotne przy wariantach płatnych.
 \section{Wnioski i uwagi}
 
 Etap~1 rozłożono na trzy kroki z~małym zestawem wariantów w~każdym. Warianty
-pozwalają porównać modele różnej siły (ClipCap, Florence-2, gpt-5.6-luna;
-YAKE, log-odds, gpt-5.6-luna; CLIP B/32, L/14, VQA) oraz zmiany bez wymiany
+pozwalają porównać modele różnej siły (ClipCap, Florence-2, gpt-6-luna;
+YAKE, log-odds, gpt-6-luna; CLIP B/32, L/14, VQA) oraz zmiany bez wymiany
 modelu (liczba i~długość opisów, prompt, kontrast przy ekstrakcji, szablon).
 Wyniki oceniane są miarami automatycznymi, a~model oceniający jest zawsze
 inny niż scorer. Etap~2

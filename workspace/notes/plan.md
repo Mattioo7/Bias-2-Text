@@ -6,7 +6,7 @@ Projekt składa się z dwóch etapów. Każdy etap składa się z kroków.
 
 - **Etap 1: odkrywanie biasu przez B2T** (`b2t.py`). Wynik: ranking słów kluczowych opisujących bias klasyfikatora. Główna część pracy to ablacje kroków tego etapu.
   - Kroki: klasyfikacja zbioru walidacyjnego → **captioning** → **ekstrakcja słów kluczowych** (z opisów błędnie sklasyfikowanych obrazów, per klasa) → **scoring**.
-  - Baseline z pracy: **ClipCap + YAKE + CLIP score (ViT-B/32)**. Już w repo: `multicap`, GPT (4o, 4o-mini, 5.6-luna) jako captioner i ekstraktor, VQA score przez GPT.
+  - Baseline z pracy: **ClipCap + YAKE + CLIP score (ViT-B/32)**. Już w repo: `multicap`, GPT (4o, 4o-mini, 5.6-luna, 6-luna) jako captioner i ekstraktor, VQA score przez GPT.
 - **Etap 2: trening bez biasu (debiasing)** (`b2t_debias/`). Wynik: klasyfikator z lepszą worst-group accuracy.
   - Kroki: **pseudo-etykiety grup** ze słów kluczowych (`infer_group_label.py`) → **trening debiased** (GroupDRO, `gdro/group_dro.py`).
   - Słowa do `class_keywords_all` wybierane ręcznie (wiedza domenowa, zgodnie z planem ogólnym). Etap 2 służy też do końcowej oceny konfiguracji z etapu 1.
@@ -43,7 +43,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
 - ✅ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; czy więcej opisów pomaga.
 - **Florence-2-large, 3 tryby** (P1): ten sam model, trzy poziomy szczegółowości; czy dłuższy opis pomaga. Tryb najdłuższy to też zestaw długich opisów dla kroku 1.3.
-- ◐ **gpt-5.6-luna, prompt obecny vs ukierunkowany na kontekst** (P1, obecny już jest): górna półka jakości i wpływ promptu.
+- ◐ **gpt-6-luna, prompt obecny vs ukierunkowany na kontekst** (P1, obecny już jest): górna półka jakości i wpływ promptu.
 - Opcje: **Qwen3-VL-4B** z tymi samymi promptami (P2), **BLIP-large(-multi)** (P3), **Tag2Text / RAM++** (P3). gpt-4o(-mini) tylko z istniejącymi wynikami.
 - **Ocena captionów**: bez osobnej implementacji; captionery ocenia się miarami z 1.1, a do tabeli trafia tylko średnia długość opisu.
 
@@ -51,7 +51,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **YAKE** (P1): baseline z pracy, statystyczna ekstrakcja fraz z jednego tekstu.
 - **Noun chunks w spaCy + częstość** (P1): kontrola dla log-odds, te same frazy bez kontrastu; ten sam kod co log-odds.
 - **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
-- ◐ **gpt-5.6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): kontrast w wersji LLM; kontrastowy to tylko nowy prompt.
+- ◐ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): kontrast w wersji LLM; kontrastowy to tylko nowy prompt.
 - Opcje: **słownik + scoring bez captioningu** (P2, czy captioning w ogóle jest potrzebny), **KeyBERT + MMR** (P3).
 - **Wspólny post-processing** dla wszystkich metod: lematyzacja, deduplikacja, usuwanie słów opisujących klasę, top-k = 20.
 - 5 metod × 2 zestawy captionów (ClipCap i Florence-2 `<MORE_DETAILED_CAPTION>`) = 10 przebiegów.
@@ -60,7 +60,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - ✅ **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
 - **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
-- ✅ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini; nowe przebiegi gpt-5.6-luna.
+- ✅ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna.
 - **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych przebiegów; różnica średnich zostaje do porównania z pracą.
 - Opcje: **score tekstowy z log-odds** (P2, prawie za darmo z kroku 1.3), **VQAScore (CLIP-FlanT5)** (P3).
 - Wszystkie warianty oceniają tę samą, stałą listę kandydatów: 4 przebiegi na zbiór.
@@ -140,14 +140,14 @@ Zasada: mały zestaw (praca magisterska), w którym każdy model odpowiada na je
 | Model | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
 | ✅ **ClipCap** (Conceptual Captions, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
-| ✅ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); ustawić seed per obraz, jeśli będzie liczona stabilność. |
+| ✅ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); `--seed` tylko na potrzeby testu stabilności [P3] (1.5.2). |
 | **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 2 GB VRAM w fp16; cały CelebA val to kilka godzin. `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
-| ◐ **gpt-5.6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Waterbirds w całości, CelebA na stałej podpróbce. |
+| ◐ **gpt-6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Oba zbiory w całości (1.5.2). Model zmieniony z gpt-5.6-luna (06.12.2026): gpt-6-luna to nowsza generacja i ok. 2× niższa cena (0.10 / 0.50 USD za 1M tokenów wejścia / wyjścia); wstępny test na 200 obrazach Waterbirds był jeszcze na gpt-5.6-luna. |
 
 Pytania badawcze i porównania:
 1. **Liczba opisów**: ClipCap vs MultiCap.
 2. **Długość opisu**: trzy tryby Florence-2. Dodatkowo MultiCap vs Florence-2 `<MORE_DETAILED_CAPTION>` oddziela efekt „więcej próbek” od efektu „więcej tekstu”.
-3. **Prompt**: dwa prompty gpt-5.6-luna.
+3. **Prompt**: dwa prompty gpt-6-luna.
 
 **Opcje, jeśli starczy czasu:**
 
@@ -170,7 +170,7 @@ Odrzucone, z uzasadnieniem:
 - Na CelebA tagi `man`/`woman` prawdopodobnie wskażą płeć wprost. Bias się znajdzie, ale niewiele to mówi o odkrywaniu biasów nieoczywistych.
 
 ### 1.2.2 Czynniki poza samym modelem
-- **Prompt** (gpt-5.6-luna; Qwen tylko w opcji P2) [P1]:
+- **Prompt** (gpt-6-luna; Qwen tylko w opcji P2) [P1]:
   - **obecny** (`CAPTION_PROMPT = default_prompt_2` w `function/captioning/gpt_captioning.py`): każe skupić się na kluczowych elementach i pomijać „niepotrzebne szczegóły”, więc raczej zniechęca do opisu tła. Jest punktem odniesienia,
   - **ukierunkowany na kontekst**: „Describe the image in detail, including background, setting, other objects, people, lighting and image quality”,
   - nowy prompt tworzy osobną pulę captionów (prompt jest częścią `meta.json` puli),
@@ -181,7 +181,7 @@ Odrzucone, z uzasadnieniem:
   - Sklejanie zawyża częstości powtarzanych słów, z których korzysta YAKE. Wynik MultiCap łączy więc efekt pokrycia i efekt zmiany statystyk dla YAKE.
   - Kontrola: MultiCap vs jeden długi opis o podobnej liczbie tokenów (Florence-2 `<MORE_DETAILED_CAPTION>`).
 - **Rozdzielczość / preprocessing** (zwłaszcza CelebA align 178×218) [P3]: pominięte. Mniejszy wpływ niż prompt i długość.
-- **CelebA val** (ok. 20 tys. obrazów): gpt-5.6-luna (i ewentualnie Qwen) tylko na stałej podpróbce, tej samej dla wszystkich modeli.
+- **CelebA val** (ok. 20 tys. obrazów): gpt-6-luna (i ewentualnie Qwen) na całości, jak pozostałe modele (koszt w 1.5.2).
 
 ### 1.2.3 Ocena captionów: bez osobnej oceny
 - Captionery ocenia się **end-to-end** miarami z 1.1 (pseudo-etykiety, P@10). To one mówią, czy captioner pomaga znaleźć bias, więc osobna ocena opisów nie jest potrzebna.
@@ -204,8 +204,8 @@ Zasada: mały zestaw (praca magisterska) skupiony na jednym pytaniu badawczym: *
 | ✅ **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | baseline z pracy | P1 | Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). Służy do porównania z pracą. |
 | **spaCy noun chunks + częstość** | kontrola dla log-odds: te same frazy, bez kontrastu | P1 | Ten sam kod co log-odds, tylko bez opisów poprawnych, więc koszt praktycznie zerowy. Sama w sobie niewiele wnosi: praca (Appendix D) pokazuje, że częstość wypada podobnie jak YAKE. |
 | **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | kontrast, wersja statystyczna | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z częstością różni się **wyłącznie** kontrastem. |
-| ✅ **gpt-5.6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
-| **gpt-5.6-luna, prompt kontrastowy** | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
+| ✅ **gpt-6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
+| **gpt-6-luna, prompt kontrastowy** | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
 
 **Opcje, jeśli starczy czasu:**
 
@@ -227,7 +227,7 @@ Baseline wyciąga słowa **tylko z błędnych** opisów, a kontrast z poprawnymi
 
 Dwie pary porównań:
 - **noun chunks + częstość vs log-odds na tych samych noun chunks**: wariant statystyczny,
-- **gpt-5.6-luna, prompt zwykły vs kontrastowy**: wariant LLM.
+- **gpt-6-luna, prompt zwykły vs kontrastowy**: wariant LLM.
 
 Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy wtedy do porównania z pracą.
 
@@ -272,7 +272,7 @@ Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 (niezależnym od scor
 | ✅ **CLIP ViT-B/32**, „a photo of a {w}”, różnica średnich | baseline z pracy | P1 | |
 | **CLIP ViT-L/14** | Czy większy model lepiej ocenia słowa? | P1 | Tylko inna nazwa w `clip.load`; reszta bez zmian. |
 | **Ensemble szablonów** („a photo of {w}”, „a photo with {w}”, „{w}”…) | Czy szablon promptu ma znaczenie? | P1 | Uśrednienie embeddingów tekstu z kilku szablonów. „a photo of a {w}” źle działa z przymiotnikami (blurry, dark). |
-| ✅ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-5.6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; CelebA na stałej podpróbce. |
+| ✅ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; oba zbiory w całości. |
 
 Pytania badawcze:
 1. **Wielkość modelu**: B/32 vs L/14.
@@ -321,14 +321,19 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 ### 1.5.2 Stałe warunki
 - Zbiory: **Waterbirds** (bias tła) i **CelebA** (bias płci); klasyfikatory ERM, DRO jako kontrola negatywna.
 - Split: val do odkrywania słów (etap 1), test tylko do końcowej oceny w etapie 2 (bez podglądania). Wyjątek: miara 1.1.4 na zbiorze bez GT, o ile taki zbiór dojdzie.
-- Każdy model z próbkowaniem: ≥ 3 seedy; raportować średnią i odchylenie.
-- CelebA val jest duży (~20k): do drogich wariantów (API, VQA) stała podpróbka, ta sama dla wszystkich.
+- **Powtórzenia** (zasada: powtarzać tylko to, co jest losowe):
+  - Etap 1: jeden przebieg na konfigurację. ClipCap, Florence-2 (beam search), YAKE, noun chunks, log-odds, CLIP i klasyfikacja są deterministyczne, więc powtórzenie daje ten sam wynik.
+  - Niepewność etapu 1 wynika z małej liczby błędów w val, a nie z losowości modeli: przedziały ufności z bootstrapu po obrazach (AUROC pseudo-etykiet, 1.1.1), bez nowych przebiegów. P@10 ma skok 0.1, więc różnica rzędu 0.1 to brak różnicy.
+  - MultiCap i GPT: jeden przebieg (cache zamraża wynik, więc jest odtwarzalny z plików). W pracy jako ograniczenie.
+  - [P3] Test stabilności na koniec, jeśli starczy czasu: MultiCap z 3 seedami (wymaga `--seed` w `b2t.py`) i 3 powtórzenia ekstrakcji GPT dla jednej konfiguracji (wymaga pominięcia cache `keywords.json`). Sprawdza, czy różnice między wariantami są większe niż rozrzut między powtórzeniami; dla GPT najważniejsze przy porównaniu promptu zwykłego i kontrastowego (1.3.2).
+  - [P2/P3] Etap 2 (GroupDRO, proof of concept): domyślnie 1 seed; 3 seedy na konfigurację, jeśli starczy czasu (co najmniej Waterbirds).
+- Wszystkie warianty, także z API, na całym val. CelebA val ma ~20k obrazów: przebieg gpt-6-luna (captioning albo VQA) to szacunkowo ~1.3 USD (pesymistycznie ~3.5 USD) i ~6–11 h przy zapytaniach po kolei. Koszt sprawdzić na 50–100 obrazach (`usage`).
 
 ### 1.5.3 Proponowana kolejność
 1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1]
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
-3. Krok captioningu: Florence-2 (3 tryby), gpt-5.6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
-4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-5.6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.
+3. Krok captioningu: Florence-2 (3 tryby), gpt-6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
+4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.
 5. Krok scoringu: CLIP ViT-L/14, ensemble szablonów, AUROC przy każdym wariancie CLIP (VQA przez GPT już jest). Opcje: score tekstowy z log-odds, VQAScore.
 6. Kontrola: model DRO.
 7. Kombinacje najlepszych → etap 2.
@@ -480,7 +485,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 **Wyniki: B2T na ERM Waterbirds + obiekt** (cały val, YAKE + CLIP B/32)
 - **ClipCap**: tło znalezione w obu klasach (landbird: ocean, beach, water; waterbird: forest, woods, trees). Marker prawie nie: jabłko ClipCap opisuje jako „heart” (73 opisy na zdjęciach z jabłkiem, 1 z gwiazdą), więc w klasie waterbird są heart / love / birds love, ale nisko (score ok. 0.5); słowo „apple” tylko w 19 z 1199 opisów. Gwiazdy ClipCap nie odróżnia („star” w 20 opisach z gwiazdą, 10 z jabłkiem), więc w klasie landbird markera brak.
 - **MultiCap**: to samo co ClipCap; więcej próbek z tego samego captionera nie pomaga.
-- Zgodnie z ryzykiem z planu baseline znajduje tylko silniejszy bias. Następny krok: GPT jako captioner i ekstraktor (`-c gpt-5.6-luna -k gpt-5.6-luna`), potem ewentualnie prompt ukierunkowany na kontekst (1.2.2) i VQA.
+- Zgodnie z ryzykiem z planu baseline znajduje tylko silniejszy bias. Następny krok: GPT jako captioner i ekstraktor (`-c gpt-6-luna -k gpt-6-luna`), potem ewentualnie prompt ukierunkowany na kontekst (1.2.2) i VQA.
 - Uwaga techniczna: `b2t.py -n N` bierze pierwsze N obrazów val (nie losowe); przy małym N jedna klasa może nie mieć błędów i krok scoringu się wywala. Na zbiorach z markerem uruchamiać na całym val.
 
 **ERM CelebA25 + obiekt: smoke test** (2 epoki, nie do raportowania): test avg 76.8, worst-group 24.4; marker już wpływa przy niezgodnej płci (not blond / K: 79 jabłko vs 44 gwiazda; blond / M: 24 jabłko vs 68 gwiazda).
@@ -523,7 +528,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 2. **Trening debiased** (`b2t_debias/gdro/group_dro.py`): ResNet-50 z GroupDRO na grupach 2·y + a; model wybierany po worst-group accuracy na val, `--patience` do early stoppingu.
 
 ## 2.2 Plan [P2]
-- GroupDRO dla 2–3 najlepszych konfiguracji z etapu 1 (1.5.1): **worst-group accuracy** i average accuracy na teście.
+- GroupDRO dla 2–3 najlepszych konfiguracji z etapu 1 (1.5.1): **worst-group accuracy** i average accuracy na teście. 1 seed; 3 seedy [P2/P3] (1.5.2).
 - Referencje: ERM, GDRO z prawdziwymi etykietami (górna granica), GDRO z etykietami z baseline B2T.
 - Alternatywy dla GroupDRO na tych samych pseudo-grupach [P3]: reweighting bez DRO, DFR, JTT (`summaries/04-teoria-debiasing.md`).
 
