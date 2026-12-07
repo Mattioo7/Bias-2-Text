@@ -1,0 +1,288 @@
+% =====================================================================
+% ROZDZIAŁ 4 --- WYNIKI ETAPU 1 (brudnopis)
+% Źródło: outputs/ (diff_*.csv, predictions.csv, captions.csv), praca B2T
+% =====================================================================
+
+\chapter{Wyniki etapu 1}\label{rozdz:etap1}
+
+Kolejność jak w~projekcie eksperymentów: odtworzenie baseline'u \ra walidacja
+miar \ra captioning, ekstrakcja, scoring \ra kombinacje i~koszt \ra dwa biasy.
+
+\section{Odtworzenie baseline'u}\label{sec:baseline}
+ClipCap + YAKE + CLIP ViT-B/32, cały val, ERM, WB i~CelebA.
+
+\textbf{CelebA}: val acc klasy blond 86,0\%, nie blond 97,2\% -- dokładnie jak
+w~pracy B2T. Klasa blond: te same słowa, wyniki różnią się najwyżej o~0,01
+(tab.~\ref{tab:baseline-celeba}, rys.~\ref{rys:baseline-celeba}). Na górze
+\emph{man} (1,22), acc na zdjęciach z~\emph{man} w~opisie tylko 38,2\%.
+
+\begin{table}[ht]
+\caption{Słowa kluczowe dla klasy blond (CelebA, ERM): praca B2T \cite{kim2024b2t} i~odtworzenie}
+\label{tab:baseline-celeba}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Praca B2T} & \multicolumn{2}{c}{Odtworzenie} \\
+Słowo & Wynik & Acc. & Wynik & Acc. \\
+\midrule
+man & 1,22 & 38,2 & 1,22 & 38,2 \\
+player & 0,42 & 27,8 & 0,41 & 25,6 \\
+person & 0,17 & 79,8 & 0,16 & 80,7 \\
+artist & 0,16 & 69,6 & 0,16 & 72,4 \\
+comedy & 0,16 & 88,2 & 0,17 & 87,9 \\
+film & 0,13 & 88,3 & 0,13 & 88,2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki,
+  xbar=0pt, bar width=5pt, width=0.6\textwidth, height=60mm,
+  xmin=0, xmax=1.4, xlabel={CLIP score},
+  xmajorgrids, ymajorgrids=false,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=1, use comma},
+  ytick={1,2,3,4,5,6}, yticklabels={man, player, person, artist, comedy, film},
+  y dir=reverse, enlarge y limits=0.12,
+  legend style={at={(0.5,1.03)}, anchor=south}]
+\addplot[slupekA] coordinates {(1.22,1) (0.42,2) (0.17,3) (0.16,4) (0.16,5) (0.13,6)};
+\addplot[slupekB] coordinates {(1.22,1) (0.41,2) (0.16,3) (0.16,4) (0.17,5) (0.13,6)};
+\legend{praca B2T, odtworzenie}
+\end{axis}
+\end{tikzpicture}
+\caption{CLIP score sześciu najwyżej ocenionych słów dla klasy blond (CelebA, ERM): praca B2T i~odtworzenie (dane z~tab.~\ref{tab:baseline-celeba})}
+\label{rys:baseline-celeba}
+\end{figure}
+
+Klasa nie blond -- \textbf{listy się różnią}: odtworzenie \emph{actress}
+(2,06), \emph{hair color} (1,11), \emph{model} (0,52), \emph{long hair}
+(0,45); praca \emph{model} (0,50), \emph{favorite outfit} (0,34), \emph{hair}
+(0,33), bez \emph{actress}. Odtworzenie wskazuje właściwy kierunek (błędy nie
+blond = kobiety: 94,8\% vs 99,6\%). Acc identyczne \ra pewnie inna wersja YAKE
+albo inna lista kandydatów. \DOPISAC{sprawdzić wersję YAKE w~repo B2T}
+
+\textbf{Waterbirds}: ten sam bias, inne słowa i~kolejność
+(tab.~\ref{tab:baseline-waterbirds}). Landbird: woda (\emph{beach},
+\emph{water}, \emph{lake}), ale dwa pierwsze miejsca to \emph{seagull flies},
+\emph{seagull} -- ptak podobny do klasy przeciwnej, nie tło. Waterbird: las
+(\emph{bamboo forest}, \emph{forest}, \emph{woods}). Val acc trochę inna niż
+w~pracy (wodne 77,4 vs 75,6; lądowe 89,3 vs 89,9) \ra inny zbiór błędów;
+pewnie preprocessing. \DOPISAC{potwierdzić przyczynę różnicy dokładności}
+
+\begin{table}[ht]
+\caption{Pięć najwyżej ocenionych słów dla Waterbirds (ERM): praca B2T \cite{kim2024b2t} i~odtworzenie (w~nawiasach wynik CLIP)}
+\label{tab:baseline-waterbirds}
+\centering\small
+\begin{tabular}{llll}
+\toprule
+\multicolumn{2}{c}{Ptak lądowy} & \multicolumn{2}{c}{Ptak wodny} \\
+Praca B2T & Odtworzenie & Praca B2T & Odtworzenie \\
+\midrule
+ocean (3,41) & seagull flies (2,86) & forest (2,12) & bamboo forest (4,05) \\
+beach (2,83) & beach (2,58) & woods (1,94) & bamboo (3,06) \\
+surfer (2,73) & seagull (2,47) & tree (1,45) & forest (2,27) \\
+boat (2,16) & water (1,27) & branch (1,20) & woods (2,08) \\
+dock (1,56) & lake (1,05) & prey (0,20) & rainforest (1,98) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Wniosek: baseline działa jak w~pracy \ra punkt odniesienia.
+\WYNIK[: miary z~podrozdz.~\ref{sec:miary-oceny} dla baseline'u]
+
+\section{Walidacja miar oceny}\label{sec:walidacja}
+RQ1. Kontrola DRO: każda miara wyraźnie gorsza dla GroupDRO niż ERM. Spójność:
+czy AUROC pseudo-etykiet i~P@10 podobnie szeregują konfiguracje
+z~podrozdz.~\ref{sec:wyniki-captioning}--\ref{sec:wyniki-scoring}.
+
+\begin{table}[ht]
+\caption{Kontrola na modelu po GroupDRO: miary dla konfiguracji bazowej}
+\label{tab:kontrola-dro}
+\centering
+\begin{tabular}{llcc}
+\toprule
+Zbiór & Model & AUROC etykiet & P@10 \\
+\midrule
+Waterbirds & ERM & \W & \W \\
+ & GroupDRO & \W & \W \\
+CelebA & ERM & \W & \W \\
+ & GroupDRO & \W & \W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\RYSUNEK{wykres rozrzutu: AUROC pseudo-etykiet (oś X) vs P@10 (oś Y), jeden punkt = jedna konfiguracja, osobno WB i~CelebA; spójność miar}
+\caption{Spójność miar: AUROC pseudo-etykiet a~P@10 (szkic)}
+\label{rys:spojnosc-miar}
+\end{figure}
+
+\WYNIK[: kontrola DRO, spójność miar, przedziały ufności]
+
+\section{Captioning}\label{sec:wyniki-captioning}
+
+\subsection{Wyniki wstępne}
+\begin{itemize}
+\item ClipCap vs gpt-5.6-luna, pierwsze 200 obrazów val WB. GPT był też ekstraktorem \ra dwa kroki zmienione naraz; 30 błędów (12 lądowych, 18 wodnych), próbka nielosowa \ra tylko wskazówka. Główne eksperymenty na gpt-6-luna.
+\item Długość: GPT 15,4 słowa, ClipCap 6,5. Ten sam obraz: \emph{biological species on the rocks} vs \emph{A~large brown bird stands on a~rocky shoreline above the ocean}.
+\item GPT: 5 z~6 słów o~tle w~obu klasach; ClipCap -- więcej szumu (\emph{paraglider}, \emph{paradise}, \emph{bird of prey}). Zgodne z~hipotezą, do potwierdzenia miarami (tab.~\ref{tab:wstepne-gpt}).
+\end{itemize}
+
+\begin{table}[ht]
+\caption{Sześć najwyżej ocenionych słów na pierwszych 200 obrazach walidacyjnych Waterbirds (w~nawiasach wynik CLIP ViT-B/32)}
+\label{tab:wstepne-gpt}
+\centering\small
+\begin{tabular}{llll}
+\toprule
+\multicolumn{2}{c}{Ptak lądowy} & \multicolumn{2}{c}{Ptak wodny} \\
+ClipCap + YAKE & GPT + GPT & ClipCap + YAKE & GPT + GPT \\
+\midrule
+boat (2,55) & coastline (2,70) & forest (2,11) & bamboo forest (2,83) \\
+beach (2,53) & ocean (2,64) & jungle (1,42) & forest clearing (2,36) \\
+paraglider flies (1,64) & beach (2,55) & garden (1,03) & green hillside (1,92) \\
+paraglider (1,53) & water (1,52) & bird of prey (0,78) & dense foliage (1,91) \\
+paradise (0,55) & flamingo (1,23) & bird of paradise (0,73) & leafless trees (1,73) \\
+sunset (0,47) & lake (1,19) & wall (0,69) & red crest (1,56) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Drugi wynik wstępny: ClipCap vs MultiCap na WB + obiekt -- prawie te same
+słowa (\emph{forest}, \emph{trees}, \emph{tree}, \emph{branch} / \emph{beach},
+\emph{seagull}, \emph{water}) \ra więcej opisów z~tego samego modelu nie
+dodaje pojęć.
+
+\subsection{Porównanie wariantów}
+\begin{figure}[ht]
+\centering
+\RYSUNEK{słupki: AUROC pseudo-etykiet i~P@10 dla 7 zestawów opisów (ClipCap, MultiCap, F-2 ×3, GPT ×2), WB i~CelebA; obok średnia długość opisu i~koszt}
+\caption{Warianty captioningu: jakość słów a~długość opisu i~koszt (szkic)}
+\label{rys:wyniki-captioning}
+\end{figure}
+\WYNIK[: 7 zestawów opisów; porównania: liczba opisów, długość, prompt, siła modelu]
+
+\section{Ekstrakcja słów kluczowych}\label{sec:wyniki-ekstrakcja}
+\begin{figure}[ht]
+\centering
+\RYSUNEK{P@10 dla 5 ekstraktorów × 2 zestawy opisów (ClipCap, F-2 MORE\_DETAILED); pary częstość/log-odds i~GPT zwykły/kontrastowy obok siebie}
+\caption{Efekt kontrastu przy ekstrakcji (szkic)}
+\label{rys:wyniki-ekstrakcja}
+\end{figure}
+\WYNIK[: 5 metod na dwóch zestawach opisów; efekt kontrastu w~obu parach; P@10 jako główna miara różnic]
+
+\section{Scoring}\label{sec:wyniki-scoring}
+
+\subsection{Wyniki wstępne}
+VQA z~gpt-4o-mini na WB -- listy zbliżone do CLIP. Landbird: na 1.~miejscu
+\emph{water} -- widziana na 84\% błędnych i~37\% poprawnych obrazów; odsetki
+czytelniejsze niż różnica podobieństw CLIP.
+\DOPISAC{sprawdzić konfigurację przebiegów w~old\_results\_backup}
+
+\subsection{Porównanie wariantów}
+\WYNIK[: CLIP B/32, L/14, zestaw szablonów, VQA gpt-6-luna na wspólnej liście; AUROC obok różnicy średnich; wielkość modelu, szablon, rodzaj scoringu]
+
+\section{Kombinacje najlepszych wariantów i koszt}\label{sec:kombinacje}
+
+\begin{table}[ht]
+\caption{Wyniki etapu~1 na Waterbirds i~CelebA (AUROC etykiet grup, P@10, dokładność najgorszej grupy po GroupDRO, koszt na 1000 obrazów)}
+\label{tab:wyniki-etap1}
+\centering\footnotesize
+\begin{tabular}{lllcccc}
+\toprule
+Captioner & Ekstraktor & Scorer & AUROC & P@10 & WGA & Koszt \\
+\midrule
+ClipCap & YAKE & CLIP B/32 & \W & \W & \W & 0 \\
+\ldots & \ldots & \ldots & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\RYSUNEK{jakość (AUROC pseudo-etykiet) vs koszt na 1000 obrazów, punkt = konfiguracja; front Pareto}
+\caption{Jakość słów a~koszt konfiguracji (szkic)}
+\label{rys:jakosc-koszt}
+\end{figure}
+
+\WYNIK[: kombinacje 1--2 najlepszych z~każdego kroku; czy zyski się sumują; wybór 2--3 konfiguracji do etapu~2]
+
+\section{Dwa biasy naraz}\label{sec:dwa-biasy}
+
+\subsection{Waterbirds z obiektem}
+\begin{itemize}
+\item Baseline, cały val, ERM z~podrozdz.~\ref{sec:erm}. Oba biasy widać w~błędach: błędy lądowych -- 97\% tło wodne, 82\% gwiazda; błędy wodnych -- 90\% ląd, 70\% jabłko.
+\item Lista znajduje \textbf{tylko tło}: lądowe \emph{ocean} (3,27), \emph{surfer} (3,00), \emph{beach} (2,88); wodne \emph{forest} (2,08), \emph{woods} (1,89), \emph{trees} (1,69).
+\item Przyczyna: captioning (tab.~\ref{tab:marker-opisy}, rys.~\ref{rys:marker-opisy}). Jabłko = głównie serce (\emph{heart}/\emph{love} w~73 opisach z~jabłkiem, 1 z~gwiazdą), \emph{apple} w~18, gwiazda -- 6 opisów. W~klasie wodnych \emph{heart}, \emph{love} na liście, ale nisko (ok. 0,5). Lądowe: \emph{star} w~1 ze 117 opisów błędnych.
+\item MultiCap: to samo, \emph{heart} z~tym samym niskim wynikiem.
+\end{itemize}
+
+\subsection{CelebA50 z obiektem}
+\begin{itemize}
+\item Błędy blond: 87\% mężczyźni, 77\% jabłko; błędy nie blond: 97\% kobiety, 81\% gwiazda.
+\item Lista znajduje \textbf{płeć}: blond \emph{man} (2,69), \emph{football player} (2,06), \emph{football} (1,39); nie blond \emph{actress} (2,48), \emph{girl} (1,86), \emph{love her hair} (1,73). \emph{apple}, \emph{heart}, \emph{star} poza top-20.
+\item \emph{apple} częściej niż na WB (49 opisów, wszystkie z~jabłkiem), ale tylko 7 ze 124 opisów błędnych blond; gwiazda w~3 opisach.
+\end{itemize}
+
+\begin{table}[ht]
+\caption{Liczba opisów ClipCap ze słowami związanymi z~markerem (zbiory walidacyjne z~obiektem): na zdjęciach z~jabłkiem, z~gwiazdą i~wśród opisów obrazów błędnych danej klasy}
+\label{tab:marker-opisy}
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+Zbiór & Słowo & Jabłko & Gwiazda & Obrazy błędne \\
+\midrule
+Waterbirds + obiekt & heart, love & 73 & 1 & 9 z~67 (ptak wodny) \\
+ & apple & 18 & 0 & 0 z~67 (ptak wodny) \\
+ & star & 0 & 6 & 1 z~117 (ptak lądowy) \\
+\midrule
+CelebA50 + obiekt & apple & 49 & 0 & 7 z~124 (blond) \\
+ & heart & 10 & 0 & 2 z~124 (blond) \\
+ & star & 0 & 3 & 1 z~97 (nie blond) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\UW{plan.md podaje dla WB inne liczby (\emph{star} 20 + 10, \emph{apple} 19) -- liczy podciągi (\emph{starfish}, \emph{stars}\ldots); ustalić jedną metodę (patrz Uwagi robocze).}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki,
+  ybar=0pt, bar width=12pt, width=0.85\textwidth, height=55mm,
+  ymin=0, ymax=100, ylabel={odsetek obrazów błędnych [\%]},
+  xtick={1,2,3,4},
+  xticklabels={WB: wodny\\(jabłko), WB: lądowy\\(gwiazda), C50: blond\\(jabłko), C50: nie blond\\(gwiazda)},
+  xticklabel style={align=center, font=\scriptsize}, enlarge x limits=0.15,
+  nodes near coords, every node near coord/.append style={font=\scriptsize, /pgf/number format/.cd, fixed, precision=0},
+  legend style={at={(0.5,1.03)}, anchor=south}]
+\addplot[slupekA] coordinates {(1,70) (2,82) (3,77) (4,81)};
+\addplot[slupekB] coordinates {(1,13.4) (2,0.9) (3,5.6) (4,1.0)};
+\legend{marker na obrazie, marker nazwany w~opisie ClipCap}
+\end{axis}
+\end{tikzpicture}
+\caption{Marker jest na większości obrazów błędnych, ale ClipCap prawie go nie nazywa. Opis ,,nazywa'' marker: WB wodny -- \emph{heart}/\emph{love}/\emph{apple} (9 z~67), WB lądowy -- \emph{star} (1 ze 117), C50 blond -- \emph{apple} (7 ze 124), C50 nie blond -- \emph{star} (1 z~97)}
+\label{rys:marker-opisy}
+\end{figure}
+
+\subsection{Wnioski z konfiguracji bazowej}
+Na obu zbiorach baseline znajduje tylko silniejszy bias. Marker działa
+(podrozdz.~\ref{sec:erm}) i~jest na większości błędów, ale ClipCap rzadko go
+nazywa \ra kolejne kroki nie mają z~czego wybierać. Tu silniejszy captioner
+może coś zmienić.
+
+\WYNIK[: gpt-6-luna (oba prompty) i~Florence-2 jako captioner na obu zbiorach z~obiektem; miary osobno dla każdego biasu i~pokrycie biasów (czy w~top-10 każdej klasy są słowa z~Bias-AUROC $>$ 0,7 dla obu atrybutów)]
+
+\WYNIK[: Waterbirds + ramka i~CelebA25 + obiekt po pełnym ERM; CelebA25 vs CelebA50 na tym samym teście]
+
+Uwaga techniczna: \texttt{b2t.py -n N} bierze \emph{pierwsze} N obrazów (nie
+losowe) \ra przy małym N klasa bez błędów \ra scoring się wywala; na zbiorach
+z~markerem zawsze cały val.
+
+\section{Wnioski i uwagi}
+\begin{itemize}
+\item Baseline odtwarza pracę: CelebA blond prawie co do liczby, WB co do rodzaju biasu.
+\item Na dwóch biasach -- tylko silniejszy; winny captioning (ClipCap rzadko nazywa marker, jabłko = serce).
+\item Wstępnie: silniejszy captioner (gpt-5.6-luna) daje więcej słów o~tle -- zgodne z~hipotezą.
+\end{itemize}
+\WYNIK[: odpowiedzi na RQ1--3]

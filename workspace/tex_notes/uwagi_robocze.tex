@@ -1,0 +1,37 @@
+% =====================================================================
+% UWAGI ROBOCZE --- tylko w notatkach, nie trafia do raportu
+% =====================================================================
+
+\chapter*{Uwagi robocze (nie do raportu)}
+\addcontentsline{toc}{chapter}{Uwagi robocze (nie do raportu)}
+\markboth{Uwagi robocze}{Uwagi robocze}
+
+\section*{Rozbieżności plan.md / raport / outputs}
+\begin{enumerate}
+\item \UW{CelebA50 + obiekt, B2T.} plan.md (TLDR 1.5) mówi ,,\texttt{b2t.py} jeszcze nie uruchomiony'', ale w~\texttt{outputs/dataset=celeba50\_object/} jest przebieg, a~raport (rozdz.~4) ma z~niego wyniki \ra plan nieaktualny w~tym punkcie.
+\item \UW{Liczby słów markera na WB + obiekt.} plan 1.5.6: \emph{star} w~20 opisach z~gwiazdą i~10 z~jabłkiem, \emph{apple} w~19 z~1199. Raport: \emph{star} 0 / 6, \emph{apple} 18 / 0. \texttt{grep} na \texttt{captions.csv} (ClipCap): ,,star'' jako podciąg -- 30 opisów (= 20 + 10, łapie \emph{starfish}, \emph{stars}\ldots), jako całe słowo -- 4; \emph{apple} jako całe słowo -- 16. Ustalić metodę (całe słowo + liczba mnoga?) i~ujednolicić plan, raport i~rys.~\ref{rys:marker-opisy}.
+\item \UW{Koszt.} Raport (rozdz.~2, ,,Stałe warunki''): ,,przebieg CelebA kosztuje kilka dolarów'' -- wg zmierzonej tabeli $<$1~USD na przebieg; kilka USD to wszystkie przebiegi razem.
+\item \UW{Wstęp raportu:} ,,zaproponowano miary, w~tym jedną niewymagającą etykiet atrybutu'' -- wg planu ta miara jest warunkowa i~nie będzie liczona bez zbioru bez GT; rozważyć przeformułowanie.
+\item ClipCap = wagi Conceptual Captions (nie COCO) -- pilnować w~całym tekście.
+\end{enumerate}
+
+\section*{Otwarte \texttt{\textbackslash DOPISAC} z raportu}
+\begin{itemize}
+\item wersja YAKE w~repo B2T (różnica listy dla klasy nie blond);
+\item przyczyna różnicy val acc na WB (preprocessing?);
+\item konfiguracja przebiegów VQA w~\texttt{old\_results\_backup}.
+\end{itemize}
+
+\section*{Rysunki}
+\begin{itemize}
+\item Wykresy w~notatkach (pgfplots) zrobione z~liczb, które już są w~raporcie i~plan.md -- można przenieść do raportu bez zmian (wymaga \texttt{pgfplots} i~\texttt{tikz} w~preambule raportu).
+\item Podglądy zbiorów skopiowane do \texttt{fig/} (oryginały w~\texttt{data/*/preview.jpg} są w~\texttt{.gitignore}).
+\item Ramki \textcolor{red}{[RYSUNEK: \ldots]} = wykresy do zrobienia po eksperymentach.
+\end{itemize}
+
+\section*{Do zrobienia przed oddaniem}
+\begin{itemize}
+\item Abstrakt PL/EN i~słowa kluczowe (w~raporcie i~w~notatkach nadal lorem ipsum).
+\item Wszystkie \textcolor{red}{\textbf{[WYNIK]}} i~\textcolor{red}{\textbf{?}} w~tabelach.
+\item Podrozdział ISIC usunąć, jeśli test nie zostanie wykonany.
+\end{itemize}

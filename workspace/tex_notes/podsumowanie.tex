@@ -1,0 +1,47 @@
+% =====================================================================
+% PODSUMOWANIE (nienumerowane) --- brudnopis
+% =====================================================================
+
+\chapter*{Podsumowanie}
+\addcontentsline{toc}{chapter}{Podsumowanie}
+\markboth{Podsumowanie}{Podsumowanie}
+
+\paragraph{Co zrobiono.} Cel: czy silniejsze modele w~krokach B2T lepiej
+wykrywają słowa opisujące bias. B2T rozłożony na 3 wymienne kroki (captioning,
+ekstrakcja, scoring), mały zestaw wariantów w~każdym, automatyczne miary
+jakości listy (w~tym szum na liście), 4 zbiory z~drugim, sztucznym biasem.
+
+\paragraph{Co już wiadomo.} Baseline odtwarza pracę (CelebA blond prawie co do
+liczby, WB co do rodzaju biasu). Na zbiorach z~dwoma biasami -- tylko
+silniejszy, mimo że model wyraźnie używa obu; ClipCap rzadko nazywa obiekt,
+jabłko opisuje jako serce \ra dalsze kroki nie mają z~czego wybierać.
+
+\paragraph{Odpowiedzi na pytania badawcze.}
+\begin{enumerate}
+\item \textbf{Kryterium oceny:} \WYNIK
+\item \textbf{Siła modeli:} \WYNIK
+\item \textbf{Czynniki poza modelem:} \WYNIK
+\item \textbf{Wiele biasów:} \WYNIK
+\item \textbf{Użyteczność:} \WYNIK
+\end{enumerate}
+
+\paragraph{Hipoteza robocza} (silniejsze modele \ra lepsze słowa, największy
+zysk z~captioningu): \WYNIK[: weryfikacja]
+
+\paragraph{Ograniczenia.}
+\begin{itemize}
+\item Miary oparte na GT działają tylko przy znanym atrybucie -- takich zbiorów mało. Miara bez GT opisana, ale nieużyta (wszystkie zbiory mają GT).
+\item Markery sztuczne, najmniejsze grupy bardzo małe.
+\item Najsilniejszy captioner tylko przez API \ra wyniki trudne do powtórzenia po zmianie wersji.
+\item MultiCap i~GPT -- jeden przebieg, mimo losowości.
+\item Bias behawioralny: słowo związane z~błędami $\neq$ korelacja pozorna; decyzję podejmuje człowiek.
+\end{itemize}
+
+\paragraph{Dalsze prace.}
+\begin{itemize}
+\item Najlepsza konfiguracja na zbiorze z~naturalnymi biasami: ISIC 2018 z~artefaktami, UrbanCars (też MetaShift, ImageNet-9 Backgrounds, NICO++, bFFHQ).
+\item Automatyczne nazywanie biasu z~listy słów (tu robił to człowiek).
+\item Porównanie B2T z~innymi metodami na poziomie całego etapu~1 tymi samymi miarami: Domino \cite{eyuboglu2022domino}, Jain i~in. \cite{jain2022distilling}, VisDiff \cite{dunlap2024visdiff}, SpLiCE \cite{bhalla2024splice}.
+\item Etykiety z~B2T w~tańszych metodach niż GroupDRO, np. DFR \cite{kirichenko2023dfr}.
+\item Zbiór bez GT \ra luka dokładności (podrozdz.~\ref{sec:luka-miara}).
+\end{itemize}

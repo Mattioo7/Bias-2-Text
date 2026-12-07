@@ -1,0 +1,281 @@
+% =====================================================================
+% ROZDZIAŁ 2 --- METODYKA (brudnopis)
+% Źródło: plan.md 1.1-1.5, Etap 2
+% =====================================================================
+
+\chapter{Metodyka}\label{rozdz:metodyka}
+
+Co jest porównywane i~jak: oznaczenia \ra warianty kroków etapu~1 \ra miary
+oceny \ra etap~2 \ra projekt eksperymentów i~środowisko. Całość na
+rys.~\ref{rys:schemat-projektu}.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw=inkSec, rounded corners=2pt, align=left, font=\scriptsize, text width=31mm, inner sep=3pt},
+  hdr/.style={font=\footnotesize\bfseries},
+  dat/.style={draw=inkSec, rounded corners=2pt, fill=gridc!60, align=center, font=\scriptsize, text width=24mm, minimum height=9mm},
+  arr/.style={-{Stealth[length=2mm]}, inkSec}]
+% etap 1
+\node[dat] (val) {klasyfikator ERM\\+ zbiór walid.\\(błędne / poprawne)};
+\node[box, right=of val] (cap) {{\footnotesize\textbf{captioning}}\\ClipCap (baseline)\\MultiCap\\Florence-2 ×3 tryby\\gpt-6-luna ×2 prompty};
+\node[box, right=of cap] (ext) {{\footnotesize\textbf{ekstrakcja}}\\YAKE (baseline)\\noun chunks + częstość\\log-odds (kontrast)\\gpt-6-luna zwykły / kontr.};
+\node[box, right=of ext] (sco) {{\footnotesize\textbf{scoring}}\\CLIP B/32 (baseline)\\CLIP L/14\\ensemble szablonów\\VQA gpt-6-luna};
+\node[dat, below=7mm of sco] (rank) {ranking słów\\per klasa};
+\node[dat, below=7mm of ext, text width=31mm] (miary) {\textbf{miary etapu 1}\\AUROC pseudo-etykiet, P@10,\\kontrola DRO, koszt};
+\draw[arr] (val) -- (cap);
+\draw[arr] (cap) -- (ext);
+\draw[arr] (ext) -- (sco);
+\draw[arr] (sco) -- (rank);
+\draw[arr] (rank) -- (miary);
+% etap 2
+\node[dat, below=7mm of miary, text width=31mm] (wyb) {2--3 najlepsze konfig.\\+ ręczny wybór słów};
+\node[box, left=of wyb, text width=31mm] (pseudo) {{\footnotesize\textbf{pseudo-etykiety}}\\zero-shot CLIP RN50\\(\texttt{infer\_group\_label.py})};
+\node[box, left=of pseudo, text width=24mm] (gdro) {{\footnotesize\textbf{GroupDRO}}\\ResNet-50\\\ra WGA, avg (test)};
+\draw[arr] (miary) -- (wyb);
+\draw[arr] (wyb) -- (pseudo);
+\draw[arr] (pseudo) -- (gdro);
+\begin{scope}[on background layer]
+\node[draw=serA, dashed, rounded corners, inner sep=3mm, fit=(val)(cap)(ext)(sco)(rank)(miary), label={[serA, font=\footnotesize\bfseries]north west:Etap 1: odkrywanie biasu (B2T)}] {};
+\node[draw=serB, dashed, rounded corners, inner sep=3mm, fit=(wyb)(pseudo)(gdro), label={[serB, font=\footnotesize\bfseries]south west:Etap 2: trening bez biasu}] {};
+\end{scope}
+\end{tikzpicture}}
+\caption{Schemat projektu: warianty kroków etapu~1 i~etap~2 (szkic)}
+\label{rys:schemat-projektu}
+\end{figure}
+
+\section{Formalizacja problemu}\label{sec:formalizacja}
+\begin{itemize}
+\item Klasyfikator $f$, $D_{\text{val}}$ z~etykietami klas; per klasa $c$: $D^c_{\text{wrong}}$, $D^c_{\text{correct}}$.
+\item Captioning $C(x)$; ekstrakcja $E$ \ra $\mathcal{K}_c$, $|\mathcal{K}_c| \le 20$ (wersje kontrastowe biorą też $D^c_{\text{correct}}$); scoring $s_c$ \ra ranking $R_c$. Konfiguracja = $(C, E, s)$.
+\item Atrybut $a$ binarny, każda wartość typowa dla jednej klasy. \textbf{Kierunek}: błędy klasy $c$ głównie przy wartości typowej dla drugiej klasy \ra dobre słowo dla ptaków lądowych opisuje wodę, dla blond -- mężczyznę. Używane w~P@10.
+\item Do porównania z~pracą źródłową: kolumna ,,Acc.'' (acc na obrazach, których opis zawiera słowo dosłownie) i~S/M (dodatni w~jednej klasie / w~obu; S = kandydat na bias, M = obrazy trudne dla obu klas).
+\end{itemize}
+
+\section{Etap 1: kroki i warianty}\label{sec:etap1}
+Baseline = ClipCap + YAKE + CLIP ViT-B/32. W~każdym kroku: modele różnej siły
+(RQ2) + zmiany bez wymiany modelu (RQ3). Zasada: mały zestaw, każdy wariant
+odpowiada na jedno pytanie.
+
+\subsection{Captioning}\label{sec:captioning}
+\begin{table}[ht]
+\caption{Warianty kroku captioningu (4 modele, 7 zestawów opisów na zbiór)}
+\label{tab:captionery}
+\centering\small
+\begin{tabular}{|p{0.27\textwidth}|p{0.09\textwidth}|p{0.5\textwidth}|}
+\hline
+\textbf{Model} & \textbf{Zestawy} & \textbf{Pytanie} \\ \hline
+ClipCap (Conceptual Captions, ViT-B/32) & 1 & baseline \\ \hline
+MultiCap (ClipCap, 10 próbek) & 1 & czy więcej opisów pomaga? \\ \hline
+Florence-2-large & 3 & czy dłuższy opis pomaga? \\ \hline
+gpt-6-luna & 2 & czy prompt nastawiony na kontekst pomaga? górna półka \\ \hline
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{ClipCap} -- w~repo B2T w~praktyce zachłannie (argmax po filtrze top-p) \ra \texttt{top\_p}, \texttt{temperature} nic nie zmieniają.
+\item \textbf{MultiCap} -- 10 próbek (T~0,4, top-p~0,8), sklejone. Uwaga: sklejenie zawyża częstości, z~których korzysta YAKE \ra efekt pokrycia + zmiana statystyk tekstu. Brak seeda.
+\item \textbf{Florence-2-large} \cite{xiao2024florence2} -- 0,77~mld, ok. 2~GB fp16; trzy polecenia = trzy długości bez zmiany modelu i~promptu. \texttt{<MORE\_DETAILED\_CAPTION>} to też zestaw długich opisów do porównania ekstraktorów. MultiCap vs MORE\_DETAILED (podobna liczba słów) rozdziela ,,więcej próbek'' od ,,więcej tekstu''.
+\item \textbf{gpt-6-luna}, dwa prompty:
+  \begin{itemize}
+  \item obecny (\texttt{default\_prompt\_2}): \texttt{\small ,,Generate a caption \ldots\ descriptive and precise \ldots\ without adding interpretations, subjective opinions, or unnecessary details \ldots''} \ra raczej zniechęca do tła;
+  \item kontekstowy: \texttt{\small ,,Describe the image in detail, including background, setting, other objects, people, lighting and image quality.''}
+  \item \texttt{reasoning\_effort=none}, \texttt{detail=low}, koszt z~\texttt{usage}. Model zmieniony z~gpt-5.6-luna 06.12.2026 (nowsza generacja, ok. 2× taniej; test wstępny jeszcze na 5.6-luna).
+  \end{itemize}
+\item Porównania: liczba opisów (ClipCap/MultiCap), długość (3 tryby F-2), prompt (2× GPT), siła modelu (ClipCap \ra F-2 \ra GPT). gpt-4o(-mini) tylko istniejące wyniki.
+\item Opcje \plan{1.2.1}: Qwen3-VL-4B 8-bit (P2, te same prompty, otwarty odpowiednik GPT), BLIP-large(-multi) (P3), Tag2Text / RAM++ (P3; zamknięty słownik, na CelebA \emph{man/woman} wprost).
+\item Odrzucone: BLIP-2, GIT/CoCa/OFA, inne małe VLM (ta sama rodzina co Qwen), inne API, Florence-2-base.
+\item Opisów nie oceniam osobno (brak referencji; opisy CUB dotyczą tylko ptaka) -- end-to-end przez miary z~podrozdz.~\ref{sec:miary-oceny}; w~tabeli tylko średnia długość w~tokenach; jakościowo kilka przykładów.
+\end{itemize}
+
+\subsection{Ekstrakcja słów kluczowych}\label{sec:ekstrakcja}
+Główne pytanie: \textbf{czy kontrast z~opisami poprawnymi powinien być już przy
+ekstrakcji?} (baseline wyciąga tylko z~błędnych \ra \emph{bird} na górze).
+\begin{itemize}
+\item \textbf{YAKE} \cite{campos2020yake}: n$\le$3, dedupLim 0,9, 20 słów -- baseline;
+\item \textbf{noun chunks spaCy + częstość} \cite{honnibal2020spacy}: kontrola dla log-odds (te same frazy, bez kontrastu);
+\item \textbf{log-odds z~priorem Dirichleta} \cite{monroe2008fightin}: te same frazy, sortowane po nadreprezentacji w~błędnych;
+\item \textbf{gpt-6-luna, prompt zwykły}: 10--20 słów z~opisów błędnych (już w~repo);
+\item \textbf{gpt-6-luna, prompt kontrastowy}: dwie grupy opisów, ,,co odróżnia A od B?'' (tylko tekst \ra tanio).
+\end{itemize}
+Log-odds: $y^w_i, y^c_i$ -- wystąpienia frazy $i$ w~błędnych / poprawnych,
+$n^w, n^c$ -- sumy, $\alpha_i$ -- prior $\propto$ częstość łączna, $\alpha_0 = \sum_i \alpha_i$:
+\begin{equation}\label{eq:logodds}
+\delta_i = \log \frac{y^{w}_{i} + \alpha_i}{n^{w} + \alpha_0 - y^{w}_{i} - \alpha_i}
+         - \log \frac{y^{c}_{i} + \alpha_i}{n^{c} + \alpha_0 - y^{c}_{i} - \alpha_i},
+\qquad
+z_i = \frac{\delta_i}{\sqrt{\frac{1}{y^{w}_{i} + \alpha_i} + \frac{1}{y^{c}_{i} + \alpha_i}}}.
+\end{equation}
+\begin{itemize}
+\item Dwie pary różniące się \emph{tylko} kontrastem: częstość/log-odds i~dwa prompty GPT. Kontrast pomaga w~obu \ra wniosek niezależny od metody. YAKE vs GPT zwykły = bez modelu vs LLM.
+\item GPT przeformułowuje (test 500 obr. CelebA): ,,woman with red hair'' \ra \emph{red-haired}; ,,black shirt / dark top / dark suit'' \ra \emph{dark clothing}. Nie wymyśla (pokrycie w~opisach). Wpływ tylko na kolumnę Acc.; scoring i~miary liczone z~obrazów. Decyzja: bez zmian, uwaga przy kolumnie Acc.
+\item Wspólny post-processing: lematyzacja, deduplikacja, usuwanie słów klasy (podobieństwo embeddingu do nazwy klasy), top-20. Bez tego metody różniłyby się ilością szumu, nie jakością.
+\item Dwa zestawy opisów: ClipCap (krótkie) i~F-2 MORE\_DETAILED (długie) -- ranking ekstraktorów może się odwrócić. 5 × 2 = 10 przebiegów/zbiór, 2 z~API.
+\item Opcje \plan{1.3.1}: słownik + scoring bez captioningu (P2; czy captioning w~ogóle potrzebny), KeyBERT + MMR (P3). Odrzucone: KeyBERT z~CLIP (zamknięte koło), TF-IDF/$\chi^2$, RAKE/TextRank, lokalne LLM, SpLiCE/VisDiff (osobne systemy).
+\end{itemize}
+
+\subsection{Scoring}\label{sec:scoring}
+\begin{itemize}
+\item \textbf{CLIP ViT-B/32}, ,,a photo of a [słowo]'', wzór~\eqref{eq:clipscore} -- baseline;
+\item \textbf{CLIP ViT-L/14} -- wielkość modelu;
+\item \textbf{ensemble szablonów} (,,a photo of [w]'', ,,a photo with [w]'', ,,[w]'', \ldots) -- przymiotniki;
+\item \textbf{VQA gpt-6-luna} -- obraz + lista słów, zwraca widoczne; wzór~\eqref{eq:vqascore}. Są wyniki gpt-4o-mini. \UW{kod zapisuje same odsetki (\texttt{wrong\_ratios}, \texttt{correct\_ratios}) -- różnicę trzeba policzyć.}
+\end{itemize}
+Pytania: B/32 vs L/14, pojedynczy vs ensemble, embeddingi vs VLM; B/32 \ra L/14
+\ra VQA = rosnąca siła. SigLIP \cite{zhai2023siglip} nie jest scorerem -- to
+model oceniający (P@10).
+
+\textbf{AUROC obok różnicy średnich} (każdy wariant CLIP, te same podobieństwa):
+\begin{equation}\label{eq:auroc-slowa}
+\mathrm{AUROC}_c(w) = \Pr\big[\mathrm{sim}(x_{\text{w}}, w) > \mathrm{sim}(x_{\text{c}}, w)\big],
+\quad x_{\text{w}} \sim D^{c}_{\text{wrong}},\; x_{\text{c}} \sim D^{c}_{\text{correct}}.
+\end{equation}
+Stała skala \ra B/32 i~L/14 porównywalne wprost; główny, interpretowalny wynik.
+Ograniczenie: bias tylko na części błędów (np. 20\%) \ra AUROC umiarkowane
+mimo trafnego słowa. Wszystkie scorery na wspólnej liście kandydatów (suma
+z~ekstraktorów) \ra oceniam sam ranking; 4 przebiegi/zbiór. Opcje
+\plan{1.4.2}: score tekstowy z~log-odds (P2), VQAScore (P3).
+
+\section{Miary oceny etapu 1}\label{sec:miary-oceny}
+Automatyczne, te same dla każdej konfiguracji. Trzy miary wymagają GT
+atrybutu (jest we wszystkich zbiorach), plus kontrola DRO i~koszt. Na zbiorach
+z~markerem -- osobno dla każdego biasu.
+
+\subsection{Jakość etykiet grup względem prawdziwego atrybutu}\label{sec:pseudo}
+Miara główna.
+\begin{itemize}
+\item Słowa stałą regułą, bez ręcznej selekcji: score $> 1{,}0$ (jak w~pracy) albo top-5 po usunięciu słów klasy. Słowa z~błędów klasy 0 = wartość A, klasy 1 = wartość B.
+\item Zero-shot CLIP jak w~etapie~2 \ra wartość atrybutu dla każdego obrazu \ra porównanie z~\texttt{spurious}.
+\item Per klasa: AUROC wykrycia grupy mniejszościowej (score obrazu = różnica podobieństw do obu wzorców) + zbalansowana dokładność; CI z~bootstrapu \cite{efron1994bootstrap}.
+\item Dlaczego: jedna liczba na konfigurację, ta sama ocena co w~pracy (rys.~5 tam) \ra baseline porównywalny, mierzy to, czego używa etap~2. To przyrząd pomiarowy, nie zamiennik ręcznego wyboru.
+\item Stan: pseudo-etykiety dla WB i~CelebA są (słowa ręczne); brak automatycznego \texttt{class\_keywords\_all} i~porównania z~GT.
+\end{itemize}
+
+\subsection{Precyzja słów biasowych P@10}\label{sec:p10}
+\begin{itemize}
+\item Słowo ,,biasowe'', jeśli: (1) Bias-AUROC $> 0{,}7$ (podobieństwo słowa do obrazów val oddziela prawdziwe wartości atrybutu) i~(2) właściwy kierunek.
+\item P@10 = odsetek takich słów w~top-10 klasy \ra pokazuje szum (\emph{bird}, \emph{hair}, artefakty captionera) \ra najlepiej różnicuje ekstraktory.
+\item Bias-AUROC liczony SigLIP-em, nie CLIP-em (podrozdz.~\ref{sec:cyrkularnosc}).
+\end{itemize}
+
+\subsection{Dokładność najgorszej grupy po GroupDRO}
+Najbardziej bezpośrednio: czy lepsze słowa \ra lepszy model. Drogo (trening WB
+= kilka godzin) \ra tylko 2--3 konfiguracje: baseline, najlepsza, ew.
+pośrednia (podrozdz.~\ref{sec:etap2}).
+
+\subsection{Miara dla zbiorów bez znanego atrybutu}\label{sec:luka-miara}
+\textbf{Warunkowo} -- tylko jeśli dojdzie zbiór bez GT i~tylko dla niego.
+\begin{enumerate}
+\item etap~1 na całym val;
+\item na \textbf{teście}: obrazy klasy $c$ sortowane po podobieństwie do $w$ (SigLIP, stały szablon); top~20\% = podgrupa $w$;
+\item luka = acc(reszta klasy) $-$ acc(podgrupa $w$); wynik = średnia luka top-5 słów każdej klasy, CI z~bootstrapu.
+\end{enumerate}
+Słowa klasy \ra luka $\approx 0$ (szum obniża wynik). Test zamiast val, bo
+słowa trafiły na listę, bo towarzyszą błędom w~val (praca źródłowa: te same
+obrazy i~ten sam CLIP, $r=-0{,}95$). Ograniczenia: mierzy związek z~błędami,
+nie pozorność (\emph{blurry}, \emph{dark}); niezwalidowana na GT \ra
+wskazówka. Odrzucony podział val na pół (mniej błędów, brak porównywalności).
+
+\subsection{Kontrola na modelu po redukcji biasu}
+B2T na klasyfikatorach GroupDRO (prawdziwe etykiety) powinien dać wyraźnie
+gorsze miary niż na ERM. Jeśli nie -- miara mierzy coś innego niż bias.
+
+\subsection{Koszt}
+Czas GPU i~koszt API na 1000 obrazów (zmierzone wartości: podrozdz.~\ref{sec:projekt}).
+
+\subsection{Miary odrzucone}
+MRR, nDCG (= P@10); ocena przez LLM i~ręczne oznaczanie na ślepo (P@10
+automatyczne, LLM ma problemy z~podrozdz.~\ref{sec:cyrkularnosc}); AUROC
+podgrupy na tych samych danych. Opcjonalnie (P3): stabilność (Jaccard top-k),
+obrazy kontrfaktyczne ze Stable Diffusion.
+
+\section{Etap 2: trening bez biasu}\label{sec:etap2}
+\begin{itemize}
+\item \textbf{Pseudo-etykiety}: lista słów per wartość atrybutu (\texttt{class\_keywords\_all}); słowo × szablony ImageNet + szablony zbioru (,,bird on a [w]'') \ra tysiące zdań \ra zanurzenia CLIP RN50, normalizacja, średnia \ra jeden wzorzec na wartość. Obraz \ra bliższy wzorzec. Zero-shot, nic nie trenowane. Słowa wybierane ręcznie z~wyników etapu~1 (wiedza domenowa).
+\item \textbf{GroupDRO}: $g = 2y + a$ (4 grupy); ResNet-50 \cite{he2016resnet} z~ImageNet; SGD, moment 0,9, lr $10^{-5}$. WB: L2 = 1, do 300 epok, patience 50. CelebA: L2 = 0,1, do 50 epok, patience 10. Losowanie odwrotnie do liczności grupy, $\eta = 0{,}01$ (wzór~\eqref{eq:gdro}). Wybór modelu po WGA na val; val/test z~prawdziwymi etykietami. 1 seed (3, jeśli czas).
+\item Punkty odniesienia: ERM; GroupDRO z~prawdziwymi etykietami (górna granica); GroupDRO z~etykietami z~baseline B2T.
+\item Zbiory z~markerem: 8 grup ($g = 4y + 2a + m$). Whac-A-Mole \cite{li2023whacamole}: GroupDRO na prawdziwych etykietach samego 1.~biasu / samego markera \ra B2T ponownie. \UW{\texttt{group\_dro.py} ma \texttt{num\_groups = 4} na sztywno; \texttt{infer\_group\_label.py} potrzebuje dwóch atrybutów.}
+\item Alternatywy (P3): reweighting, DFR, JTT.
+\end{itemize}
+
+\section{Projekt eksperymentów i środowisko}\label{sec:projekt}
+
+\subsection{Strategia}
+\begin{enumerate}
+\item One-factor-at-a-time od baseline -- jeden krok zmieniany, reszta bazowa (pełna siatka za droga);
+\item 1--2 najlepsze warianty z~kroku \ra kombinacje (czy zyski się sumują);
+\item 2--3 najlepsze konfiguracje \ra etap~2.
+\end{enumerate}
+
+\subsection{Stałe warunki}
+\begin{itemize}
+\item WB i~CelebA, klasyfikatory ERM; GroupDRO jako kontrola. Słowa z~val; test tylko w~etapie~2 (wyjątek: luka bez GT). Wszystko na całym val (CelebA: 19\,867 obrazów).
+\item Powtarzam tylko to, co losowe. Etap~1 deterministyczny (ClipCap, F-2 beam search, YAKE, noun chunks, log-odds, CLIP) \ra 1 przebieg. Niepewność z~małej liczby błędów \ra bootstrap. P@10 skacze co 0,1 \ra różnica 0,1 = brak różnicy.
+\item MultiCap i~GPT: 1 przebieg (cache = odtwarzalność z~plików) -- ograniczenie. P3: MultiCap 3 seedy, ekstrakcja GPT 3×.
+\item Zbiory z~markerem (RQ4): zawsze cały val -- przy małej próbce klasa może nie mieć błędów.
+\end{itemize}
+
+\textbf{Koszt API -- zmierzony} (gpt-6-luna, 06.12.2026, 0,10 / 0,50 USD za 1M
+tokenów; tab.~\ref{tab:koszt-api}, rys.~\ref{rys:koszt-api}).
+
+\begin{table}[ht]
+\caption{Zmierzony koszt zapytań gpt-6-luna (CelebA: 500 obrazów val, Waterbirds: 100 obrazów val; VQA na Waterbirds szacowane)}
+\label{tab:koszt-api}
+\centering\small
+\begin{tabular}{llllr}
+\toprule
+Krok & Zbiór & Tokeny we / wy & Koszt / 1000 obr. & Pełny przebieg \\
+\midrule
+Captioning & CelebA & 101 / 19 & 0,020 USD & ok. 0,39 USD \\
+Captioning & Waterbirds & 264 / 22 & 0,037 USD & ok. 0,045 USD \\
+VQA (20 słów / klasę) & CelebA & 196 / 18 & 0,029 USD & ok. 0,57 USD \\
+VQA (20 słów / klasę) & Waterbirds & ok. 360 / 18 & ok. 0,045 USD & ok. 0,05 USD \\
+Ekstrakcja & oba & 170--290 / 66--76 & -- & $<$ 0,01 USD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki,
+  xbar, bar width=7pt, width=0.75\textwidth, height=45mm,
+  xmin=0, xmax=0.05, xtick={0,0.01,0.02,0.03,0.04,0.05}, xlabel={koszt na 1000 obrazów [USD]},
+  xmajorgrids, ymajorgrids=false, axis y line*=left, axis x line*=bottom,
+  scaled x ticks=false, xticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma},
+  ytick={1,2,3,4}, yticklabels={Captioning CelebA, Captioning WB, VQA CelebA, VQA WB (szac.)},
+  y dir=reverse,
+  nodes near coords, every node near coord/.append style={font=\scriptsize, /pgf/number format/.cd, fixed, precision=3, use comma},
+  enlarge y limits=0.2]
+\addplot[slupekA] coordinates {(0.020,1) (0.037,2) (0.029,3) (0.045,4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Koszt API gpt-6-luna na 1000 obrazów (dane z~tab.~\ref{tab:koszt-api}); obraz Waterbirds to ok. 210 tokenów, CelebA ok. 45}
+\label{rys:koszt-api}
+\end{figure}
+
+\begin{itemize}
+\item Wszystkie przebiegi GPT z~planu razem: kilka USD. \UW{w~raporcie stoi ,,przebieg CelebA kosztuje kilka dolarów'' -- poprawić na $<$1~USD.}
+\item Czas: sekwencyjnie ok. 1,06~s/zapytanie (ok. 5,8~h na CelebA); z~\texttt{--api\_workers 8} ok. 0,18~s/obraz \ra ok. 1~h CelebA, ok. 4~min WB. Koszt każdego przebiegu w~\texttt{usage.json(l)}.
+\end{itemize}
+
+\subsection{Tabela wyników}
+Jedna zbiorcza tabela: Captioner | Ekstraktor | Scorer | AUROC pseudo-etykiet |
+P@10 | WGA po GroupDRO | koszt/1000 (tab.~\ref{tab:wyniki-etap1} w~rozdz.~\ref{rozdz:etap1}).
+
+\subsection{Środowisko obliczeniowe}
+RTX 4070 Laptop (8~GB), 16~GB RAM, Windows~11, Python 3.11, PyTorch, uv. API
+OpenAI: gpt-6-luna, gpt-5.6-luna (wstępnie), gpt-4o(-mini). Pamięć karty
+zdecydowała o~modelach lokalnych (F-2 large z~zapasem, większe VLM tylko
+z~kwantyzacją). Kod B2T z~repo autorów, rozszerzony o~warianty, zbiory
+i~skrypty treningu. Wyniki w~\texttt{outputs/} w~ścieżce = konfiguracji
+(zbiór / klasyfikator / liczba obrazów / captioner / ekstraktor / scorer);
+opisy i~słowa cache'owane (ważne przy API).
+
+\section{Wnioski i uwagi}
+\begin{itemize}
+\item Etap~1 = 3 kroki × mały zestaw wariantów; porównanie siły modeli (ClipCap / F-2 / GPT; YAKE / log-odds / GPT; B/32 / L/14 / VQA) i~zmian bez wymiany modelu.
+\item Miary automatyczne, model oceniający $\neq$ scorer; etap~2 sprawdza kilka konfiguracji.
+\item Główne ograniczenie: miary działają tylko przy znanym atrybucie; dla zbioru bez GT -- luka dokładności, warunkowo.
+\end{itemize}

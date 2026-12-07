@@ -1,0 +1,229 @@
+% =====================================================================
+% ROZDZIAŁ 1 --- PRZEGLĄD LITERATURY (brudnopis)
+% =====================================================================
+
+\chapter{Przegląd literatury}\label{rozdz:literatura}
+
+Kolejność: pojęcia i~notacja \ra metody wykrywania biasu wg nadzoru \ra B2T
+\ra modele w~krokach B2T \ra redukcja biasu \ra ocena wykrytych opisów.
+
+\section{Korelacje pozorne i uczenie na skróty}\label{sec:korelacje}
+
+\subsection{Pojęcie korelacji pozornej}\label{sec:definicje}
+\begin{itemize}
+\item Simon \cite{simon1954spurious}: korelacja pozorna = wynika z~trzeciej zmiennej, nie z~zależności przyczynowej. Definicja strukturalna, nie o~sile -- może być dowolnie silna.
+\item ML: uczenie na skróty \cite{geirhos2020shortcut}. ERM nie ma powodu wybrać cechy przyczynowej; łatwiejsza cecha wygrywa. Simplicity bias \cite{shah2020simplicity}.
+\item Skutek widać dopiero, gdy korelacja przestaje obowiązywać: zmiana rozkładu \cite{muandet2013domain, hendrycks2019benchmarking, hendrycks2021manyfaces} albo rzadka podgrupa.
+\item Pojęcie biasu: \cite{parraga2023fairness} (przesunięcie / indukcyjny / korelacyjny); przegląd \cite{mehrabi2021survey}.
+\item \textbf{Ważne dla całej pracy:} definicja przyczynowa (Simon) $\neq$ behawioralna (atrybut skorelowany z~błędem). Rozmycie, ciemność \ra błędy, ale to nie korelacja pozorna. Korelacja, której model nie użył \ra brak błędów. Metody wykrywają bias behawioralnie, o~pozorności decyduje człowiek.
+\end{itemize}
+
+\subsection{Struktura grupowa zbiorów danych}
+Notacja za \cite{sagawa2019dro}: obraz $x$, klasa $y \in \mathcal{Y}$, atrybut
+$a \in \mathcal{A}$, grupa $g=(y,a)$.
+\begin{equation}
+\mathrm{acc}(f, g) := \mathbb{E}_{(x,y) \sim P(\cdot \mid g)}\left[\mathbb{1}\{f(x) = y\}\right],
+\qquad
+\mathrm{WGA}(f) := \min_{g} \mathrm{acc}(f, g). \label{eq:wga}
+\end{equation}
+WGA = standard odporności; przy nierównych grupach wysoka średnia może ukrywać
+ignorowane grupy. Ale wymaga $a$ dla każdego obrazu -- dokładnie tej wiedzy,
+której brak motywuje wykrywanie biasu.
+
+\subsection{Zbiory referencyjne}
+\begin{itemize}
+\item \textbf{Waterbirds} \cite{sagawa2019dro}: CUB-200-2011 \cite{wah2011cub} + Places \cite{zhou2017places}; klasa wodny/lądowy, atrybut tło; 95\% zgodności w~train; syntetyczny, bias znany z~konstrukcji.
+\item \textbf{CelebA} \cite{liu2015celeba}: 40 atrybutów; klasa blond / nie blond, atrybut płeć; blond mężczyźni ok. 6\%; korelacja naturalna, nie wprowadzona.
+\item ImageNet \cite{deng2009imagenet} (+ warianty \cite{hendrycks2021manyfaces, hendrycks2019benchmarking}), Dollar Street \cite{rojas2022dollarstreet}, FairFace \cite{karkkainen2021fairface} -- brak pełnych etykiet atrybutów \ra nie nadają się jako punkt odniesienia.
+\end{itemize}
+
+\subsection{Wiele biasów naraz}\label{sec:wiele-biasow}
+Whac-A-Mole \cite{li2023whacamole}: usunięcie jednego skrótu często wzmacnia
+inny; zbiór UrbanCars (tło + obiekt współwystępujący). Pytanie dla wykrywania:
+czy metoda znajduje wszystkie biasy, czy tylko najsilniejszy? UrbanCars trzeba
+generować samemu \ra w~pracy własne zbiory z~markerem (podrozdz.~\ref{sec:marker}).
+
+\section{Metody wykrywania biasu}\label{sec:wykrywanie}
+Porządek wg wymaganego nadzoru -- od niego zależy, czy metoda działa na
+zbiorze, o~którym nic nie wiadomo.
+
+\begin{itemize}
+\item \textbf{Z~etykietami atrybutów} \cite{balakrishnan2021causal, buolamwini2018gender, manjunatha2019explicit, wang2020vibe}: pomiar acc w~grupach (np. komercyjne systemy gorzej dla ciemniejszej skóry \cite{buolamwini2018gender}). Wady: koszt anotacji, nie wykryje biasu, którego nikt nie przewidział.
+\item Sygnał z~modelu pomocniczego zamiast etykiet: \cite{li2022discover} (dwie sieci), \cite{zhao2023combating}. Poprawiają odporność, ale bez opisu -- podgrupa = zbiór indeksów.
+\item \textbf{Z~udziałem człowieka} \cite{singla2021salient, singla2021understanding, li2021discover, jain2022missingness, zheng2025benchmarking}: Singla i~Feizi -- najsilniejsze neurony ResNet \cite{he2016resnet}, mapy aktywacji, anotator: cecha rdzeniowa (skrzydła motyla) czy poboczna (kwiaty). Czytelne, ale się nie skaluje.
+\item \textbf{Modele wizualno-językowe} \cite{eyuboglu2022domino, jain2022distilling, zhang2022drml, zhang2024discover}: Jain i~in. -- SVM w~przestrzeni CLIP oddziela błędne od poprawnych, kierunek błędu, najbliższy podpis z~listy. Wady: słownik zamknięty, jeden kierunek \cite{zhang2024discover}. Domino: kilka grup błędów.
+\item \textbf{Nienadzorowane} \cite{barbano2022unsupervised, krishnakumar2021udis, giloni2022benn, park2024selfsupervised}: bez etykiet klas, więc bez pojęcia błędu; najtrudniejsza interpretacja.
+\end{itemize}
+\textbf{Wspólne ograniczenie:} wynik (indeksy, klaster, kierunek, mapa) musi
+zinterpretować człowiek. Zdanie ,,model myli się, gdy w~tle jest woda'' trzeba
+ułożyć samemu \ra kosztowne, zależne od analityka, trudne do powtórzenia.
+
+\section{Opis biasu w języku naturalnym}\label{sec:jezyk}
+
+\subsection{Metoda Bias-to-Text}\label{sec:b2t}
+B2T \cite{kim2024b2t}: definicja behawioralna (atrybut częsty wśród błędów
+klasy $y$ = bias klasy $y$). Potrzebny val z~etykietami klas i~same predykcje
+\ra czarna skrzynka, bez douczania. Per klasa: $D_{\text{wrong}}$,
+$D_{\text{correct}}$. Trzy kroki (rys.~\ref{rys:b2t-oryginal}):
+\begin{itemize}
+\item \textbf{captioning}: ClipCap \cite{mokady2021clipcap} (zanurzenie CLIP + dekoder językowy);
+\item \textbf{ekstrakcja}: YAKE \cite{campos2020yake} + normalizacja WordNet \cite{miller1995wordnet} \ra kandydaci $\mathcal{K}$;
+\item \textbf{scoring}: CLIP score
+\begin{equation}\label{eq:clipscore}
+s_{\text{CLIP}}(a) := \mathrm{sim}(a, D_{\text{wrong}}) - \mathrm{sim}(a, D_{\text{correct}}),
+\qquad
+\mathrm{sim}(a, D) := \frac{1}{|D|} \sum_{x \in D} f_{\text{image}}(x)^{\top} f_{\text{text}}(a),
+\end{equation}
+w~kodzie $\times 100$, szablon ,,a photo of a [słowo]''.
+\end{itemize}
+Odjęcie poprawnych usuwa słowa wspólne dla klasy (\emph{bird}, \emph{species}
+dostają ok. 0 albo mniej).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  box/.style={draw=inkSec, rounded corners=2pt, align=center, font=\footnotesize, minimum height=10mm, text width=22mm},
+  dat/.style={box, fill=gridc!60},
+  arr/.style={-{Stealth[length=2mm]}, inkSec}]
+\node[dat] (val) {zbiór walid.\\+ klasyfikator};
+\node[box, right=of val] (cap) {\textbf{captioning}\\ClipCap};
+\node[box, right=of cap] (ext) {\textbf{ekstrakcja}\\YAKE};
+\node[box, right=of ext] (sco) {\textbf{scoring}\\CLIP ViT-B/32};
+\node[dat, right=of sco] (rank) {ranking słów\\per klasa};
+\draw[arr] (val) -- node[above, font=\scriptsize]{błędne} (cap);
+\draw[arr] (cap) -- (ext);
+\draw[arr] (ext) -- node[above, font=\scriptsize]{$\mathcal{K}$} (sco);
+\draw[arr] (sco) -- (rank);
+\draw[arr] (val.south) -- ++(0,-5mm) -| node[pos=0.25, below, font=\scriptsize]{błędne i~poprawne obrazy} (sco.south);
+\end{tikzpicture}
+\caption{Metoda B2T w~wersji z~pracy źródłowej (szkic)}
+\label{rys:b2t-oryginal}
+\end{figure}
+
+\subsection{Wyniki i zastosowania}
+\begin{itemize}
+\item Słowa odtwarzają znane biasy: CelebA blond -- \emph{man} (1,22); Waterbirds wodne -- \emph{forest} (2,12), \emph{woods} (1,94); lądowe -- \emph{ocean} (3,41), \emph{beach} (2,83) \cite{kim2024b2t}. Też słowa szczegółowsze niż etykieta (\emph{bamboo}) i~nowe biasy w~ImageNet / Dollar Street.
+\item Zastosowania: (1) etykiety grup \ra GroupDRO \cite{sagawa2019dro, rahimian2019dro}: WGA 90,4 (CelebA) i~90,7 (Waterbirds) $\approx$ prawdziwe etykiety (90,0 i~89,9); (2) modyfikacja zapytań zero-shot \cite{zhang2022contrastive}; (3) porównywanie modeli; (4) diagnostyka etykiet.
+\item Dodatek pracy: porównanie ekstraktorów -- jakościowe, bez captioningu i~scoringu.
+\end{itemize}
+
+\subsection{Ograniczenia zgłaszane w literaturze}
+\begin{itemize}
+\item Zależność od modeli pomocniczych: słowo z~obrazu czy z~nawyku captionera?
+\item Słabe w~domenach specjalistycznych (medycyna, satelity) \cite{kim2024b2t}.
+\item Tylko biasy obecne w~val; brak gwarancji pełności.
+\item \textbf{Dla tej pracy najważniejsze:} brak ilościowych miar jakości słów (podrozdz.~\ref{sec:ocena}).
+\end{itemize}
+
+\subsection{Zestawienie porównawcze}
+\begin{table}[ht]
+\caption{Porównanie rodzin metod wykrywania biasu}
+\label{tab:porownanie-metod}
+\centering\small
+\begin{tabular}{|p{0.16\textwidth}|p{0.14\textwidth}|p{0.13\textwidth}|p{0.17\textwidth}|p{0.19\textwidth}|}
+\hline
+\textbf{Rodzina} & \textbf{Nadzór} & \textbf{Słownik} & \textbf{Wynik} & \textbf{Ocena} \\ \hline
+Etykiety atrybutów \cite{buolamwini2018gender, wang2020vibe} & pełne etykiety $a$ & zamknięty & różnica acc w~grupach & bezpośredni pomiar \\ \hline
+Bez etykiet grup \cite{liu2021jtt, nam2020lff, sohoni2020george, zhang2022cnc} & etykiety klas & brak opisu & indeksy / klaster & WGA \\ \hline
+Z~człowiekiem \cite{singla2021salient, li2021discover} & anotacja per klasa & otwarty (człowiek) & mapa, opis & anotatorzy \\ \hline
+VLM \cite{jain2022distilling, eyuboglu2022domino} & etykiety klas & zamknięty & kierunek + opis & zgodność z~oczekiwaniem \\ \hline
+Nienadzorowane \cite{barbano2022unsupervised, giloni2022benn} & brak & brak opisu & klaster & pośrednio \\ \hline
+B2T \cite{kim2024b2t} & etykiety klas & otwarty & ranking słów & jakościowa; AUROC etykiet; korelacja z~AUROC podgrupy \\ \hline
+\end{tabular}
+\end{table}
+Wniosek z~tab.~\ref{tab:porownanie-metod}: nadzór coraz słabszy, słownik coraz
+bardziej otwarty, a~kolumna ,,ocena'' prawie się nie zmienia (pośrednio albo
+jakościowo).
+
+\section{Captioning, ekstrakcja słów kluczowych i scoring}\label{sec:kroki-lit}
+
+\subsection{Modele opisujące obrazy}
+\begin{itemize}
+\item \textbf{ClipCap} \cite{mokady2021clipcap}: prefiks z~CLIP \ra GPT-2. W~B2T wersja na Conceptual Captions \cite{sharma2018conceptual} (\UW{nie COCO}) -- alt-teksty z~internetu z~nazwami własnymi zamienionymi na ogólniki. Krótkie, jednozdaniowe, główny obiekt; tło rzadko; ludzie jak z~eventów (\emph{actress attends the premiere}).
+\item BLIP \cite{li2022blip, li2023blip2}, CoCa \cite{yu2022coca}: kontrastywne + generacja.
+\item \textbf{Florence-2} \cite{xiao2024florence2}: seq2seq, wiele zadań z~polecenia; FLD-5B (5,4 mld anotacji, 126 mln obrazów); trzy polecenia opisu \texttt{<CAPTION>}, \texttt{<DETAILED\_CAPTION>}, \texttt{<MORE\_DETAILED\_CAPTION>}; large = 0,77 mld parametrów.
+\item Duże VLM: LLaVA \cite{liu2023llava}, GPT \cite{openai2023gpt4} -- dowolny prompt (więc dochodzi wybór promptu); API = koszt za zapytanie i~zmiany modelu w~czasie.
+\end{itemize}
+
+\subsection{Ekstrakcja słów kluczowych}
+\begin{itemize}
+\item Częstość, YAKE \cite{campos2020yake} (cechy jednego dokumentu: częstość, pozycja, wielkość liter, różnorodność kontekstu). Obie patrzą tylko na błędne \ra \emph{bird} wysoko, usuwa je dopiero scoring.
+\item Log-odds z~priorem Dirichleta \cite{monroe2008fightin}: porównanie dwóch zbiorów tekstów; prior tłumi rzadkie słowa. W~B2T: błędne vs poprawne \ra kontrast już przy ekstrakcji. Frazy rzeczownikowe ze spaCy \cite{honnibal2020spacy}.
+\item LLM \cite{openai2023gpt4}: lista podpisów albo dwie listy z~pytaniem o~różnicę; zależy od promptu, koszt od długości.
+\end{itemize}
+
+\subsection{Scoring}
+\begin{itemize}
+\item CLIP score~\eqref{eq:clipscore} ma parametry stałe w~pracy: model (ResNet / ViT \cite{radford2021clip, dosovitskiy2021vit}; B2T: ViT-B/32; ViT-L/14 lepszy zero-shot; też OpenCLIP \cite{cherti2023openclip}, SigLIP \cite{zhai2023siglip}) i~szablon (ensemble szablonów poprawia zero-shot \cite{radford2021clip}; ,,a photo of a'' źle z~przymiotnikami: \emph{blurry}, \emph{dark}).
+\item Różnica średnich nie ma jednostki, skala zależy od modelu \ra AUROC \cite{fawcett2006roc}: P(losowy błędny bardziej podobny do słowa niż losowy poprawny); 0,5 = brak związku; ta sama skala dla każdego modelu.
+\item VQA \cite{antol2015vqa, liu2023llava, openai2023gpt4}: model mówi ,,tak/nie'' \ra $M \in \{0,1\}^{N\times K}$,
+\begin{equation}\label{eq:vqascore}
+s_{\text{VQA}}(k) := \tfrac{1}{|D_{\text{wrong}}|}\textstyle\sum_{x \in D_{\text{wrong}}} M_{xk} - \tfrac{1}{|D_{\text{correct}}|}\sum_{x \in D_{\text{correct}}} M_{xk}.
+\end{equation}
+Plus: czytelna jednostka (różnica odsetków), powrót do obrazów. Minus: koszt liniowy, odpowiedzi zależne przy wielu słowach w~jednym zapytaniu. Miękka wersja: VQAScore \cite{lin2024vqascore}.
+\item Ranking z~samego tekstu (log-odds na podpisach): prawie darmowy, zależy od captionera.
+\end{itemize}
+
+\subsection{Zależności między krokami}
+Captioner decyduje, co w~ogóle może się pojawić (brak tła w~opisach = brak
+tła na liście). Ekstraktor decyduje o~szczegółowości i~liczbie kandydatów;
+długi opis = większa szansa na drobny atrybut, ale więcej przypadkowych słów.
+Wariant kroku można porównać tylko przy ustalonych pozostałych. Systematycznego
+porównania trzech kroków w~literaturze brak.
+
+\section{Metody redukcji biasu}\label{sec:debiasing}
+
+\subsection{GroupDRO}
+ERM minimalizuje średnią stratę \ra rzadkie grupy mało ważą. GroupDRO
+\cite{sagawa2019dro}:
+\begin{equation}\label{eq:gdro}
+\min_{\theta} \max_{g \in \mathcal{G}} \mathbb{E}_{(x,y) \sim P(\cdot \mid g)} \left[\ell(f_\theta(x), y)\right],
+\end{equation}
+w~praktyce wagi $w_g \leftarrow w_g \exp(\eta \ell_g)$ + normalizacja.
+Potrzebna silna regularyzacja (L2, early stopping), inaczej przewaga nad ERM
+znika. Wymaga etykiet grup w~train i~(do wyboru modelu) w~val.
+
+\subsection{Metody bez etykiet grup}
+Wyrównanie liczności \cite{idrissi2022balancing} (proste, a~zbliżone do
+złożonych metod); JTT \cite{liu2021jtt} (większa waga błędów pierwszego
+modelu); LfF \cite{nam2020lff}; GEORGE \cite{sohoni2020george} (klastry);
+CNC \cite{zhang2022cnc} (kontrastywne); DFR \cite{kirichenko2023dfr}
+(douczenie ostatniej warstwy na małym zrównoważonym zbiorze -- minuty).
+
+\subsection{Etykiety grup z wykrytych słów}
+Słowa \ra zero-shot CLIP \ra wartość atrybutu dla każdego obrazu \ra GroupDRO.
+Jakość treningu zależy wprost od słów (szum \ra złe grupy \ra GroupDRO
+wzmacnia niewłaściwe). Val i~test z~prawdziwymi etykietami (w~pracy źródłowej
+i~tu); w~praktyce trzeba by je zastąpić.
+
+\section{Ocena jakości wykrytych opisów}\label{sec:ocena}
+
+\subsection{Stosowane sposoby oceny}
+\begin{enumerate}
+\item \textbf{Jakościowa} -- najczęstsza, najsłabsza; nie szereguje dwóch sensownie wyglądających list. Przekonywalność vs wierność \cite{jacovi2020faithfully}.
+\item \textbf{Porównanie z~prawdziwym atrybutem} (B2T: zero-shot \ra AUROC \cite{kim2024b2t}) -- ilościowa, mierzy to, czego używa trening; ale tylko kilka słów z~góry i~wymaga etykiet.
+\item \textbf{Korelacja z~zachowaniem klasyfikatora} (AUROC podgrupy vs CLIP score, $r=-0{,}95$) -- te same obrazy i~ten sam CLIP \ra korelacja częściowo z~konstrukcji; w~pracy uzasadnia CLIP score, nie porównuje wariantów.
+\item \textbf{Przez redukcję biasu} (WGA po GroupDRO) -- użyteczność, ale drogo i~miesza jakość słów z~treningiem.
+\end{enumerate}
+
+\subsection{Problem cyrkularności oceny}\label{sec:cyrkularnosc}
+Model wybierający słowa nie powinien ich oceniać. Znane z~NLP: LLM-as-judge
+\cite{zheng2023judging}, wpływ kolejności \cite{wang2023notfair}, preferowanie
+własnych odpowiedzi \cite{panickssery2024selfpreference}. W~B2T model, który
+wygenerował słowo, chętniej potwierdzi je na obrazie. \textbf{Założenie
+pracy: model oceniający $\neq$ scorer.}
+
+\subsection{Pełność i pokrycie}
+Nie wiadomo, ile biasów metoda pominęła. Częściowe wyjście: zbiory ze
+wstrzykniętym biasem o~znanej sile \cite{sagawa2019dro, li2023whacamole,
+zheng2025benchmarking} -- ale wnioski tylko o~biasach przewidzianych przez
+autora.
+
+\section{Wnioski i luka badawcza}\label{sec:luka}
+\begin{itemize}
+\item Postęp = mniej nadzoru + słownik otwarty; B2T robi interpretację w~ramach metody.
+\item Ocena nie nadąża: jakościowa nie szereguje, AUROC etykiet to kilka słów, korelacja z~podgrupą na tych samych danych, GroupDRO drogi. Żadna nie mówi, ile szumu jest na liście.
+\item Nikt nie sprawdził systematycznie wymiany modeli w~krokach B2T (modele z~2021) ani tego, czy B2T znajduje $>1$ bias.
+\item \textbf{Wkład pracy:} (1) automatyczne miary jakości listy, liczone innym modelem niż scorer, w~tym miara szumu; (2) porównanie wariantów każdego kroku, w~tym modeli różnej siły; (3) zbiory z~dwoma biasami + weryfikacja przez GroupDRO.
+\end{itemize}

@@ -1,0 +1,16 @@
+# Konfiguracja latexmk dla notatek (brudnopis raportu).
+# Użycie (w tym folderze): latexmk main.tex   |   latexmk -pvc main.tex
+# Bibliografia (biblio.bib) i strona tytułowa są brane z ../tex_report (wspólne z raportem).
+
+# BIBINPUTS -> ../tex_report. Pod Git Bash perl zwraca ścieżkę /c/..., której MiKTeX
+# nie rozumie, więc zamiana na C:/... i separator ';' na Windows.
+use Cwd 'abs_path';
+my $bibdir = abs_path('../tex_report');
+$bibdir =~ s{^/([a-zA-Z])/}{$1:/};
+my $sep = ($^O =~ /MSWin32|msys|cygwin/) ? ';' : ':';
+$ENV{'BIBINPUTS'} = $bibdir . $sep . ($ENV{'BIBINPUTS'} // '');
+
+$pdf_mode = 1;        # pdfLaTeX (jak raport)
+$out_dir  = 'build';  # pliki pomocnicze i PDF trafiają do build/
+$pdflatex = 'pdflatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';
+$bibtex_use = 2;      # uruchamiaj bibtex zawsze (biblio.bib leży poza tym folderem)

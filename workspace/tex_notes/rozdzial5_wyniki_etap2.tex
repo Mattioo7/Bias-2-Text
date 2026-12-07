@@ -1,0 +1,106 @@
+% =====================================================================
+% ROZDZIAŁ 5 --- WYNIKI ETAPU 2 (brudnopis)
+% Stan: brak przebiegów GroupDRO dla konfiguracji z etapu 1.
+% =====================================================================
+
+\chapter{Wyniki etapu 2}\label{rozdz:etap2}
+
+RQ5: czy słowa ocenione wyżej w~etapie~1 dają lepszy model po GroupDRO?
+Najpierw WB i~CelebA, potem zbiory z~dwoma biasami.
+
+\section{GroupDRO z pseudo-etykietami}\label{sec:gdro}
+\begin{itemize}
+\item 2--3 konfiguracje z~etapu~1 (podrozdz.~\ref{sec:kombinacje}) \ra słowa \ra etykiety grup na train \ra GroupDRO (ustawienia z~podrozdz.~\ref{sec:etap2}).
+\item WGA różni się między ziarnami o~kilka p.p. \ra przy 1 ziarnie małe różnice nierozstrzygające. \WYNIK[: liczba ziaren]
+\item Odniesienie -- praca źródłowa (tab.~\ref{tab:gdro-praca}, rys.~\ref{rys:gdro-praca}): GroupDRO z~etykietami B2T $\ge$ z~prawdziwymi; autorzy tłumaczą to szumem w~prawdziwych etykietach.
+\end{itemize}
+
+\begin{table}[ht]
+\caption{Dokładność najgorszej grupy i~średnia (\%) na zbiorach testowych według pracy B2T \cite{kim2024b2t}}
+\label{tab:gdro-praca}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{CelebA} & \multicolumn{2}{c}{Waterbirds} \\
+Metoda & Najgorsza & Średnia & Najgorsza & Średnia \\
+\midrule
+ERM & 47,7 & 94,9 & 62,6 & 97,3 \\
+JTT & 81,5 & 88,1 & 83,8 & 89,3 \\
+GroupDRO z~etykietami B2T & 90,4 & 93,2 & 90,7 & 92,1 \\
+GroupDRO z~prawdziwymi etykietami & 90,0 & 93,3 & 89,9 & 91,5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki,
+  ybar=0pt, bar width=11pt, width=0.75\textwidth, height=55mm,
+  ymin=0, ymax=100, ylabel={dokładność najgorszej grupy [\%]},
+  xtick={1,2,3,4}, xticklabels={ERM, JTT, GroupDRO\\+ etykiety B2T, GroupDRO\\+ prawdziwe},
+  xticklabel style={align=center, font=\scriptsize}, enlarge x limits=0.15,
+  legend style={at={(0.5,1.03)}, anchor=south}]
+\addplot[slupekA] coordinates {(1,62.6) (2,83.8) (3,90.7) (4,89.9)};
+\addplot[slupekB] coordinates {(1,47.7) (2,81.5) (3,90.4) (4,90.0)};
+\legend{Waterbirds, CelebA}
+\end{axis}
+\end{tikzpicture}
+\caption{Dokładność najgorszej grupy na zbiorach testowych według pracy B2T (dane z~tab.~\ref{tab:gdro-praca})}
+\label{rys:gdro-praca}
+\end{figure}
+
+Własne wyniki -- tab.~\ref{tab:gdro-wyniki}; obok AUROC etykiet grup na train
+(czy lepsze etykiety \ra lepszy model).
+
+\begin{table}[ht]
+\caption{Wyniki GroupDRO dla konfiguracji z~etapu~1: AUROC etykiet grup na zbiorze uczącym oraz dokładność najgorszej grupy i~średnia (\%) na zbiorze testowym}
+\label{tab:gdro-wyniki}
+\centering\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Waterbirds} & \multicolumn{3}{c}{CelebA} \\
+Etykiety grup & AUROC & Najg. & Śr. & AUROC & Najg. & Śr. \\
+\midrule
+ERM (bez GroupDRO) & -- & \W & \W & -- & \W & \W \\
+prawdziwe & -- & \W & \W & -- & \W & \W \\
+B2T, bazowa & \W & \W & \W & \W & \W & \W \\
+B2T, najlepsza & \W & \W & \W & \W & \W & \W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\RYSUNEK{AUROC pseudo-etykiet z~etapu~1 (oś X) vs WGA po GroupDRO (oś Y) dla 2--3 konfiguracji + punkty odniesienia (ERM, prawdziwe etykiety)}
+\caption{Czy lepsze słowa dają lepszy model? (szkic)}
+\label{rys:gdro-vs-auroc}
+\end{figure}
+
+\WYNIK[: omówienie; czy kolejność wg miar etapu~1 = kolejność wg WGA]
+
+\section{Whac-A-Mole na zbiorach z markerem}\label{sec:whac}
+% [P2]
+\begin{itemize}
+\item Trzy warianty GroupDRO (prawdziwe etykiety): tylko 1.~bias (4 grupy), tylko marker (4 grupy), oba (8 grup, górna granica).
+\item Dla każdego luki z~podrozdz.~\ref{sec:erm}. Efekt Whac-A-Mole \cite{li2023whacamole} = usunięcie 1.~biasu zwiększa lukę markera.
+\item Potem B2T ponownie na modelach z~usuniętym jednym biasem -- czy na górze listy pojawia się drugi?
+\item Dodatkowo \plan{1.5.6}: ramka vs obiekt na WB (typ markera a~to, który bias dominuje); C25 vs C50 (więcej danych); P3 -- siła markera 80 / 95\% (\texttt{--corr}), ramka na C25.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\RYSUNEK{luki (1.~bias, marker, oba) dla ERM i~trzech wariantów GroupDRO, WB + obiekt i~CelebA50 + obiekt -- jak rys.~\ref{rys:luki-erm}, ale dla każdego modelu}
+\caption{Efekt Whac-A-Mole: luki po usunięciu jednego biasu (szkic)}
+\label{rys:whac}
+\end{figure}
+
+\WYNIK[: luki dla trzech wariantów GroupDRO; listy słów B2T dla modeli z~usuniętym jednym biasem]
+
+\section{Wnioski i uwagi}
+\WYNIK[: odpowiedź na RQ5]
+
+Uwaga do interpretacji: val ma prawdziwe etykiety grup i~na nim wybierany jest
+model (jak w~pracy źródłowej). W~praktyce ich nie ma \ra wynik GroupDRO
+z~etykietami B2T to raczej górna granica tego, co da się osiągnąć bez
+ręcznych etykiet.

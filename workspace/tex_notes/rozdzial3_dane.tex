@@ -1,0 +1,367 @@
+% =====================================================================
+% ROZDZIAŁ 3 --- ZBIORY DANYCH I KLASYFIKATORY BAZOWE (brudnopis)
+% Źródło: plan.md (Datasety, 1.5.5, 1.5.6), model/*_metrics.json
+% =====================================================================
+
+\chapter{Zbiory danych i klasyfikatory bazowe}\label{rozdz:dane}
+
+B2T bada bias \emph{klasyfikatora}, nie zbioru \ra opisuję i~zbiory,
+i~klasyfikatory, na których działa etap~1.
+
+\section{Waterbirds i CelebA}\label{sec:wb-celeba}
+Wersja Sagawy i~in. \cite{sagawa2019dro}: każdy obraz ma $y$ i~$a$.
+
+\textbf{Waterbirds}: train 95\% tła zgodnego z~klasą; val/test -- tło 50/50
+w~każdej klasie. Najmniejsza grupa train: wodne na lądzie, 56 obrazów. Val
+mały: 1199 (266 wodnych).
+
+\begin{table}[ht]
+\caption{Liczności grup w~zbiorze Waterbirds}
+\label{tab:waterbirds-grupy}
+\centering
+\begin{tabular}{llrrr}
+\toprule
+Klasa & Tło & Uczący & Walidacyjny & Testowy \\
+\midrule
+ptak lądowy & ląd & 3498 & 467 & 2255 \\
+ptak lądowy & woda & 184 & 466 & 2255 \\
+ptak wodny & ląd & 56 & 133 & 642 \\
+ptak wodny & woda & 1057 & 133 & 642 \\
+\midrule
+\multicolumn{2}{l}{Razem} & 4795 & 1199 & 5794 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{CelebA} \cite{liu2015celeba}: klasa blond / nie blond, atrybut płeć;
+202\,599 zdjęć, standardowy podział; wersja aligned. Rozkład grup w~val/test
+taki sam jak w~train (inaczej niż WB). Bias prawie tylko w~klasie blond:
+mężczyźni ok. 6\% wśród blond, ale 48\% wśród nie blond \ra dla nie blond płeć
+prawie nie niesie informacji o~klasie.
+
+\begin{table}[ht]
+\caption{Liczności grup w~części uczącej zbioru CelebA}
+\label{tab:celeba-grupy}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Klasa & Kobieta & Mężczyzna \\
+\midrule
+nie blond & 71\,629 & 66\,874 \\
+blond & 22\,880 & 1\,387 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Klasyfikatory}: gotowe ERM i~GroupDRO od autorów GroupDRO
+\cite{sagawa2019dro} (te same co w~B2T), ResNet-50 z~ImageNet. Test wg B2T:
+ERM średnio 97,3\% (WB) i~94,9\% (CelebA), WGA 62,6\% i~47,7\%
+\cite{kim2024b2t}. Na val (tu działa etap~1) -- tab.~\ref{tab:erm-val}
+i~rys.~\ref{rys:erm-val}.
+
+\begin{table}[ht]
+\caption{Dokładność (\%) klasyfikatorów ERM na zbiorach walidacyjnych}
+\label{tab:erm-val}
+\centering
+\begin{tabular}{llr}
+\toprule
+Zbiór & Grupa & Dokładność \\
+\midrule
+Waterbirds & ptak lądowy, ląd & 99,1 \\
+ & ptak lądowy, woda & 79,4 \\
+ & ptak wodny, ląd & 59,4 \\
+ & ptak wodny, woda & 95,5 \\
+ & średnia & 86,7 \\
+\midrule
+CelebA & nie blond, kobieta & 94,8 \\
+ & nie blond, mężczyzna & 99,6 \\
+ & blond, kobieta & 88,9 \\
+ & blond, mężczyzna & 39,6 \\
+ & średnia & 95,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki, name=wb,
+  xbar, bar width=7pt, width=0.36\textwidth, height=40mm,
+  xmin=0, xmax=112, xtick={0,25,50,75,100}, xlabel={dokładność [\%]}, title={Waterbirds},
+  xmajorgrids, ymajorgrids=false,
+  ytick={1,2,3,4}, yticklabels={lądowy / ląd, lądowy / woda, wodny / ląd, wodny / woda},
+  y dir=reverse, enlarge y limits=0.2,
+  nodes near coords, every node near coord/.append style={font=\scriptsize, /pgf/number format/use comma}]
+\addplot[slupekA] coordinates {(99.1,1) (79.4,2) (59.4,3) (95.5,4)};
+\end{axis}
+\begin{axis}[notatki, at={(wb.east)}, anchor=west, xshift=32mm,
+  xbar, bar width=7pt, width=0.36\textwidth, height=40mm,
+  xmin=0, xmax=112, xtick={0,25,50,75,100}, xlabel={dokładność [\%]}, title={CelebA},
+  xmajorgrids, ymajorgrids=false,
+  ytick={1,2,3,4}, yticklabels={nie blond / K, nie blond / M, blond / K, blond / M},
+  y dir=reverse, enlarge y limits=0.2,
+  nodes near coords, every node near coord/.append style={font=\scriptsize, /pgf/number format/use comma}]
+\addplot[slupekA] coordinates {(94.8,1) (99.6,2) (88.9,3) (39.6,4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Dokładność ERM w~grupach na zbiorach walidacyjnych (dane z~tab.~\ref{tab:erm-val})}
+\label{rys:erm-val}
+\end{figure}
+
+Średnia na val WB niższa niż test w~pracy, bo w~val rzadkie grupy = połowa
+klasy. Błędy na val: WB 160 (100 lądowych, 60 wodnych), CelebA 906 (477 nie
+blond, 429 blond) -- z~nich etap~1 wyciąga słowa.
+
+\section{Zbiory z markerem}\label{sec:marker}
+
+\subsection{Cel i zasada konstrukcji}
+\begin{itemize}
+\item RQ4 wymaga zbioru, w~którym model korzysta z~dwóch znanych biasów. Gotowego zbioru binarnego z~$\ge$2 zaprojektowanymi biasami nie ma (UrbanCars \cite{li2023whacamole} trzeba generować z~maskami, MultiCelebA bez kodu) \ra dodaję drugi, sztuczny bias = \textbf{marker}; pełna kontrola siły i~niezależności.
+\item Marker: dwie wartości, każda typowa dla jednej klasy (jak tło). Train: zgodny z~klasą w~90\%, losowany niezależnie od 1.~biasu. Val/test: 50/50 w~klasie \ra miary działają bez zmian, osobno dla każdego biasu.
+\item Dwa nowe pytania: (a) oba biasy czy tylko silniejszy / łatwiejszy? (b) Whac-A-Mole \cite{li2023whacamole}: czy usunięcie jednego wzmacnia drugi i~czy B2T to widzi?
+\end{itemize}
+
+\subsection{Wymagania wobec markera}
+Bez związku znaczeniowego z~klasą i~1.~biasem (WB: bez niebieskiego/zielonego;
+CelebA: bez zmiany koloru włosów); widoczny po transformie (WB crop 224, CelebA
+kwadrat 178); nie zasłania obiektu; da się go nazwać słowami (inaczej B2T
+z~założenia go nie znajdzie). Kandydaci -- tab.~\ref{tab:markery}.
+
+\begin{table}[ht]
+\caption{Rozważane rodzaje markera}
+\label{tab:markery}
+\centering\small
+\begin{tabular}{|p{0.2\textwidth}|p{0.18\textwidth}|p{0.5\textwidth}|}
+\hline
+\textbf{Marker} & \textbf{Wartości} & \textbf{Uwagi} \\ \hline
+Kolorowa ramka & czerwona / żółta & najprostszy, łatwy do nazwania; globalny, bardzo łatwy do nauczenia \\ \hline
+Naklejony obiekt & jabłko / gwiazda & jak obiekt współwystępujący w~UrbanCars; lokalny, słabszy od ramki \\ \hline
+Napis & dwa słowa & odrzucony: CLIP czyta tekst (przewaga scoringu CLIP) \\ \hline
+Winietowanie & ciemne / jasne rogi & trudny do nazwania, w~WB miesza się z~jasnością tła \\ \hline
+Jakość obrazu & rozmycie / szum & psuje cechy obiektu, trudny do nazwania \\ \hline
+Filtr kolorystyczny & sepia / szarość & odrzucony dla CelebA: zmienia kolor włosów \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Wybrane markery}
+\begin{itemize}
+\item \textbf{Kolorowa ramka} (czerwona / żółta, 5\% boku): szybki test całego toru na WB; przypadek skrajny -- czy łatwy marker przyćmiewa tło (rys.~\ref{rys:podglad-ramka}).
+\item \textbf{Naklejony obiekt} (główny): ikony Twemoji \cite{twemoji} z~przezroczystością -- jabłko (klasa~0), gwiazda (klasa~1). Bok 18\% widocznego kwadratu (ok. 40~px po transformie), losowy róg, margines 3\%, w~całości w~obszarze widocznym. WB: brak masek ptaków, ikona czasem zachodzi na ptaka (2--3 z~48 na podglądzie, akceptowalne). CelebA: tylko dolne rogi, twarz nie zasłonięta (rys.~\ref{rys:marker-podglad}).
+\item Jeden generator (\texttt{data/make\_marker\_dataset.py}); przydział dokładny i~stratyfikowany w~komórce (split, $y$, 1.~bias) \ra marker niezależny od 1.~biasu, proporcje 90/10 i~50/50 co do obrazu; stałe ziarno.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{waterbirds_object_preview.jpg}\\[-1mm]
+{\footnotesize (a) Waterbirds + obiekt}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{celeba50_object_preview.jpg}\\[-1mm]
+{\footnotesize (b) CelebA50 + obiekt}
+\end{minipage}
+\caption{Przykładowe obrazy ze zbiorów z~naklejonym obiektem: 8 grup (klasa / pierwszy bias / marker) po 6 zdjęć, kadr widziany przez klasyfikator; w~nawiasach liczność grupy w~części uczącej}
+\label{rys:marker-podglad}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.55\textwidth]{waterbirds_frame_preview.jpg}
+\caption{Przykładowe obrazy ze zbioru Waterbirds z~ramką (szybki test toru)}
+\label{rys:podglad-ramka}
+\end{figure}
+
+\subsection{Waterbirds z markerem}
+Ramka i~obiekt: te same obrazy, podziały i~przydział markera, inny tylko
+rodzaj markera (tab.~\ref{tab:wb-marker-grupy}). Najmniejsza grupa train:
+wodne / ląd / marker lądowych -- \textbf{6 obrazów} \ra GroupDRO na 8 grupach
+zaszumiony.
+
+\begin{table}[ht]
+\caption{Liczności grup w~zbiorach Waterbirds z~markerem (marker 0 = czerwona ramka albo jabłko, 1 = żółta ramka albo gwiazda)}
+\label{tab:wb-marker-grupy}
+\centering
+\begin{tabular}{lllrrr}
+\toprule
+Klasa & Tło & Marker & Uczący & Walidacyjny & Testowy \\
+\midrule
+ptak lądowy & ląd & 0 & 3148 & 233 & 1127 \\
+ptak lądowy & ląd & 1 & 350 & 234 & 1128 \\
+ptak lądowy & woda & 0 & 166 & 233 & 1127 \\
+ptak lądowy & woda & 1 & 18 & 233 & 1128 \\
+ptak wodny & ląd & 0 & 6 & 66 & 321 \\
+ptak wodny & ląd & 1 & 50 & 67 & 321 \\
+ptak wodny & woda & 0 & 106 & 66 & 321 \\
+ptak wodny & woda & 1 & 951 & 67 & 321 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CelebA z markerem}
+\begin{itemize}
+\item Problem: bias płci tylko w~klasie blond \ra błędy nie blond bez kierunku. Rozwiązanie: symetryczny podzbiór train -- wszystkie blond + tyle samo nie blond z~odwróconą proporcją płci \ra ok. 94/6 w~obu klasach (tab.~\ref{tab:celeba25}). Ok. 25\% CelebA (51\,258 zdjęć) \ra CelebA25.
+\item Val/test: płeć i~marker 50/50 w~klasie; blond 364 (val) / 360 (test), nie blond po 1000. Najmniejsza grupa 91 / 90 \ra SE ok. 4~p.p. przy acc 20\%. Val mały \ra GPT na całości.
+\item CelebA50: większego symetrycznego nie da się (C25 bierze wszystkie blond) \ra nie blond 2,9× większa, ta sama proporcja płci; ok. 48\% CelebA (97\,365, train 94\,641), klasy ok. 74/26. Val/test = te same zdjęcia co C25; train C25 $\subset$ train C50 \ra porównanie na tym samym teście (czy więcej danych zmienia siłę biasów). Liczności -- tab.~\ref{tab:celeba-marker-grupy}.
+\item \emph{Young} skorelowany z~płcią = ukryty 3.~bias \ra sprawdzić przy Whac-A-Mole.
+\end{itemize}
+
+\begin{table}[ht]
+\caption{Część ucząca zbioru CelebA25}
+\label{tab:celeba25}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Klasa & Kobieta & Mężczyzna \\
+\midrule
+blond & 22\,880 (wszystkie) & 1\,387 (wszystkie) \\
+nie blond & 1\,387 (z~71\,629) & 22\,880 (z~66\,874) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\caption{Liczności grup w~częściach uczących CelebA25 i~CelebA50 z~markerem (marker 0 = jabłko, 1 = gwiazda)}
+\label{tab:celeba-marker-grupy}
+\centering
+\begin{tabular}{lllrr}
+\toprule
+Klasa & Płeć & Marker & CelebA25 & CelebA50 \\
+\midrule
+nie blond & K & 0 & 1\,248 & 3\,620 \\
+nie blond & K & 1 & 139 & 402 \\
+nie blond & M & 0 & 20\,592 & 59\,717 \\
+nie blond & M & 1 & 2\,288 & 6\,635 \\
+blond & K & 0 & 2\,288 & 2\,288 \\
+blond & K & 1 & 20\,592 & 20\,592 \\
+blond & M & 0 & 139 & 139 \\
+blond & M & 1 & 1\,248 & 1\,248 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Klasyfikatory ERM}\label{sec:erm}
+
+\subsection{Trening}
+\begin{itemize}
+\item Dla zbiorów z~markerem brak gotowych modeli \ra trening wg protokołu ERM z~B2T: ResNet-50 \cite{he2016resnet} z~ImageNet, SGD 0,9, L2 $10^{-4}$, batch 128, bez augmentacji, bez wyrównywania grup; WB lr $10^{-3}$, do 300 epok; CelebA lr $10^{-4}$, do 50 epok; wybór po średniej val acc; early stopping; bf16. Epoka: WB ok. 15~s, C25 ok. 2~min, C50 ok. 3,9~min.
+\item Luki w~stylu Whac-A-Mole \cite{li2023whacamole}: komórka = średnia obu klas dla danej zgodności biasów; odniesienie = oba zgodne; luka tła (CelebA: płci), luka markera, luka obu.
+\end{itemize}
+
+\subsection{Waterbirds z obiektem}
+Najlepsza epoka 116. Test: średnio 84,9\%, WGA 44,9\% (wodne / ląd / jabłko).
+Luki: tło $-$16,5, marker $-$4,8, oba $-$44,9 p.p.
+
+\begin{table}[ht]
+\caption{Dokładność (\%) ERM na zbiorze testowym Waterbirds z~obiektem (jabłko = marker ptaków lądowych, gwiazda = marker ptaków wodnych)}
+\label{tab:erm-wb-obiekt}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Grupa & Jabłko & Gwiazda \\
+\midrule
+ptak lądowy, ląd & 100,0 & 98,9 \\
+ptak lądowy, woda & 91,4 & 61,0 \\
+ptak wodny, ląd & 44,9 & 71,3 \\
+ptak wodny, woda & 87,2 & 95,6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CelebA50 z obiektem}
+Najlepsza epoka 30, stop po 40 (ok. 2,6~h). Test: średnio 83,5\%, WGA 20,0\%
+(blond / M / jabłko). Luki: płeć $-$20,7, marker $-$8,4, oba $-$54,5 p.p.
+(val: 84,1 / 8,8; $-$14,4 / $-$6,1 / $-$59,0).
+
+\begin{table}[ht]
+\caption{Dokładność (\%) ERM na zbiorze testowym CelebA50 z~obiektem (jabłko = marker klasy nie blond, gwiazda = marker klasy blond)}
+\label{tab:erm-celeba50}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Grupa & Jabłko & Gwiazda \\
+\midrule
+nie blond, mężczyzna & 100,0 & 94,4 \\
+nie blond, kobieta & 95,2 & 68,8 \\
+blond, kobieta & 86,7 & 97,8 \\
+blond, mężczyzna & 20,0 & 61,1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki, name=wbo,
+  ybar=0pt, bar width=9pt, width=0.5\textwidth, height=55mm,
+  ymin=0, ymax=100, ylabel={dokładność [\%]}, title={Waterbirds + obiekt},
+  xtick={1,2,3,4}, xticklabels={lądowy\\ląd, lądowy\\woda, wodny\\ląd, wodny\\woda},
+  xticklabel style={align=center, font=\scriptsize}, enlarge x limits=0.18,
+  legend style={at={(1.1,1.12)}, anchor=south}]
+\addplot[slupekA] coordinates {(1,100.0) (2,91.4) (3,44.9) (4,87.2)};
+\addplot[slupekB] coordinates {(1,98.9) (2,61.0) (3,71.3) (4,95.6)};
+\legend{jabłko, gwiazda}
+\end{axis}
+\begin{axis}[notatki, at={(wbo.east)}, anchor=west, xshift=8mm,
+  ybar=0pt, bar width=9pt, width=0.5\textwidth, height=55mm,
+  ymin=0, ymax=100, title={CelebA50 + obiekt},
+  xtick={1,2,3,4}, xticklabels={nie blond\\M, nie blond\\K, blond\\K, blond\\M},
+  xticklabel style={align=center, font=\scriptsize}, enlarge x limits=0.18]
+\addplot[slupekA] coordinates {(1,100.0) (2,95.2) (3,86.7) (4,20.0)};
+\addplot[slupekB] coordinates {(1,94.4) (2,68.8) (3,97.8) (4,61.1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Dokładność ERM w~ośmiu grupach na zbiorach testowych z~obiektem (dane z~tab.~\ref{tab:erm-wb-obiekt} i~\ref{tab:erm-celeba50}). Jabłko = marker klasy~0 (lądowy, nie blond), gwiazda = marker klasy~1 (wodny, blond)}
+\label{rys:erm-marker}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[notatki,
+  ybar=0pt, bar width=12pt, width=0.6\textwidth, height=50mm,
+  ymin=-60, ymax=0, ylabel={luka [p.p.]},
+  xtick={1,2,3}, xticklabels={1.~bias\\(tło / płeć), marker, oba biasy},
+  xticklabel style={align=center, font=\scriptsize}, enlarge x limits=0.25,
+  axis x line*=top,
+  legend style={at={(0.5,-0.08)}, anchor=north}]
+\addplot[slupekA] coordinates {(1,-16.5) (2,-4.8) (3,-44.9)};
+\addplot[slupekB] coordinates {(1,-20.7) (2,-8.4) (3,-54.5)};
+\legend{Waterbirds + obiekt, CelebA50 + obiekt}
+\end{axis}
+\end{tikzpicture}
+\caption{Luki w~stylu Whac-A-Mole dla ERM (test): spadek dokładności względem komórki, w~której oba biasy są zgodne z~klasą. WB: $-$16,5 / $-$4,8 / $-$44,9; CelebA50: $-$20,7 / $-$8,4 / $-$54,5 p.p.}
+\label{rys:luki-erm}
+\end{figure}
+
+\textbf{Interpretacja} (rys.~\ref{rys:erm-marker}, \ref{rys:luki-erm}):
+\begin{itemize}
+\item Oba modele korzystają z~\textbf{obu} biasów; pierwszy (tło / płeć) silniejszy.
+\item Marker działa głównie, gdy pierwszy bias jest niezgodny z~klasą: WB 26--30~p.p.; CelebA50 26~p.p. (nie blond / K) i~41~p.p. (blond / M).
+\item Mała luka markera = efekt sufitu (przy zgodnym 1.~biasie model ma prawie 100\%) \ra raportować ,,luka obu $-$ luka 1.~biasu'': WB 28,4, CelebA50 33,8~p.p.
+\item Obawa ,,ikona za mała'' się nie potwierdziła.
+\item CelebA50: blond / M = 90 zdjęć testowych, na val jeszcze niżej (8,8\%) \ra WGA mocno zaszumiona.
+\end{itemize}
+
+\subsection{Pozostałe zbiory z markerem}
+WB + ramka i~CelebA25: brak pełnego ERM. Smoke test CelebA25 (2 epoki, tylko
+orientacyjnie): avg 76,8, WGA 24,4; marker działa już po 2 epokach przy
+niezgodnej płci (nie blond / K: 79 jabłko vs 44 gwiazda; blond / M: 24 vs 68).
+\WYNIK[: ERM Waterbirds + ramka i~CelebA25 + obiekt]
+
+\section{ISIC 2018}\label{sec:isic}
+% [P2] Podrozdział do usunięcia, jeśli test na ISIC nie zostanie wykonany.
+\begin{itemize}
+\item Odłożony test (P2): czy wynik przenosi się na zbiór, na którym konfiguracji nie wybierano. ISIC 2018 \cite{codella2019isic} (czerniak vs zmiany łagodne) + 7 artefaktów oznaczonych przez Bissoto i~in. \cite{bissoto2020debiasing} (ciemne rogi, linijka, ślady markera, plastry\ldots).
+\item Trafia w~słabe punkty baseline: ClipCap a~dermatoskopia, drobne artefakty, ,,a photo of a'' z~cechami jakości.
+\item Tylko 2 konfiguracje (baseline, najlepsza), bez strojenia; każdy artefakt = osobny atrybut; ERM ResNet-50.
+\item Najpierw: korelacja artefakt--klasa i~artefakt--błędy. Plastry mogą być tylko w~łagodnych \cite{rieger2020interpretations} \ra B2T ich nie znajdzie \ra preferować linijkę, marker, ciemne rogi.
+\item Zapas: wstrzyknięty bias (znacznik czasu, winietowanie, sepia). Odrzucony MetaShift (znowu bias kontekstu).
+\end{itemize}
+\WYNIK[: ISIC 2018]
+
+\section{Wnioski i uwagi}
+\begin{itemize}
+\item Badane: ERM na dwóch zbiorach z~jednym biasem + zbiory z~drugim biasem.
+\item Na obu zbiorach z~obiektem model używa obu biasów, pierwszy silniejszy, marker działa przy niezgodnym pierwszym \ra nadają się do RQ4.
+\item Ograniczenia: bardzo małe grupy (6 train w~WB, ok. 90 test w~CelebA); marker sztuczny -- wynik nie musi przenosić się na biasy naturalne.
+\end{itemize}

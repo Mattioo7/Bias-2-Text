@@ -1,0 +1,78 @@
+% =====================================================================
+% WSTĘP (nienumerowany) --- brudnopis
+% =====================================================================
+
+\chapter*{Wstęp}
+\addcontentsline{toc}{chapter}{Wstęp}
+\markboth{Wstęp}{Wstęp}
+
+\paragraph{Motywacja.} Klasyfikatory obrazów mają bardzo wysoką średnią
+dokładność, ale średnia nie mówi, na jakich cechach model decyduje. Jeśli
+atrybut często występuje razem z~klasą i~jest łatwiejszy do rozpoznania niż
+sam obiekt, model uczy się atrybutu: uczenie na skróty
+\cite{geirhos2020shortcut}, a~zależność w~danych to korelacja pozorna
+\cite{simon1954spurious}. ,,Bias'' ma w~ML kilka znaczeń
+\cite{parraga2023fairness}; tu tylko obciążenie korelacyjne.
+
+\paragraph{Przykład.} Waterbirds \cite{sagawa2019dro}: ptaki z~CUB
+\cite{wah2011cub} naklejone na tła z~Places \cite{zhou2017places}; w~train
+95\% wodnych na wodzie i~95\% lądowych na lądzie. ERM: test 97,3\% średnio,
+ale ptaki wodne na lądzie tylko 62,6\% \cite{kim2024b2t} \ra model patrzy na
+tło. Miara: dokładność najgorszej grupy (WGA) \cite{sagawa2019dro}.
+
+\paragraph{Problem.} Do WGA trzeba znać atrybut i~jego wartość dla każdego
+obrazu. W~Waterbirds wiadomo z~konstrukcji, w~danych rzeczywistych nie.
+Metody wykrywania biasu (rozdz.~\ref{rozdz:literatura}) zwracają zwykle klaster,
+kierunek albo mapę aktywacji, które człowiek musi przełożyć na zdanie.
+
+\paragraph{B2T.} Bias-to-Text \cite{kim2024b2t} opisuje bias słowami: błędne
+obrazy \ra opisy ClipCap \cite{mokady2021clipcap} \ra słowa YAKE
+\cite{campos2020yake} \ra ocena CLIP \cite{radford2021clip} (podobieństwo do
+błędnych minus do poprawnych). Wynik: ranking słów, np. dla ptaków wodnych
+\emph{forest}, \emph{woods}. Słowa \ra etykiety grup \ra trening odporny.
+
+\paragraph{Luka.}
+\begin{itemize}
+\item Brak ilościowej oceny samej listy słów -- autorzy oceniają głównie jakościowo.
+\item Jedyna miara liczbowa (korelacja CLIP score z~dokładnością podgrupy) liczona na tych samych obrazach, na których wybrano słowa \ra zawyżona.
+\item Bez oceny nie da się stwierdzić, czy zmiana metody coś poprawia.
+\item B2T używa modeli z~2021 (ClipCap z~GPT-2, CLIP ViT-B/32). Dziś są Florence-2 \cite{xiao2024florence2} i~duże VLM przez API \ra naturalne pytanie: czy lepsze modele dadzą lepsze słowa?
+\item Przykład ze wstępnych eksperymentów: zbiór z~drugim biasem (ikona jabłka / gwiazdy) -- ClipCap pisze \emph{heart} zamiast jabłka, gwiazdy prawie nie widzi \ra drugi bias nie trafia na listę (podrozdz.~\ref{sec:dwa-biasy}).
+\end{itemize}
+
+\paragraph{Cel pracy.} Sprawdzić, czy silniejsze modele użyte w~krokach B2T
+lepiej wykrywają słowa kluczowe opisujące bias klasyfikatora obrazów. Do tego
+potrzebny zestaw automatycznych miar jakości listy słów -- proponowany w~pracy.
+
+\paragraph{Dwa etapy.} Etap~1: B2T odkrywa słowa, a~każdy krok (captioning,
+ekstrakcja, scoring) jest wymieniany na warianty. Etap~2: słowa z~kilku
+najlepszych konfiguracji \ra etykiety grup \ra GroupDRO \cite{sagawa2019dro};
+sprawdza, czy lepsze słowa dają lepszy model.
+
+\paragraph{Pytania badawcze.}
+\begin{enumerate}
+\item \textbf{Kryterium oceny:} czy miary automatyczne są spójne ze sobą i~z~kontrolą na modelu po redukcji biasu?
+\item \textbf{Siła modeli:} czy silniejszy model w~kroku (captioning, ekstrakcja, scoring) poprawia słowa i~gdzie zysk względem kosztu jest największy?
+\item \textbf{Czynniki poza modelem:} czy podobny zysk dają liczba i~długość opisów, prompt, kontrast przy ekstrakcji, szablon przy scoringu?
+\item \textbf{Wiele biasów:} czy B2T znajduje oba biasy, gdy model korzysta z~dwóch, czy tylko silniejszy?
+\item \textbf{Użyteczność:} czy słowa ocenione wyżej dają wyższą WGA po GroupDRO?
+\end{enumerate}
+Przy każdym eksperymencie: koszt (czas GPU, koszt API).
+
+\paragraph{Hipoteza robocza.} Silniejsze modele \ra lepsze słowa; największy
+zysk z~captioningu, bo to on decyduje, które pojęcia w~ogóle są kandydatami
+(dalsze kroki tylko wybierają).
+
+\paragraph{Zakres.}
+\begin{itemize}
+\item Zbiory ze znanym biasem: Waterbirds, CelebA \cite{liu2015celeba} (tło, płeć) + 4 zbiory kontrolowane z~drugim biasem (ramka / ikona).
+\item Bias jak w~B2T: atrybut skorelowany z~błędem (behawioralnie), węższe niż korelacja pozorna w~sensie przyczynowym (podrozdz.~\ref{sec:korelacje}).
+\item Słowa do etapu~2 wybiera człowiek (wiedza domenowa); automatyczne nazywanie biasu poza zakresem.
+\item Jeden laptop z~RTX 4070 (8~GB) \ra modele mieszczące się w~pamięci + API.
+\end{itemize}
+
+\paragraph{Układ pracy.} Rozdz.~\ref{rozdz:literatura}: literatura;
+rozdz.~\ref{rozdz:metodyka}: warianty kroków, miary, etap~2, projekt
+eksperymentów; rozdz.~\ref{rozdz:dane}: zbiory i~klasyfikatory bazowe;
+rozdz.~\ref{rozdz:etap1} i~\ref{rozdz:etap2}: wyniki etapów; Podsumowanie:
+odpowiedzi na pytania i~ocena hipotezy.
