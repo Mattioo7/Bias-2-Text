@@ -3,3 +3,4 @@
 
 $pdf_mode = 1;        # kompilacja pdfLaTeX-em (patrz komentarz w main.tex)
 $out_dir  = 'build';  # pliki pomocnicze i PDF trafiają do build/
+$pdflatex = 'pdflatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';  # SyncTeX: przeskakiwanie PDF <-> źródło (build/main.synctex.gz)

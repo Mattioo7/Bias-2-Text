@@ -33,7 +33,8 @@ outputs/*/_cache/
 b2t_debias/results/
 
 # LaTeX report build artifacts
-workspace/tex_report/build/
+workspace/tex_report/build/*
+!workspace/tex_report/build/main.pdf
 /out/
 
 workspace/other_works/
