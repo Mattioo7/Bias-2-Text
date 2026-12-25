@@ -11,6 +11,7 @@ The pseudo label GroupDRO gets is "atypical" when score > 0 (the nearer word pat
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
+from tqdm import tqdm
 
 
 def auroc(is_positive, score):
@@ -31,18 +32,19 @@ def balanced_accuracy(is_positive, predicted_positive):
     return (tpr + tnr) / 2, tpr, tnr
 
 
-def bootstrap_ci(is_positive, score, n_boot=1000, seed=0, level=0.95):
+def bootstrap_ci(is_positive, score, n_boot=1000, seed=0, level=0.95, desc=None):
     """Percentile bootstrap CIs: {"auroc": [low, high], "balanced_accuracy": [low, high]}.
 
     Positive and negative images are resampled separately (with replacement, each to its own
     size), so every resample keeps both groups; the smaller group sets the width of the CI.
+    desc: when given, a progress bar with this label.
     """
     is_positive = np.asarray(is_positive, bool)
     score = np.asarray(score, float)
     positives, negatives = np.flatnonzero(is_positive), np.flatnonzero(~is_positive)
     rng = np.random.default_rng(seed)
     aurocs, bal_accs = np.empty(n_boot), np.empty(n_boot)
-    for b in range(n_boot):
+    for b in tqdm(range(n_boot), desc=desc, leave=False, disable=desc is None):
         idx = np.concatenate([rng.choice(positives, len(positives)), rng.choice(negatives, len(negatives))])
         aurocs[b] = auroc(is_positive[idx], score[idx])
         bal_accs[b] = balanced_accuracy(is_positive[idx], score[idx] > 0)[0]
@@ -53,8 +55,8 @@ def bootstrap_ci(is_positive, score, n_boot=1000, seed=0, level=0.95):
     }
 
 
-def evaluate_class(is_positive, score, n_boot=1000, seed=0):
-    """All measures for the images of one class."""
+def evaluate_class(is_positive, score, n_boot=1000, seed=0, desc=None):
+    """All measures for the images of one class. desc: label of the bootstrap progress bar."""
     is_positive = np.asarray(is_positive, bool)
     score = np.asarray(score, float)
     bal_acc, tpr, tnr = balanced_accuracy(is_positive, score > 0)
@@ -68,7 +70,7 @@ def evaluate_class(is_positive, score, n_boot=1000, seed=0):
         "predicted_positive_share": float((score > 0).mean()),
     }
     if n_boot:
-        ci = bootstrap_ci(is_positive, score, n_boot=n_boot, seed=seed)
+        ci = bootstrap_ci(is_positive, score, n_boot=n_boot, seed=seed, desc=desc)
         result["auroc_ci95"] = ci["auroc"]
         result["balanced_accuracy_ci95"] = ci["balanced_accuracy"]
     return result

@@ -216,6 +216,7 @@ Pierwsze wywołanie dla zbioru liczy embeddingi CLIP wszystkich obrazów train i
 | `--n_boot` | `1000` | Liczba próbek bootstrapu (`0` = bez CI) |
 | `--seed` | `0` | Seed bootstrapu |
 | `--batch_size`, `--num_workers` | `256`, `4` | Tylko przy liczeniu cache |
+| `-y`, `--yes` | wyłączona | Pomija pytanie `Run with this config? [Y/n]` (pomijane też, gdy stdin nie jest terminalem) |
 
 Wyjście: tabela na ekranie i `pseudo_labels_train.json` (`pseudo_labels_train_marker.json` przy `--bias marker`) w katalogu przebiegu, osobno dla każdej reguły: użyte słowa, liczności, AUROC, balanced accuracy, TPR, TNR, CI. `--all` bierze każdy katalog w `outputs/` z `config.json` i plikami wyniku (`diff_*.csv` albo `vqa_scores.csv`), także przebiegi na podzbiorze val (`images=N`). Ponowne uruchomienie korzysta z cache embeddingów i nadpisuje JSON tym samym wynikiem (seed bootstrapu stały).
 

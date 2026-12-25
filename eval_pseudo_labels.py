@@ -31,6 +31,15 @@ Usage:
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
+# Started before the imports, so the total time includes loading the libraries.
+import time
+start_time = time.perf_counter()
+
+# torch and CLIP take a while to import with no output. DataLoader workers on Windows re-import
+# this file as "__mp_main__", so they stay silent.
+if __name__ == "__main__":
+    print("Pseudo-label evaluation started. Loading libraries (torch, CLIP)...", flush=True)
+
 import warnings
 # CLIP ships its checkpoints as TorchScript modules, so clip.load() goes through torch.jit.load.
 warnings.filterwarnings("ignore", category=FutureWarning, message=r".*torch\.jit\.load.*")
@@ -39,9 +48,9 @@ import argparse
 import glob
 import importlib.util
 import json
+import sys
 
 import clip
-import numpy as np
 import torch
 import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
@@ -84,6 +93,62 @@ MARKER_DATASETS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Console output
+# ---------------------------------------------------------------------------
+def print_step(title):
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60, flush=True)
+
+
+def log(message, indent=1):
+    print("  " * indent + message, flush=True)
+
+
+def elapsed(since):
+    seconds = int(time.perf_counter() - since)
+    return f"{seconds // 60}m {seconds % 60}s" if seconds >= 60 else f"{time.perf_counter() - since:.1f}s"
+
+
+def print_config(args, device):
+    """Every argument, defaults included, as in b2t.py."""
+    print("-" * 20 + " CONFIG " + "-" * 20)
+    rows = {"device": device, "split": SPLIT, "clip_model": CLIP_MODEL}
+    rows.update({name: value for name, value in vars(args).items() if name not in ("runs", "yes")})
+    if args.n_boot == 0:
+        rows["n_boot"] = "0 (no confidence intervals)"
+    if not args.drop_class_words:
+        rows["drop_class_words"] = "False (class words like 'bird' stay)"
+    for name, value in rows.items():
+        if isinstance(value, list):
+            value = " ".join(map(str, value))
+        print(f"{name:<26} {value}")
+    print("-" * 48, flush=True)
+
+
+def confirm_config(args):
+    """Asks whether to run with the printed config. Only in an interactive terminal:
+    without one (piped stdin, scripts) input() would block or fail, so it runs on."""
+    if args.yes or not sys.stdin.isatty():
+        return
+    answer = input("Run with this config? [Y/n] ").strip().lower()
+    if answer not in ("", "y", "yes"):
+        print("Aborted.")
+        sys.exit(0)
+
+
+def run_label(config):
+    """Short name of a b2t.py run: dataset | captioner | extractor | score | images."""
+    score = config["score"] + (f" ({config.get('vqa_model')})" if config["score"] == "vqa" else "")
+    images = config.get("number_val_images") or "all"
+    return (f"{config['dataset']} | {config['captioning_model']} | {config['keyword_extraction_model']} | "
+            f"{score} | val images: {images}")
+
+
+# ---------------------------------------------------------------------------
+# Arguments and runs
+# ---------------------------------------------------------------------------
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="*", help="b2t.py run directories (the ones holding config.json).")
@@ -102,6 +167,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=0, help="Seed of the bootstrap.")
     parser.add_argument("--batch_size", type=int, default=256, help="Images per CLIP batch (cache only).")
     parser.add_argument("--num_workers", type=int, default=4, help="DataLoader workers (cache only).")
+    parser.add_argument("-y", "--yes", action="store_true", help="Skip the 'Run with this config?' question.")
     args = parser.parse_args(argv)
     if not args.runs and not args.all:
         parser.error("give run directories or --all")
@@ -133,6 +199,9 @@ def dataset_info(config):
     raise ValueError(f"unsupported dataset '{dataset}'")
 
 
+# ---------------------------------------------------------------------------
+# CLIP embeddings
+# ---------------------------------------------------------------------------
 def load_split(dataset, folder, transform):
     if dataset == "waterbird":
         return Waterbirds(data_dir="data/cub/data/waterbird_complete95_forest2water2", split=SPLIT, transform=transform)
@@ -141,33 +210,48 @@ def load_split(dataset, folder, transform):
     return MarkerDataset(data_dir=folder, split=SPLIT, transform=transform)
 
 
+_embedding_memory = {}  # dataset -> cache, so several runs of one dataset read the file once
+
+
 def image_embeddings(dataset, folder, model, preprocess, device, args):
     """Normalised CLIP image features of the train split plus labels, cached once per dataset."""
-    cache_path = f"{OUTPUTS_DIR}dataset={dataset}/_cache/image_embeddings/clip={CLIP_MODEL}/split={SPLIT}.pt"
-    if os.path.exists(cache_path):
-        return torch.load(cache_path)
+    if dataset in _embedding_memory:
+        log(f"Image embeddings of {dataset} {SPLIT}: already in memory "
+            f"({len(_embedding_memory[dataset]['y'])} images)", 2)
+        return _embedding_memory[dataset]
 
-    # Same image preprocessing as b2t_debias/infer_group_label.py
-    crop = transforms.Compose([transforms.Resize(224), transforms.CenterCrop(224)])
-    split = load_split(dataset, folder, transforms.Compose([crop, preprocess]))
-    print(f"Embedding {len(split)} {SPLIT} images of {dataset} with CLIP {CLIP_MODEL} "
-          f"(once; cached to {cache_path})", flush=True)
-    loader = DataLoader(split, batch_size=args.batch_size, num_workers=args.num_workers, shuffle=False)
-    features = []
-    with torch.no_grad():
-        for batch in tqdm(loader):
-            f = model.encode_image(batch[0].to(device)).float()
-            features.append((f / f.norm(dim=-1, keepdim=True)).half().cpu())
-    cache = {
-        "features": torch.cat(features),
-        "y": split.targets.clone(),
-        "place": split.targets_spurious.clone(),
-        "filenames": [str(f) for f in split.filename_array],
-    }
-    if hasattr(split, "targets_marker"):
-        cache["marker"] = split.targets_marker.clone()
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    torch.save(cache, cache_path)
+    cache_path = f"{OUTPUTS_DIR}dataset={dataset}/_cache/image_embeddings/clip={CLIP_MODEL}/split={SPLIT}.pt"
+    t = time.perf_counter()
+    if os.path.exists(cache_path):
+        log(f"Loading cached image embeddings: {cache_path}", 2)
+        cache = torch.load(cache_path)
+        log(f"{len(cache['y'])} images loaded in {elapsed(t)}", 2)
+    else:
+        log(f"No cached image embeddings for {dataset} {SPLIT} yet: computing them once "
+            f"(later runs load them from the cache)", 2)
+        # Same image preprocessing as b2t_debias/infer_group_label.py
+        crop = transforms.Compose([transforms.Resize(224), transforms.CenterCrop(224)])
+        split = load_split(dataset, folder, transforms.Compose([crop, preprocess]))
+        log(f"{len(split)} images, batch size {args.batch_size}, {args.num_workers} DataLoader workers "
+            f"(the first batch takes a while: workers start up)", 2)
+        loader = DataLoader(split, batch_size=args.batch_size, num_workers=args.num_workers, shuffle=False)
+        features = []
+        with torch.no_grad():
+            for batch in tqdm(loader, desc="    CLIP image embeddings", unit="batch"):
+                f = model.encode_image(batch[0].to(device)).float()
+                features.append((f / f.norm(dim=-1, keepdim=True)).half().cpu())
+        cache = {
+            "features": torch.cat(features),
+            "y": split.targets.clone(),
+            "place": split.targets_spurious.clone(),
+            "filenames": [str(f) for f in split.filename_array],
+        }
+        if hasattr(split, "targets_marker"):
+            cache["marker"] = split.targets_marker.clone()
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        torch.save(cache, cache_path)
+        log(f"Done in {elapsed(t)}; saved to {cache_path}", 2)
+    _embedding_memory[dataset] = cache
     return cache
 
 
@@ -187,13 +271,16 @@ def word_pattern(model, words, templates, class_templates, device):
             e = model.encode_text(clip.tokenize(texts[i:i + 1024]).to(device)).float()
             embeddings.append(e / e.norm(dim=-1, keepdim=True))
     pattern = torch.cat(embeddings).mean(dim=0)
-    return (pattern / pattern.norm()).cpu()
+    return (pattern / pattern.norm()).cpu(), len(texts)
 
 
+# ---------------------------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------------------------
 def evaluate_rule(rule, ranking, typical, value_names, class_names, templates, class_templates,
                   sim_of, y, bias, model, device, args, class_words):
     """All measures for the words one rule picks. `sim_of(pattern)` gives the similarity of every image."""
-    # 1. The words of class c describe the bias value atypical for c
+    # The words of class c describe the bias value atypical for c
     words = {1 - typical[c]: select_keywords(ranking[c], rule, top_k=args.top_k, class_words=class_words)
              for c in (0, 1)}
     result = {
@@ -202,32 +289,42 @@ def evaluate_rule(rule, ranking, typical, value_names, class_names, templates, c
         "words": {value_names[v]: words[v] for v in (0, 1)},
         "classes": {},
     }
+    for c in (0, 1):
+        v = 1 - typical[c]
+        log(f"words from {class_names[c]} errors -> '{value_names[v]}' ({len(words[v])}): "
+            f"{', '.join(words[v]) if words[v] else '(none)'}", 2)
     empty = [value_names[v] for v in (0, 1) if not words[v]]
     if empty:
         result["error"] = f"the rule found no words for: {', '.join(empty)}"
+        log(f"SKIPPED: {result['error']}", 2)
         return result
 
-    # 2. One text embedding per bias value; 3. score = atypical-value pattern minus typical-value pattern
-    sim = {v: sim_of(word_pattern(model, words[v], templates, class_templates, device)) for v in (0, 1)}
+    # One text embedding per bias value; score = atypical-value pattern minus typical-value pattern
+    sim, n_prompts = {}, {}
+    for v in (0, 1):
+        pattern, n_prompts[v] = word_pattern(model, words[v], templates, class_templates, device)
+        sim[v] = sim_of(pattern)
+    log("word patterns embedded (" + ", ".join(f"'{value_names[v]}': {n_prompts[v]} prompts" for v in (0, 1))
+        + "); scoring every image", 2)
 
-    # 4. Per class, against the true bias value
+    # Per class, against the true bias value
     for c in (0, 1):
         in_class = y == c
         atypical = 1 - typical[c]
         score = sim[atypical][in_class] - sim[typical[c]][in_class]
         is_positive = bias[in_class] == atypical
-        measures = evaluate_class(is_positive, score, n_boot=args.n_boot, seed=args.seed)
+        desc = f"    bootstrap {class_names[c]}" if args.n_boot else None
+        measures = evaluate_class(is_positive, score, n_boot=args.n_boot, seed=args.seed, desc=desc)
         result["classes"][class_names[c]] = {
             "positive_group": f"{class_names[c]} / {value_names[atypical]}",
             "minority": measures["n_positive"] < measures["n_negative"],
             **measures,
         }
+    print_table(result)
     return result
 
 
-def evaluate_run(run_dir, model, preprocess, device, args):
-    with open(os.path.join(run_dir, "config.json")) as f:
-        config = json.load(f)
+def evaluate_run(run_dir, config, model, preprocess, device, args):
     dataset, base_name, folder = dataset_info(config)
     if args.bias == "marker" and folder is None:
         raise ValueError(f"--bias marker needs a marker dataset, not '{config['dataset']}'")
@@ -237,6 +334,7 @@ def evaluate_run(run_dir, model, preprocess, device, args):
     class_words = sorted(CLASS_WORDS[base_name]) if args.drop_class_words else []
 
     ranking = read_ranking(run_dir, class_names, config["score"])
+    log("B2T ranking: " + ", ".join(f"{class_names[c]} {len(ranking[c])} keywords" for c in (0, 1)), 2)
     templates, class_templates = load_templates(base["templates"])
     cache = image_embeddings(dataset, folder, model, preprocess, device, args)
     features = cache["features"].float()
@@ -252,8 +350,11 @@ def evaluate_run(run_dir, model, preprocess, device, args):
         "rules": {},
     }
     for rule in args.rules:
+        log(f"Rule '{rule}'" + (f" (top {args.top_k}, score > 0)" if rule == "top_k"
+                                else f" (score > {PAPER_MIN_SCORE}, as in the paper)"), 1)
         if rule == "paper" and config["score"] != "clip":
             result["rules"][rule] = {"error": "the paper's rule (CLIP score > 1.0) needs a CLIP-score run"}
+            log(f"SKIPPED: {result['rules'][rule]['error']}", 2)
             continue
         result["rules"][rule] = evaluate_rule(
             rule, ranking, typical, value_names, class_names, templates, class_templates,
@@ -265,43 +366,85 @@ def fmt(value, ci):
     return f"{value:.3f} [{ci[0]:.3f}, {ci[1]:.3f}]" if ci else f"{value:.3f}"
 
 
-def print_result(result):
-    print(f"\n{result['run']}")
-    for rule, r in result["rules"].items():
-        print(f"  rule '{rule}':")
-        for value, words in r.get("words", {}).items():
-            print(f"    words -> {value}: {', '.join(words) if words else '(none)'}")
-        if "error" in r:
-            print(f"    SKIPPED: {r['error']}")
+def print_table(rule_result):
+    print(f"    {'positive group (train)':<30} {'n pos / n':>14}  {'AUROC [95% CI]':<24} "
+          f"{'bal. acc. [95% CI]':<24} TPR    TNR")
+    for c in rule_result["classes"].values():
+        n = f"{c['n_positive']} / {c['n_positive'] + c['n_negative']}"
+        group = c["positive_group"] + (" (minority)" if c["minority"] else "")
+        print(f"    {group:<30} {n:>14}  {fmt(c['auroc'], c.get('auroc_ci95')):<24} "
+              f"{fmt(c['balanced_accuracy'], c.get('balanced_accuracy_ci95')):<24} {c['tpr']:.3f}  {c['tnr']:.3f}",
+              flush=True)
+
+
+def print_summary(summary):
+    """One line per run and rule: AUROC and balanced accuracy of each class."""
+    for label, result in summary:
+        print(f"\n{label}")
+        if isinstance(result, str):
+            print(f"  SKIPPED: {result}")
             continue
-        print(f"    {'positive group (train)':<30} {'n pos / n':>14}  {'AUROC [95% CI]':<24} "
-              f"{'bal. acc. [95% CI]':<24} TPR    TNR")
-        for c in r["classes"].values():
-            n = f"{c['n_positive']} / {c['n_positive'] + c['n_negative']}"
-            group = c["positive_group"] + (" (minority)" if c["minority"] else "")
-            print(f"    {group:<30} {n:>14}  {fmt(c['auroc'], c.get('auroc_ci95')):<24} "
-                  f"{fmt(c['balanced_accuracy'], c.get('balanced_accuracy_ci95')):<24} {c['tpr']:.3f}  {c['tnr']:.3f}")
+        for rule, r in result["rules"].items():
+            if "error" in r:
+                print(f"  {rule:<6} skipped ({r['error']})")
+                continue
+            cells = [f"{c['positive_group']}: AUROC {c['auroc']:.3f}, bal. acc. {c['balanced_accuracy']:.3f}"
+                     for c in r["classes"].values()]
+            print(f"  {rule:<6} " + " | ".join(cells))
 
 
 if __name__ == "__main__":
     args = parse_args()
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print_config(args, device)
+
     runs = find_runs() if args.all else [r.rstrip("/\\") for r in args.runs]
     if args.bias == "marker":
         runs = [r for r in runs if any(f"dataset={d}" in r.replace("\\", "/") for d in MARKER_DATASETS)]
-    print(f"{len(runs)} run(s) to evaluate on {SPLIT}, bias attribute '{args.bias}'", flush=True)
+    configs = {}
+    print(f"Runs to evaluate ({'every finished run under outputs/' if args.all else 'given on the command line'}):")
+    for i, run_dir in enumerate(runs, 1):
+        config_path = os.path.join(run_dir, "config.json")
+        if not os.path.exists(config_path):
+            log(f"[{i}/{len(runs)}] no config.json, skipped: {run_dir}")
+            continue
+        with open(config_path) as f:
+            configs[run_dir] = json.load(f)
+        log(f"[{i}/{len(runs)}] {run_label(configs[run_dir])}")
+    runs = [r for r in runs if r in configs]
+    if not runs:
+        print("\nNo runs to evaluate.")
+        raise SystemExit(1)
+    print("-" * 48, flush=True)
+    confirm_config(args)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print_step(f"STEP 1/2: Load CLIP {CLIP_MODEL}")
+    t = time.perf_counter()
     model, preprocess = clip.load(CLIP_MODEL, device=device, jit=False)
     model.eval()
+    log(f"Loaded on {device} in {elapsed(t)}")
 
+    print_step(f"STEP 2/2: Evaluate {len(runs)} run(s) on {SPLIT}")
     out_name = f"pseudo_labels_{SPLIT}" + ("_marker" if args.bias == "marker" else "") + ".json"
-    for run_dir in runs:
+    summary = []
+    for i, run_dir in enumerate(runs, 1):
+        label = run_label(configs[run_dir])
+        print(f"\n[{i}/{len(runs)}] {label}")
+        log(run_dir.replace("\\", "/"))
+        t = time.perf_counter()
         try:
-            result = evaluate_run(run_dir, model, preprocess, device, args)
+            result = evaluate_run(run_dir, configs[run_dir], model, preprocess, device, args)
         except (ValueError, FileNotFoundError, KeyError) as e:
-            print(f"\n{run_dir}\n  SKIPPED: {e}")
+            log(f"SKIPPED: {e}")
+            summary.append((label, str(e)))
             continue
-        print_result(result)
-        with open(os.path.join(run_dir, out_name), "w") as f:
+        out_path = os.path.join(run_dir, out_name)
+        with open(out_path, "w") as f:
             json.dump(result, f, indent=2)
-        print(f"  saved to {os.path.join(run_dir, out_name)}")
+        log(f"Saved {out_path.replace(chr(92), '/')} ({elapsed(t)})")
+        summary.append((label, result))
+
+    print_step("SUMMARY")
+    print_summary(summary)
+    total = int(time.perf_counter() - start_time)
+    print(f"\nPseudo-label evaluation finished in {total // 3600}h {total % 3600 // 60}m {total % 60}s")
