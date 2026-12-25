@@ -32,7 +32,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 ### Etap 1: odkrywanie biasu przez B2T
 
 **1.1 Ocena wyników etapu 1** (trzy miary z GT; miara bez GT tylko warunkowo)
-- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC / balanced accuracy wykrycia grupy mniejszościowej względem `spurious`. Tak ocenia praca (rys. 5). Są pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
+- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). Są pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer.
 - ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
@@ -93,7 +93,12 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
 - Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
 - Logika `infer_group_label.py` (pierwszy krok etapu 2, zero-shot CLIP) przypisuje obrazom wartość biasu; porównanie z `spurious`.
+- Liczone na **train** (decyzja 25.12.2026): to te same pseudo-etykiety, które dostaje GroupDRO; B2T wybrał słowa na val, więc ocena na val byłaby zawyżona; praca też etykietuje obrazy treningowe (dodatek A.1.2). Embeddingi CLIP obrazów train liczone raz i zapisywane, więc każda konfiguracja to tylko embeddingi tekstu. Mała grupa (Waterbirds: 56 waterbirdów na lądzie) daje szeroki przedział ufności, raportować go.
 - Raport, per klasa: **AUROC wykrycia grupy mniejszościowej** (np. blond male, waterbird na lądzie; score = różnica podobieństw do obu wzorców) i **balanced accuracy** (argmax).
+- Podział ról obu liczb:
+  - **AUROC = miara główna etapu 1**: czy słowa w ogóle niosą informację o biasie (czy bias został odkryty). Nie zależy od progu; porównywalne z rys. 5 pracy.
+  - **Balanced accuracy = kolumna obok**: czy etykiety z automatycznie wybranych list słów nadają się od razu dla GroupDRO (GroupDRO dostaje twarde etykiety, czyli próg score = 0).
+  - Wysoki AUROC przy niskiej balanced accuracy: listy dla obu wartości biasu są niezrównoważone (np. ogólne słowo typu *tree* albo pusty wzorzec `""` w CelebA), więc jeden wzorzec jest bliżej prawie wszystkich obrazów. Progu nie dostrajać (wymagałoby GT); zapisać jako wynik, sprawdzić trafność per grupa i listy słów. W etapie 2 człowiek wybiera słowa i może takie listy wyrównać.
 - Dlaczego: jedna liczba ocenia całą listę; to ta sama ocena co w pracy (rys. 5), więc baseline da się z nią porównać; mierzy dokładnie to, czego używa etap 2.
 - Szablon promptu i backbone stałe dla wszystkich konfiguracji. Nie zastępuje ręcznego wyboru słów w etapie 2 (zgodnie z planem ogólnym), tylko jest przyrządem pomiarowym.
 
