@@ -32,7 +32,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 ### Etap 1: odkrywanie biasu przez B2T
 
 **1.1 Ocena wyników etapu 1** (trzy miary z GT; miara bez GT tylko warunkowo)
-- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). Są pseudo-etykiety dla Waterbirds i CelebA; brakuje automatycznego `class_keywords_all` i porównania z GT.
+- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). ✅ Zaimplementowane (`eval_pseudo_labels.py`, `function/evaluation/`); brakuje przebiegu na istniejących wynikach w `outputs/`.
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer.
 - ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
@@ -91,10 +91,11 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 **Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 dotyczy tylko zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy), których na razie w planie nie ma.
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
-- Słowa wybierane **stałą regułą**, bez ręcznej selekcji: jak w pracy (CLIP score > 1.0) albo top-5 po usunięciu słów opisujących klasę. Słowa z błędów klasy 0 = wartość biasu A, z błędów klasy 1 = wartość biasu B (`class_keywords_all`).
+- Słowa wybierane **stałą regułą**, bez ręcznej selekcji. Dwie reguły, każda liczona osobno: **nasza: top-5 słów każdej klasy ze score > 0** (nie zależy od skali score'u, więc działa tak samo dla CLIP i VQA) oraz **reguła z pracy: wszystkie słowa z CLIP score > 1.0** (przypis 4; tylko przebiegi ze scoringiem CLIP, do porównania z pracą). Słowa nazywające klasę (*bird*, *hair*) **nie są usuwane** (decyzja 25.12.2026): to sprzątanie należy do kroku ekstrakcji (1.3.4), a miara ma ocenić to, co daje cała konfiguracja, więc szum w postaci słów klasy obniża jej wynik; `--drop_class_words` tylko do analizy. Score VQA = odsetek błędnych obrazów ze słowem − odsetek poprawnych (p.p.). Słowa z błędów klasy c opisują wartość biasu nietypową dla c (błędy landbirda → woda, waterbirda → ląd; not blond → kobieta, blond → mężczyzna).
 - Logika `infer_group_label.py` (pierwszy krok etapu 2, zero-shot CLIP) przypisuje obrazom wartość biasu; porównanie z `spurious`.
 - Liczone na **train** (decyzja 25.12.2026): to te same pseudo-etykiety, które dostaje GroupDRO; B2T wybrał słowa na val, więc ocena na val byłaby zawyżona; praca też etykietuje obrazy treningowe (dodatek A.1.2). Embeddingi CLIP obrazów train liczone raz i zapisywane, więc każda konfiguracja to tylko embeddingi tekstu. Mała grupa (Waterbirds: 56 waterbirdów na lądzie) daje szeroki przedział ufności, raportować go.
-- Raport, per klasa: **AUROC wykrycia grupy mniejszościowej** (np. blond male, waterbird na lądzie; score = różnica podobieństw do obu wzorców) i **balanced accuracy** (argmax).
+- Raport, per klasa: **AUROC wykrycia obrazów z wartością biasu nietypową dla klasy** (score = podobieństwo do wzorca wartości nietypowej − do wzorca typowej) i **balanced accuracy** cięcia score > 0 (to samo co argmax w `infer_group_label.py`), oba z 95% CI z bootstrapu (1000 próbek, osobno w obu grupach). Na Waterbirds obie klasy to grupy mniejszościowe (landbird na wodzie, waterbird na lądzie); na CelebA mniejszość to blond mężczyźni (porównywalne z rys. 5), a w klasie not blond pozytywne są kobiety, których jest ok. połowa, więc to nie mniejszość (wynik raportowany, ale pomocniczy).
+- Implementacja: `eval_pseudo_labels.py` (opis w `COMMANDS.md`), wynik w `pseudo_labels_train.json` w katalogu przebiegu. CLIP RN50 i szablony z `b2t_debias/*_templates.py`, jak w `infer_group_label.py`. `--bias marker` liczy to samo dla markera zbiorów z 1.5.6.
 - Podział ról obu liczb:
   - **AUROC = miara główna etapu 1**: czy słowa w ogóle niosą informację o biasie (czy bias został odkryty). Nie zależy od progu; porównywalne z rys. 5 pracy.
   - **Balanced accuracy = kolumna obok**: czy etykiety z automatycznie wybranych list słów nadają się od razu dla GroupDRO (GroupDRO dostaje twarde etykiety, czyli próg score = 0).
@@ -351,7 +352,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
 
 ### 1.5.3 Proponowana kolejność
-1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1]
+1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 gotowe (`eval_pseudo_labels.py`); brakuje 1.1.2 i 1.1.5.
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
 3. Krok captioningu: Florence-2 (3 tryby), gpt-6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
 4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.

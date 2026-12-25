@@ -1,0 +1,307 @@
+"""Pseudo-label quality on train (plan.md 1.1.1): the main measure of a stage-1 configuration.
+
+For each finished b2t.py run:
+  1. Bias words by a fixed rule, the same for every configuration and with no human choice
+     (function/evaluation/keyword_rule.py). Two rules, each evaluated separately: ours (top-k
+     keywords of each class with score > 0) and the paper's (CLIP score > 1.0, CLIP runs only).
+     Keywords naming the class (bird, hair) are kept unless --drop_class_words.
+  2. Errors of class c happen on images whose bias value is atypical for c, so the words of class c
+     describe that value (landbird errors -> water, waterbird errors -> land). Each value's word list
+     becomes one CLIP text embedding, built like b2t_debias/infer_group_label.py: CLIP RN50,
+     80 general templates x dataset templates x words, normalised and averaged.
+  3. Every train image gets score = sim(atypical-value words of its class) - sim(typical-value words).
+     Its pseudo label, the one GroupDRO would get, is "atypical" when score > 0.
+  4. Per class, against the true bias attribute (`place` column; `marker` with --bias marker):
+     AUROC (does the ordering separate the atypical images; main measure: was the bias found) and
+     balanced accuracy of the score > 0 cut (are the automatic labels usable by GroupDRO as they are),
+     both with a bootstrap 95% CI.
+
+Train images, not val: these are the labels GroupDRO uses, and B2T chose its words on val, so val
+would overrate them. Image embeddings are computed once per dataset and cached under
+outputs/dataset=<...>/_cache/image_embeddings/; every later run only embeds its words.
+
+Writes pseudo_labels_train[_marker].json into each run directory (overwritten on a re-run; the
+result is the same, the bootstrap has a fixed seed) and prints a table.
+
+Usage:
+    uv run python eval_pseudo_labels.py <run_dir> [<run_dir> ...]
+    uv run python eval_pseudo_labels.py --all            # every finished run under outputs/
+"""
+
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
+import warnings
+# CLIP ships its checkpoints as TorchScript modules, so clip.load() goes through torch.jit.load.
+warnings.filterwarnings("ignore", category=FutureWarning, message=r".*torch\.jit\.load.*")
+
+import argparse
+import glob
+import importlib.util
+import json
+
+import clip
+import numpy as np
+import torch
+import torchvision.transforms as transforms
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+from data.celeba import CelebA
+from data.marker import MarkerDataset
+from data.waterbirds import Waterbirds
+from function.common.output_paths import OUTPUTS_DIR
+from function.evaluation.keyword_rule import CLASS_WORDS, PAPER_MIN_SCORE, RULES, read_ranking, select_keywords
+from function.evaluation.metrics import evaluate_class
+
+CLIP_MODEL = "RN50"  # as in b2t_debias/infer_group_label.py and the paper (appendix A.1.2)
+SPLIT = "train"
+
+# Per base dataset. `typical[bias][c]` is the bias value typical for class c, i.e. the value its
+# correctly classified images mostly have; errors of class c come from the other value.
+BASES = {
+    "waterbird": {
+        "class_names": ["landbird", "waterbird"],
+        "templates": "b2t_debias/waterbirds_templates.py",
+        "value_names": {"place": ["land", "water"], "marker": ["marker 0", "marker 1"]},
+        "typical": {"place": {0: 0, 1: 1}, "marker": {0: 0, 1: 1}},
+    },
+    "celeba": {
+        "class_names": ["not blond", "blond"],
+        "templates": "b2t_debias/celeba_templates.py",
+        "value_names": {"place": ["female", "male"], "marker": ["marker 0", "marker 1"]},
+        # blond is associated with female, so female is typical for blond and male for not blond
+        "typical": {"place": {0: 1, 1: 0}, "marker": {0: 0, 1: 1}},
+    },
+}
+
+# Same folders as b2t.py's marker_datasets (data/make_marker_dataset.py); marker value m is typical for class m.
+MARKER_DATASETS = {
+    "waterbirds_frame": ("data/waterbirds_frame/", "waterbird"),
+    "waterbirds_object": ("data/waterbirds_object/", "waterbird"),
+    "celeba25_object": ("data/celeba25_object/", "celeba"),
+    "celeba50_object": ("data/celeba50_object/", "celeba"),
+}
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("runs", nargs="*", help="b2t.py run directories (the ones holding config.json).")
+    parser.add_argument("--all", action="store_true", help="Evaluate every finished run under outputs/.")
+    parser.add_argument("--bias", choices=["place", "marker"], default="place",
+                        help="Which true bias attribute to compare with: place = background / gender "
+                             "(default), marker = the second bias of the marker datasets.")
+    parser.add_argument("--rules", nargs="+", choices=RULES, default=list(RULES),
+                        help="Word-choice rules to evaluate (default both): top_k = ours, top-k words with "
+                             "score > 0; paper = every word with CLIP score > 1.0 (CLIP runs only).")
+    parser.add_argument("--top_k", type=int, default=5, help="Words per class taken by the top_k rule.")
+    parser.add_argument("--drop_class_words", action="store_true",
+                        help="Drop keywords naming the class (bird, hair, ...) before the rule. Off by default: "
+                             "that clean-up belongs to the extraction step (plan.md 1.3.4), not to the measure.")
+    parser.add_argument("--n_boot", type=int, default=1000, help="Bootstrap resamples for the CIs (0 = none).")
+    parser.add_argument("--seed", type=int, default=0, help="Seed of the bootstrap.")
+    parser.add_argument("--batch_size", type=int, default=256, help="Images per CLIP batch (cache only).")
+    parser.add_argument("--num_workers", type=int, default=4, help="DataLoader workers (cache only).")
+    args = parser.parse_args(argv)
+    if not args.runs and not args.all:
+        parser.error("give run directories or --all")
+    return args
+
+
+def find_runs():
+    """Every run directory under outputs/ with a finished result (a config.json and its score files)."""
+    runs = []
+    for config in sorted(glob.glob(os.path.join(OUTPUTS_DIR, "**", "config.json"), recursive=True)):
+        run_dir = os.path.dirname(config)
+        if glob.glob(os.path.join(run_dir, "diff_*.csv")) or os.path.exists(os.path.join(run_dir, "vqa_scores.csv")):
+            runs.append(run_dir)
+    return runs
+
+
+def dataset_info(config):
+    """(cache name, base dataset, image folder or None) for the dataset of a run."""
+    dataset = config["dataset"]
+    if dataset == "waterbird":
+        return "waterbird", "waterbird", None
+    if dataset == "celeba":
+        if config.get("celeba_variant", "align") != "align":
+            raise ValueError("only the aligned CelebA images (celeba_variant=align) are supported")
+        return "celeba_align", "celeba", None
+    if dataset in MARKER_DATASETS:
+        folder, base = MARKER_DATASETS[dataset]
+        return dataset, base, folder
+    raise ValueError(f"unsupported dataset '{dataset}'")
+
+
+def load_split(dataset, folder, transform):
+    if dataset == "waterbird":
+        return Waterbirds(data_dir="data/cub/data/waterbird_complete95_forest2water2", split=SPLIT, transform=transform)
+    if dataset == "celeba_align":
+        return CelebA(data_dir="data/celeba", split=SPLIT, transform=transform, variant="img_align_celeba")
+    return MarkerDataset(data_dir=folder, split=SPLIT, transform=transform)
+
+
+def image_embeddings(dataset, folder, model, preprocess, device, args):
+    """Normalised CLIP image features of the train split plus labels, cached once per dataset."""
+    cache_path = f"{OUTPUTS_DIR}dataset={dataset}/_cache/image_embeddings/clip={CLIP_MODEL}/split={SPLIT}.pt"
+    if os.path.exists(cache_path):
+        return torch.load(cache_path)
+
+    # Same image preprocessing as b2t_debias/infer_group_label.py
+    crop = transforms.Compose([transforms.Resize(224), transforms.CenterCrop(224)])
+    split = load_split(dataset, folder, transforms.Compose([crop, preprocess]))
+    print(f"Embedding {len(split)} {SPLIT} images of {dataset} with CLIP {CLIP_MODEL} "
+          f"(once; cached to {cache_path})", flush=True)
+    loader = DataLoader(split, batch_size=args.batch_size, num_workers=args.num_workers, shuffle=False)
+    features = []
+    with torch.no_grad():
+        for batch in tqdm(loader):
+            f = model.encode_image(batch[0].to(device)).float()
+            features.append((f / f.norm(dim=-1, keepdim=True)).half().cpu())
+    cache = {
+        "features": torch.cat(features),
+        "y": split.targets.clone(),
+        "place": split.targets_spurious.clone(),
+        "filenames": [str(f) for f in split.filename_array],
+    }
+    if hasattr(split, "targets_marker"):
+        cache["marker"] = split.targets_marker.clone()
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    torch.save(cache, cache_path)
+    return cache
+
+
+def load_templates(path):
+    spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.templates, module.class_templates
+
+
+def word_pattern(model, words, templates, class_templates, device):
+    """One normalised text embedding for a word list, as in b2t_debias/infer_group_label.py."""
+    texts = [t.format(ct.format(w)) for t in templates for ct in class_templates for w in words]
+    embeddings = []
+    with torch.no_grad():
+        for i in range(0, len(texts), 1024):
+            e = model.encode_text(clip.tokenize(texts[i:i + 1024]).to(device)).float()
+            embeddings.append(e / e.norm(dim=-1, keepdim=True))
+    pattern = torch.cat(embeddings).mean(dim=0)
+    return (pattern / pattern.norm()).cpu()
+
+
+def evaluate_rule(rule, ranking, typical, value_names, class_names, templates, class_templates,
+                  sim_of, y, bias, model, device, args, class_words):
+    """All measures for the words one rule picks. `sim_of(pattern)` gives the similarity of every image."""
+    # 1. The words of class c describe the bias value atypical for c
+    words = {1 - typical[c]: select_keywords(ranking[c], rule, top_k=args.top_k, class_words=class_words)
+             for c in (0, 1)}
+    result = {
+        "rule": {"top_k": {"top_k": args.top_k, "min_score": 0.0},
+                 "paper": {"min_score": PAPER_MIN_SCORE}}[rule],
+        "words": {value_names[v]: words[v] for v in (0, 1)},
+        "classes": {},
+    }
+    empty = [value_names[v] for v in (0, 1) if not words[v]]
+    if empty:
+        result["error"] = f"the rule found no words for: {', '.join(empty)}"
+        return result
+
+    # 2. One text embedding per bias value; 3. score = atypical-value pattern minus typical-value pattern
+    sim = {v: sim_of(word_pattern(model, words[v], templates, class_templates, device)) for v in (0, 1)}
+
+    # 4. Per class, against the true bias value
+    for c in (0, 1):
+        in_class = y == c
+        atypical = 1 - typical[c]
+        score = sim[atypical][in_class] - sim[typical[c]][in_class]
+        is_positive = bias[in_class] == atypical
+        measures = evaluate_class(is_positive, score, n_boot=args.n_boot, seed=args.seed)
+        result["classes"][class_names[c]] = {
+            "positive_group": f"{class_names[c]} / {value_names[atypical]}",
+            "minority": measures["n_positive"] < measures["n_negative"],
+            **measures,
+        }
+    return result
+
+
+def evaluate_run(run_dir, model, preprocess, device, args):
+    with open(os.path.join(run_dir, "config.json")) as f:
+        config = json.load(f)
+    dataset, base_name, folder = dataset_info(config)
+    if args.bias == "marker" and folder is None:
+        raise ValueError(f"--bias marker needs a marker dataset, not '{config['dataset']}'")
+    base = BASES[base_name]
+    class_names, value_names = base["class_names"], base["value_names"][args.bias]
+    typical = base["typical"][args.bias]
+    class_words = sorted(CLASS_WORDS[base_name]) if args.drop_class_words else []
+
+    ranking = read_ranking(run_dir, class_names, config["score"])
+    templates, class_templates = load_templates(base["templates"])
+    cache = image_embeddings(dataset, folder, model, preprocess, device, args)
+    features = cache["features"].float()
+    y, bias = cache["y"].numpy(), cache[args.bias].numpy()
+
+    result = {
+        "run": run_dir.replace("\\", "/"),
+        "score": config["score"],
+        "split": SPLIT,
+        "bias": args.bias,
+        "clip_model": CLIP_MODEL,
+        "dropped_class_words": class_words,
+        "rules": {},
+    }
+    for rule in args.rules:
+        if rule == "paper" and config["score"] != "clip":
+            result["rules"][rule] = {"error": "the paper's rule (CLIP score > 1.0) needs a CLIP-score run"}
+            continue
+        result["rules"][rule] = evaluate_rule(
+            rule, ranking, typical, value_names, class_names, templates, class_templates,
+            lambda pattern: (features @ pattern).numpy(), y, bias, model, device, args, class_words)
+    return result
+
+
+def fmt(value, ci):
+    return f"{value:.3f} [{ci[0]:.3f}, {ci[1]:.3f}]" if ci else f"{value:.3f}"
+
+
+def print_result(result):
+    print(f"\n{result['run']}")
+    for rule, r in result["rules"].items():
+        print(f"  rule '{rule}':")
+        for value, words in r.get("words", {}).items():
+            print(f"    words -> {value}: {', '.join(words) if words else '(none)'}")
+        if "error" in r:
+            print(f"    SKIPPED: {r['error']}")
+            continue
+        print(f"    {'positive group (train)':<30} {'n pos / n':>14}  {'AUROC [95% CI]':<24} "
+              f"{'bal. acc. [95% CI]':<24} TPR    TNR")
+        for c in r["classes"].values():
+            n = f"{c['n_positive']} / {c['n_positive'] + c['n_negative']}"
+            group = c["positive_group"] + (" (minority)" if c["minority"] else "")
+            print(f"    {group:<30} {n:>14}  {fmt(c['auroc'], c.get('auroc_ci95')):<24} "
+                  f"{fmt(c['balanced_accuracy'], c.get('balanced_accuracy_ci95')):<24} {c['tpr']:.3f}  {c['tnr']:.3f}")
+
+
+if __name__ == "__main__":
+    args = parse_args()
+    runs = find_runs() if args.all else [r.rstrip("/\\") for r in args.runs]
+    if args.bias == "marker":
+        runs = [r for r in runs if any(f"dataset={d}" in r.replace("\\", "/") for d in MARKER_DATASETS)]
+    print(f"{len(runs)} run(s) to evaluate on {SPLIT}, bias attribute '{args.bias}'", flush=True)
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, preprocess = clip.load(CLIP_MODEL, device=device, jit=False)
+    model.eval()
+
+    out_name = f"pseudo_labels_{SPLIT}" + ("_marker" if args.bias == "marker" else "") + ".json"
+    for run_dir in runs:
+        try:
+            result = evaluate_run(run_dir, model, preprocess, device, args)
+        except (ValueError, FileNotFoundError, KeyError) as e:
+            print(f"\n{run_dir}\n  SKIPPED: {e}")
+            continue
+        print_result(result)
+        with open(os.path.join(run_dir, out_name), "w") as f:
+            json.dump(result, f, indent=2)
+        print(f"  saved to {os.path.join(run_dir, out_name)}")

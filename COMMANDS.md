@@ -199,6 +199,32 @@ uv run python run_experiments.py --group baseline dro_control --dry-run
 uv run python run_experiments.py --group captioning --dataset waterbird --allow-api
 ```
 
+### `eval_pseudo_labels.py` — ocena przebiegu: jakość pseudo-etykiet na train (plan.md 1.1.1)
+
+Dla gotowego przebiegu `b2t.py`: słowa wybiera stała reguła bez człowieka, liczone są dwie: `top_k` (nasza: top-k słów każdej klasy ze score > 0) i `paper` (z pracy: wszystkie słowa z CLIP score > 1.0, tylko przebiegi ze scoringiem CLIP). Słowa nazywające klasę (*bird*, *hair*) zostają, chyba że `--drop_class_words`. Z nich powstają dwa wzorce CLIP RN50, tak jak w `infer_group_label.py`. Każdy obraz **train** dostaje score = podobieństwo do wzorca wartości nietypowej dla swojej klasy − do wzorca typowej. Wynik per klasa względem prawdziwego atrybutu biasu: **AUROC** (miara główna: czy bias odkryty) i **balanced accuracy** cięcia score > 0 (czy etykiety nadają się od razu dla GroupDRO), oba z 95% CI z bootstrapu. Bez API, bez kosztu.
+
+Pierwsze wywołanie dla zbioru liczy embeddingi CLIP wszystkich obrazów train i zapisuje je w `outputs/dataset=<zbiór>/_cache/image_embeddings/clip=RN50/split=train.pt` (Waterbirds: 4795 obrazów, CelebA: 162 770, ok. 330 MB). Kolejne przebiegi liczą tylko embeddingi słów (sekundy).
+
+| Argument | Domyślnie | Opis |
+|---|---|---|
+| `runs` | — | Katalogi przebiegów (te z `config.json`) |
+| `--all` | wyłączone | Wszystkie gotowe przebiegi w `outputs/` |
+| `--bias` | `place` | `place` = tło / płeć; `marker` = drugi bias zbiorów z markerem |
+| `--rules` | `top_k paper` | Które reguły wyboru słów liczyć |
+| `--top_k` | `5` | Ile słów na klasę bierze reguła `top_k` |
+| `--drop_class_words` | wyłączone | Usuwa słowa nazywające klasę przed regułą (tylko do analizy) |
+| `--n_boot` | `1000` | Liczba próbek bootstrapu (`0` = bez CI) |
+| `--seed` | `0` | Seed bootstrapu |
+| `--batch_size`, `--num_workers` | `256`, `4` | Tylko przy liczeniu cache |
+
+Wyjście: tabela na ekranie i `pseudo_labels_train.json` (`pseudo_labels_train_marker.json` przy `--bias marker`) w katalogu przebiegu, osobno dla każdej reguły: użyte słowa, liczności, AUROC, balanced accuracy, TPR, TNR, CI. `--all` bierze każdy katalog w `outputs/` z `config.json` i plikami wyniku (`diff_*.csv` albo `vqa_scores.csv`), także przebiegi na podzbiorze val (`images=N`). Ponowne uruchomienie korzysta z cache embeddingów i nadpisuje JSON tym samym wynikiem (seed bootstrapu stały).
+
+```bash
+uv run python eval_pseudo_labels.py --all
+uv run python eval_pseudo_labels.py "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-09-19_17-39-54"
+uv run python eval_pseudo_labels.py --all --bias marker
+```
+
 ---
 
 ## 3. `analysis.py` — tabele VQA score
