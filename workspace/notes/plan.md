@@ -101,6 +101,7 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
   - Wysoki AUROC przy niskiej balanced accuracy: listy dla obu wartości biasu są niezrównoważone (np. ogólne słowo typu *tree* albo pusty wzorzec `""` w CelebA), więc jeden wzorzec jest bliżej prawie wszystkich obrazów. Progu nie dostrajać (wymagałoby GT); zapisać jako wynik, sprawdzić trafność per grupa i listy słów. W etapie 2 człowiek wybiera słowa i może takie listy wyrównać.
 - Dlaczego: jedna liczba ocenia całą listę; to ta sama ocena co w pracy (rys. 5), więc baseline da się z nią porównać; mierzy dokładnie to, czego używa etap 2.
 - Szablon promptu i backbone stałe dla wszystkich konfiguracji. Nie zastępuje ręcznego wyboru słów w etapie 2 (zgodnie z planem ogólnym), tylko jest przyrządem pomiarowym.
+- **Etap 1 ocenia się wyłącznie bez człowieka** (decyzja 25.12.2026): słowa wybiera stała reguła, identyczna dla wszystkich konfiguracji, bez ręcznej selekcji i poprawek. Człowiek wyciąga dobre słowa nawet z zaszumionej listy, więc zamazałby różnice między konfiguracjami; na Waterbirds i CelebA zna też odpowiedź, więc wybór nie byłby ślepy. Automatyczny post-processing wspólny dla wszystkich metod (1.3.4) nie jest ręczną poprawką i zostaje.
 
 ### 1.1.2 Precision@10 słów biasowych (ranking i szum) [P1]
 - Każde słowo dostaje automatyczną etykietę „dotyczy biasu”, gdy jego podobieństwo do obrazów walidacyjnych dobrze oddziela prawdziwy atrybut `spurious` (**Bias-AUROC**, np. > 0.7).
@@ -550,6 +551,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 ## 2.2 Plan [P2]
 - GroupDRO dla 2–3 najlepszych konfiguracji z etapu 1 (1.5.1): **worst-group accuracy** i average accuracy na teście. 1 seed; 3 seedy [P2/P3] (1.5.2).
+- **Dwa warianty wyboru słów** dla tych samych konfiguracji: **automatyczny** (ta sama stała reguła co w 1.1.1, bez człowieka) i **ręczny** (człowiek wybiera wyłącznie spośród top-20 słów z B2T, bez dopisywania własnych). Różnica wyników mówi, ile wnosi człowiek; wariant automatyczny pokazuje, czy B2T działa bez nadzoru.
 - Referencje: ERM, GDRO z prawdziwymi etykietami (górna granica), GDRO z etykietami z baseline B2T.
 - Alternatywy dla GroupDRO na tych samych pseudo-grupach [P3]: reweighting bez DRO, DFR, JTT (`summaries/04-teoria-debiasing.md`).
 
