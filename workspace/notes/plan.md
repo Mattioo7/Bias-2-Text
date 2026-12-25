@@ -528,6 +528,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 **Eksperymenty**
 1. B2T na ERM: miary 1.1.1 i 1.1.2 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
 2. Whac-A-Mole: GroupDRO z prawdziwymi etykietami tylko pierwszego biasu (4 grupy) i osobno tylko markera; na teście luki jak w pracy Whac-A-Mole (luka biasu 1, luka markera, luka obu); B2T ponownie na tych modelach.
+   - **Pełna pętla bez GT** (scenariusz praktyczny przy kilku biasach): B2T na ERM znajduje bias (zwykle silniejszy) → pseudo-etykiety tego biasu → GroupDRO na 4 grupach → B2T ponownie na nowym modelu: czy teraz wychodzi drugi bias → pseudo-etykiety obu biasów → GroupDRO na 8 grupach (porównanie z górną granicą z pkt 3). Wariant z GT w pkt 2 oddziela efekt Whac-A-Mole od jakości pseudo-etykiet. Wymaga pseudo-etykiet dla dwóch atrybutów (`infer_group_label.py` obsługuje dziś jeden) i GroupDRO na 8 pseudo-grupach.
 3. Górna granica: GroupDRO na wszystkich 8 grupach.
 4. Ramka vs obiekt na Waterbirds: punkty 1–2 dla obu markerów (dla ramki wystarczy punkt 1).
 5. CelebA25 vs CelebA50 (ten sam val/test): punkt 1 dla obu; czy więcej danych zmienia siłę biasów ERM i wynik B2T.
