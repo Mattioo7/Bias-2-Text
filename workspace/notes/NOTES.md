@@ -21,3 +21,5 @@
 
 - ogarnąć jak działa orkiestracja agentów, aby móc robić wiele zadań jednocześnie
 
+- może więcej scoringów potrzebuję?
+

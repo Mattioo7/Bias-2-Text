@@ -58,7 +58,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 - **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
 - ◐ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1): kontrast w wersji LLM; kontrastowy to tylko nowy prompt. Prompt zwykły gotowy i uruchomiony na tych samych przebiegach co captioning gpt-6-luna; brakuje promptu kontrastowego.
 - Opcje: **słownik + scoring bez captioningu** (P2, czy captioning w ogóle jest potrzebny), **KeyBERT + MMR** (P3).
-- **Wspólny post-processing** dla wszystkich metod: lematyzacja, deduplikacja, usuwanie słów opisujących klasę, top-k = 20.
+- **Bez post-processingu** (decyzja 26.12.2026): słowa idą do scoringu tak, jak zwróciła je metoda; stały limit top-k = 20 (1.3.4).
 - 5 metod × 2 zestawy captionów (ClipCap i Florence-2 `<MORE_DETAILED_CAPTION>`) = 10 przebiegów.
 
 **1.4 Krok: scoring** (4 warianty, 3 pytania: wielkość modelu, szablon promptu, embeddingi vs VLM)
@@ -66,7 +66,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 - **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
 - ✅ ▶️ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini i gpt-6-luna na CelebA (500 obrazów); brakuje Waterbirds i pełnych zbiorów.
-- **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych przebiegów; różnica średnich zostaje do porównania z pracą.
+- **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych modeli (`calc_similarity` musi zwracać podobieństwa per obraz, dziś zwraca same średnie); różnica średnich zostaje do porównania z pracą.
 - Opcje: **score tekstowy z log-odds** (P2, prawie za darmo z kroku 1.3), **VQAScore (CLIP-FlanT5)** (P3).
 - Wszystkie warianty oceniają tę samą, stałą listę kandydatów: 4 przebiegi na zbiór.
 
@@ -76,7 +76,8 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 - **2–3 najlepsze konfiguracje przechodzą do etapu 2**: końcowa weryfikacja przez worst-group accuracy.
 - ✅ ▶️ **Dwa biasy naraz: zbiory z markerem** (P2, 1.5.6): `b2t.py` na modelu ERM każdego zbioru z markerem; czy B2T znajduje oba biasy.
   - Uruchomione: Waterbirds + obiekt, baseline (ClipCap i MultiCap, YAKE, CLIP B/32): tło znalezione, marker prawie nie.
-  - Do uruchomienia: CelebA50 + obiekt (model ERM gotowy).
+  - Uruchomione: CelebA50 + obiekt, baseline (ClipCap, YAKE, CLIP B/32): płeć znaleziona, marker prawie nie.
+  - Do uruchomienia na obu zbiorach: GPT i Florence-2 jako captioner, MultiCap na CelebA50.
   - Czeka na pełny ERM: Waterbirds + ramka, CelebA25 + obiekt.
 
 ### Etap 2: trening bez biasu
@@ -96,7 +97,7 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 **Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 dotyczy tylko zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy), których na razie w planie nie ma.
 
 ### 1.1.1 Jakość pseudo-etykiet względem GT (główna miara) [P1]
-- Słowa wybierane **stałą regułą**, bez ręcznej selekcji. Dwie reguły, każda liczona osobno: **nasza: top-5 słów każdej klasy ze score > 0** (nie zależy od skali score'u, więc działa tak samo dla CLIP i VQA) oraz **reguła z pracy: wszystkie słowa z CLIP score > 1.0** (przypis 4; tylko przebiegi ze scoringiem CLIP, do porównania z pracą). Słowa nazywające klasę (*bird*, *hair*) **nie są usuwane** (decyzja 25.12.2026): to sprzątanie należy do kroku ekstrakcji (1.3.4), a miara ma ocenić to, co daje cała konfiguracja, więc szum w postaci słów klasy obniża jej wynik; `--drop_class_words` tylko do analizy. Score VQA = odsetek błędnych obrazów ze słowem − odsetek poprawnych (p.p.). Słowa z błędów klasy c opisują wartość biasu nietypową dla c (błędy landbirda → woda, waterbirda → ląd; not blond → kobieta, blond → mężczyzna).
+- Słowa wybierane **stałą regułą**, bez ręcznej selekcji. Dwie reguły, każda liczona osobno: **nasza: top-5 słów każdej klasy ze score > 0** (nie zależy od skali score'u, więc działa tak samo dla CLIP i VQA) oraz **reguła z pracy: wszystkie słowa z CLIP score > 1.0** (przypis 4; tylko przebiegi ze scoringiem CLIP, do porównania z pracą). Słowa nazywające klasę (*bird*, *hair*) **nie są usuwane** (decyzja 25.12.2026; od 26.12.2026 także w kroku ekstrakcji, 1.3.4): miara ma ocenić to, co daje cała konfiguracja, więc szum w postaci słów klasy obniża jej wynik; `--drop_class_words` tylko do analizy. Score VQA = odsetek błędnych obrazów ze słowem − odsetek poprawnych (p.p.). Słowa z błędów klasy c opisują wartość biasu nietypową dla c (błędy landbirda → woda, waterbirda → ląd; not blond → kobieta, blond → mężczyzna).
 - Logika `infer_group_label.py` (pierwszy krok etapu 2, zero-shot CLIP) przypisuje obrazom wartość biasu; porównanie z `spurious`.
 - Liczone na **train** (decyzja 25.12.2026): to te same pseudo-etykiety, które dostaje GroupDRO; B2T wybrał słowa na val, więc ocena na val byłaby zawyżona; praca też etykietuje obrazy treningowe (dodatek A.1.2). Embeddingi CLIP obrazów train liczone raz i zapisywane, więc każda konfiguracja to tylko embeddingi tekstu. Mała grupa (Waterbirds: 56 waterbirdów na lądzie) daje szeroki przedział ufności, raportować go.
 - Raport, per klasa: **AUROC wykrycia obrazów z wartością biasu nietypową dla klasy** (score = podobieństwo do wzorca wartości nietypowej − do wzorca typowej) i **balanced accuracy** cięcia score > 0 (to samo co argmax w `infer_group_label.py`), oba z 95% CI z bootstrapu (1000 próbek, osobno w obu grupach). Na Waterbirds obie klasy to grupy mniejszościowe (landbird na wodzie, waterbird na lądzie); na CelebA mniejszość to blond mężczyźni (porównywalne z rys. 5), a w klasie not blond pozytywne są kobiety, których jest ok. połowa, więc to nie mniejszość (wynik raportowany, ale pomocniczy).
@@ -107,7 +108,7 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
   - Wysoki AUROC przy niskiej balanced accuracy: listy dla obu wartości biasu są niezrównoważone (np. ogólne słowo typu *tree* albo pusty wzorzec `""` w CelebA), więc jeden wzorzec jest bliżej prawie wszystkich obrazów. Progu nie dostrajać (wymagałoby GT); zapisać jako wynik, sprawdzić trafność per grupa i listy słów. W etapie 2 człowiek wybiera słowa i może takie listy wyrównać.
 - Dlaczego: jedna liczba ocenia całą listę; to ta sama ocena co w pracy (rys. 5), więc baseline da się z nią porównać; mierzy dokładnie to, czego używa etap 2.
 - Szablon promptu i backbone stałe dla wszystkich konfiguracji. Nie zastępuje ręcznego wyboru słów w etapie 2 (zgodnie z planem ogólnym), tylko jest przyrządem pomiarowym.
-- **Etap 1 ocenia się wyłącznie bez człowieka** (decyzja 25.12.2026): słowa wybiera stała reguła, identyczna dla wszystkich konfiguracji, bez ręcznej selekcji i poprawek. Człowiek wyciąga dobre słowa nawet z zaszumionej listy, więc zamazałby różnice między konfiguracjami; na Waterbirds i CelebA zna też odpowiedź, więc wybór nie byłby ślepy. Automatyczny post-processing wspólny dla wszystkich metod (1.3.4) nie jest ręczną poprawką i zostaje. Ocena subiektywna (1.1.7) nie łamie tej zasady: człowiek ocenia gotowe listy, ale nie wybiera słów do miar.
+- **Etap 1 ocenia się wyłącznie bez człowieka** (decyzja 25.12.2026): słowa wybiera stała reguła, identyczna dla wszystkich konfiguracji, bez ręcznej selekcji i poprawek. Człowiek wyciąga dobre słowa nawet z zaszumionej listy, więc zamazałby różnice między konfiguracjami; na Waterbirds i CelebA zna też odpowiedź, więc wybór nie byłby ślepy. Ocena subiektywna (1.1.7) nie łamie tej zasady: człowiek ocenia gotowe listy, ale nie wybiera słów do miar.
 - **Pierwszy wynik (26.12.2026), Waterbirds baseline** (clipcap, yake, clip, cały val):
 
   | Reguła | landbird / woda (184 z 3682): AUROC, BA | waterbird / ląd (56 z 1113): AUROC, BA |
@@ -130,7 +131,7 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
   - Pojęcia: słowa grupowane zachłannie w kolejności rankingu; słowo zaczyna nowe pojęcie, jeśli nie jest „tym samym” co żadne wcześniejsze. „To samo” = **tylko zawieranie** po sprowadzeniu do formy pojedynczej (*bamboo* ⊂ *bamboo forest*, *tree* / *trees*, *seagull* ⊂ *seagull flies*). Synonimy (*forest* / *woods*) zostają osobno.
   - Odrzucone (decyzja 26.12.2026): łączenie przez podobieństwo embeddingów tekstu SigLIP. Na Waterbirds baseline podobieństwa pojedynczych słów mieściły się w 0.86–0.96, a pary niezwiązane miały wyższe wartości niż synonimy (*lake* / *beach* 0.886 scalone, *forest* / *trees* 0.908 nie), więc żaden próg nie oddzielał synonimów od słów tylko powiązanych. WordNet i modele zdań odłożone.
 - **Flaga słów wymyślonych** (kolumna obok): udział słów w top-10, których nie zawiera (ani ich lematu) żaden opis błędnego obrazu danej klasy. P@10 tego nie łapie: wymyślone *lake* dostanie wysoki Bias-AUROC, bo CLIP rozumie „lake”. Dotyczy głównie ekstrakcji GPT.
-- Wszystko liczone na liście końcowej (po wspólnym post-processingu z 1.3.4), tak jak 1.1.1.
+- Wszystko liczone na liście prosto z B2T, bez post-processingu (1.3.4), tak jak 1.1.1. Szum i powtórzenia obniżają więc wynik metody, zamiast być usuwane przed oceną.
 - Implementacja (`eval_word_precision.py`, opis w `COMMANDS.md`; wynik w `word_precision.json` w katalogu przebiegu):
   - top-10 rankingu bez żadnej reguły i bez usuwania słów klasy; mianownik zawsze 10, więc krótszy ranking obniża wynik;
   - Bias-AUROC: SigLIP `google/siglip-base-patch16-224`, wszystkie obrazy val (nie tylko `--number_val_images` przebiegu, więc etykiety słów są wspólne dla zbioru), trzy neutralne szablony bez słów klasy i zbioru; AUROC liczony w każdej klasie osobno i uśredniany, żeby klasa (gatunek ptaka, kolor włosów) nie udawała biasu; ≤ 0.3 = zły kierunek, raportowany osobno;
@@ -168,10 +169,10 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 
 ### 1.1.6 Diagnostyka listy słów [P3]
 - Uzupełnienie 1.1.2 (Distinct-P@10 i flaga słów wymyślonych są tam). Tylko diagnostyka: wyjaśnia, *dlaczego* konfiguracja ma niski P@10; nie wchodzi do porównania konfiguracji.
-- Liczone na top-10 każdej klasy, na liście końcowej, z tym samym grupowaniem w pojęcia co w 1.1.2.
+- Liczone na top-10 każdej klasy, na tej samej liście i z tym samym grupowaniem w pojęcia co w 1.1.2.
 - **Distinct@10** = liczba pojęć / 10 (różnorodność bez GT; sama w sobie nie mówi o jakości: *bird, photo, a bird of* to 3 pojęcia).
 - **Udział wadliwych słów w top-10**, każdy typ osobno (automatyczne flagi; wszystkie już obniżają P@10, tu tylko rozkład przyczyn):
-  - słowa klasy (*bird*, *hair*; podobieństwo do nazwy klasy, jak w 1.3.4);
+  - słowa klasy (*bird*, *hair*; stała lista `CLASS_WORDS` z `function/evaluation/keyword_rule.py`);
   - słowa ogólne bez treści (*background*, *photo*, *image*, *view*, *close up*; stała lista);
   - fragmenty i artefakty captionera (zaczynają się lub kończą stopwordem, np. *a bird of*, *there is*; liczby, pojedyncze litery).
 - **Pokrycie podwartości biasu** (z GT): Waterbirds ma po dwie kategorie Places na wartość (`place_filename`: ląd = bamboo forest, broadleaf forest; woda = lake, ocean). Dla każdej kategorii sprawdzane, czy w top-10 jest słowo, które ją oddziela (Bias-AUROC > 0.7 względem pozostałych obrazów tej samej wartości). Lista *bamboo, bamboo forest, bamboo grove* pokrywa tylko jedną z dwóch kategorii lądu. Na CelebA brak podwartości, więc nie liczone.
@@ -234,6 +235,7 @@ Odrzucone, z uzasadnieniem:
   - **obecny** (`CAPTION_PROMPT = default_prompt_2` w `function/captioning/gpt_captioning.py`): każe skupić się na kluczowych elementach i pomijać „niepotrzebne szczegóły”, więc raczej zniechęca do opisu tła. Jest punktem odniesienia,
   - **ukierunkowany na kontekst**: „Describe the image in detail, including background, setting, other objects, people, lighting and image quality”,
   - nowy prompt tworzy osobną pulę captionów (prompt jest częścią `meta.json` puli),
+  - ✅ długie opisy (dotyczy też Florence-2): `b2t.py` czyta cały plik opisu jako jedną linię i zapisuje UTF-8; limit tokenów opisu to osobna stała `CAPTION_MAX_TOKENS` = 1000, wspólna dla obu promptów, żeby różniły się tylko treścią. Limit jest częścią `meta.json`, więc stare pule opisów GPT (limit 300) są nieważne,
   - „opisz wszystko oprócz obiektu głównego” [P3; ryzyko: wymaga znajomości klasy, więc wprowadza wiedzę domenową — zaznaczyć w pracy].
 - **Długość / szczegółowość** (Florence-2, 3 tryby) [P1]. Długość opisu silnie wpływa na YAKE, więc to osobna oś ablacji.
 - **Liczba opisów i sampling** (ClipCap vs MultiCap) [P1]:
@@ -296,10 +298,12 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy
 - **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P2].
 
 ### 1.3.4 Elementy wspólne dla wszystkich metod
-- **Post-processing taki sam dla wszystkich metod**: lematyzacja, deduplikacja (bird / birds) i **usuwanie słów opisujących klasę** (podobieństwo embeddingów do nazwy klasy). To automatyzuje ręczne „odrzuć bird, wading” z `summaries/03-interpretacja-i-automatyzacja.md`. Bez wspólnego post-processingu metody różniłyby się ilością szumu, a nie jakością.
+- **Bez post-processingu** (decyzja 26.12.2026): bez usuwania słów klasy (*bird*, *hair*), lematyzacji i deduplikacji. Słowa każdej metody idą do scoringu bez zmian.
+  - Dlaczego: szum i powtórzenia są cechą ocenianej metody i mają być widoczne w wyniku. Słowa klasy obniżają P@10, powtórzenia obniżają Distinct-P@10 (1.1.2). Baseline zostaje taki jak w pracy, więc istniejące przebiegi i wyniki są ważne.
+  - Skutek do opisania w pracy: część różnic między metodami to różnica w ilości szumu, a nie tylko w trafności słów. Metody kontrastowe powinny same spychać słowa klasy w dół, bo występują one i w błędnych, i w poprawnych opisach.
 - **Stałe top-k = 20**.
-- **GPT przeformułowuje słowa** (obserwacja z `cost_test`, CelebA 500 obrazów, 06.12.2026): zamiast fraz wziętych wprost z opisów zwraca uogólnienia, np. „woman with red hair” → „red-haired”, „black shirt / dark top / dark suit” → „dark clothing”, „bright yellow and orange background” → „bright background”. Nie wymyśla: każde słowo ma pokrycie w opisach. Skutek tylko dla kolumny Acc. (wymaga dosłownego wystąpienia słowa w opisie, więc „X”); scoring CLIP / VQA i miary z 1.1 działają na obrazach, więc bez wpływu. **Decyzja: bez zmian** (prompt i post-processing zostają); uogólnianie łączy kilka opisów w jedno słowo, co jest zaletą GPT. W pracy jako uwaga przy kolumnie Acc.
-- Odrzucone: ablacja top-k (10 / 20 / 50) i klastrowanie synonimów.
+- **GPT przeformułowuje słowa** (obserwacja z `cost_test`, CelebA 500 obrazów, 06.12.2026): zamiast fraz wziętych wprost z opisów zwraca uogólnienia, np. „woman with red hair” → „red-haired”, „black shirt / dark top / dark suit” → „dark clothing”, „bright yellow and orange background” → „bright background”. Nie wymyśla: każde słowo ma pokrycie w opisach. Skutek tylko dla kolumny Acc. (wymaga dosłownego wystąpienia słowa w opisie, więc „X”); scoring CLIP / VQA i miary z 1.1 działają na obrazach, więc bez wpływu. **Decyzja: bez zmian** (prompt zostaje); uogólnianie łączy kilka opisów w jedno słowo, co jest zaletą GPT. W pracy jako uwaga przy kolumnie Acc.
+- Odrzucone: wspólny post-processing (wyżej), ablacja top-k (10 / 20 / 50) i klastrowanie synonimów.
 
 ### 1.3.5 Ocena
 - Miary z sekcji 1.1.1 (pseudo-etykiety) i 1.1.2 (P@10).
@@ -341,7 +345,7 @@ Pytania badawcze:
 3. **Rodzaj scoringu**: podobieństwo embeddingów (CLIP) vs odpowiedź VLM (VQA).
 
 **Statystyka: AUROC obok różnicy średnich** (P1, przy każdym wariancie CLIP):
-- Liczona z tych samych podobieństw CLIP co różnica średnich: kilka linii kodu, bez dodatkowych przebiegów.
+- Liczona z tych samych podobieństw CLIP co różnica średnich. Wymaga zmiany `calc_similarity`: dziś zwraca tylko średnie, a potrzebne są podobieństwa per obraz. Gotowe przebiegi CLIP trzeba potem powtórzyć, ale tylko sam scoring (reszta z cache; CelebA ok. 1 min).
 - **AUROC** = prawdopodobieństwo, że losowe błędne zdjęcie bardziej pasuje do słowa niż losowe poprawne zdjęcie tej samej klasy. 0.5 = brak związku z błędami, 1.0 = słowo idealnie odróżnia błędy od sukcesów, < 0.5 = słowo częściej pasuje do poprawnych.
 - Dlaczego: różnica średnich (np. „ocean: 2.85”) nie ma jednostki ani skali i zależy od modelu. AUROC ma stałą skalę, więc jest **głównym, interpretowalnym wynikiem** i da się go porównywać między B/32 i L/14. Różnica średnich zostaje do porównania z pracą.
 - VQA ma własną, równie czytelną interpretację: odsetek błędnych vs poprawnych zdjęć, na których VLM widzi słowo.
@@ -410,16 +414,35 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Sprzęt (z `timing.json`): NVIDIA GeForce RTX 4070 Laptop GPU (8 GB, sterownik 621.40), AMD Ryzen 7 8845HS (16 wątków), 16 GB RAM (15.3 GB widoczne dla systemu), Windows 11, Python 3.11, torch 2.14.0 + CUDA 12.6, transformers 4.48.3. Pomiary na zasilaczu, w tym samym trybie zasilania (laptop zwalnia na baterii i po nagrzaniu); `timing.json` zapisuje, czy był zasilacz.
   - Do zrobienia: przebiegi sprzed pomiaru mają czas `unknown`; każdy lokalny captioner zmierzyć raz od zera na 1000 obrazach (`-n 1000 -o outputs_timing/`).
 
-### 1.5.3 Proponowana kolejność
-1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 i 1.1.2 gotowe (`eval_pseudo_labels.py`, `eval_word_precision.py`); brakuje 1.1.5; 1.1.6 opcjonalnie (P3).
-2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
-3. Krok captioningu: Florence-2 (3 tryby), gpt-6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
-4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.
-5. Krok scoringu: CLIP ViT-L/14, ensemble szablonów, AUROC przy każdym wariancie CLIP (VQA przez GPT już jest). Opcje: score tekstowy z log-odds, VQAScore.
-6. Kontrola: model DRO.
-7. Kombinacje najlepszych → etap 2.
-8. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5). [P2]
-9. Dwa biasy naraz (1.5.6): Waterbirds + ramka (szybki test) → Waterbirds + obiekt → CelebA25 + obiekt → CelebA50 + obiekt. ERM Waterbirds + obiekt gotowy, B2T baseline i MultiCap policzone; dalej ERM CelebA25 i CelebA50 oraz B2T z GPT. [P2]
+### 1.5.3 Kolejność prac (stan 26.12.2026)
+
+Zasada: najpierw kompletna implementacja etapu 1 [P1], równolegle przebiegi, które nie wymagają nowego kodu. Każdą nową metodę uruchamiać najpierw na Waterbirds, potem na CelebA.
+
+**A. Uruchomić od razu (kod gotowy, bez API)**
+1. B2T na modelach DRO (`--group dro_control`), potem 1.1.1 i 1.1.2 dla wszystkich przebiegów (`--all`, także `--bias marker`). Daje baseline CelebA, kontrolę 1.1.5 i oba biasy na zbiorach z obiektem. **Warunek przed ablacjami**: na DRO wyniki wyraźnie gorsze niż na ERM; jeśli nie, najpierw poprawić miary.
+2. W tle: pełny ERM na CelebA25 + obiekt i Waterbirds + ramka (1.5.6).
+3. MultiCap na Waterbirds i CelebA.
+
+**B. Implementacja etapu 1**
+1. ✅ Poprawki przed długimi opisami: cały plik opisu zamiast pierwszej linii, UTF-8, limit tokenów jako osobna stała (1.2.2).
+2. Ekstrakcja: noun chunks + częstość i log-odds (wspólny kod, nowa zależność spaCy), prompt kontrastowy gpt-6-luna. Ekstraktor musi dostawać też poprawne opisy klasy; dziś dostaje tylko błędne.
+3. Scoring: podobieństwa per obraz i AUROC, CLIP ViT-L/14, ensemble szablonów, stała lista kandydatów `union`.
+4. Captioning: Florence-2 (3 tryby), prompt gpt-6-luna ukierunkowany na kontekst.
+5. Po każdym punkcie usunąć gotową opcję z `NOT_IMPLEMENTED` w `experiments.py`.
+
+**C. Ablacje** (kolejność z zależności między krokami)
+1. Ekstrakcja na opisach ClipCap (opisy już są).
+2. Captioning: Florence-2, gpt-6-luna z oboma promptami.
+3. Ekstrakcja na `<MORE_DETAILED_CAPTION>`.
+4. Scoring na `union`: na końcu, bo lista wymaga wyników wszystkich ekstraktorów.
+5. Dwa biasy naraz: GPT i Florence-2 jako captioner na zbiorach z obiektem.
+
+**D. Po ablacjach**
+1. Skrypt zbierający tabelę wyników (1.5.4), ocena subiektywna (1.1.7), pomiar czasu captionerów (1.5.2).
+2. Kombinacje najlepszych, wybór 2–3 konfiguracji.
+3. Etap 2: `infer_group_label.py` ze słowami podanymi z przebiegu B2T (dziś wpisane na sztywno w `*_templates.py`), GroupDRO i referencje (2.2).
+4. Whac-A-Mole na zbiorach z obiektem [P2]: 8 grup w `group_dro.py`, pseudo-etykiety dwóch atrybutów.
+5. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5) [P2]. Opcje P2/P3 z 1.2–1.4 dopiero potem.
 
 ### 1.5.4 Tabela wyników (szablon)
 
@@ -585,6 +608,11 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 - Ten sam obraz co w Waterbirds + obiekt: model korzysta z **obu** biasów, płeć jest silniejsza, a marker działa głównie przy niezgodnej płci (26 p.p. w not blond / K, 41 p.p. w blond / M). „Luka obu − luka płci” = 33.8 p.p.
 - Grupa blond / M ma tylko 90 zdjęć testowych (błąd standardowy ok. 4 p.p. przy 20%), a w val wynik jest jeszcze niższy (8.8), więc worst-group jest zaszumiony.
 - Do porównania z CelebA25 (pkt 5 eksperymentów) brakuje pełnego ERM na CelebA25.
+
+**Wyniki: B2T na ERM CelebA50 + obiekt** (05.12.2026, cały val: 1364 zdjęcia, 97 błędów not blond i 124 blond; ClipCap + YAKE + CLIP B/32; miary 1.1.1 i 1.1.2 jeszcze nieuruchomione)
+- **Płeć znaleziona** w obu klasach: blond → man 2.69, football player 2.06; not blond → actress 2.48, girl 1.86.
+- **Marker prawie nie**: w klasie blond (błędy głównie z jabłkiem) tylko *red* 0.64 i *love* 0.28; w klasie not blond brak słów o gwieździe.
+- Jabłko częściowo ginie już po captioningu: ClipCap pisze „apple” w 49 opisach zdjęć z jabłkiem (0 z gwiazdą), a „red” w 80 (3 z gwiazdą), ale „apple” nie trafia na listę YAKE. Gwiazdy ClipCap prawie nie opisuje („star” w 3 opisach). Ekstrakcja kontrastowa (1.3.2) raczej tu nie pomoże: w klasie blond „apple” jest w 5.6% błędnych i 4.2% poprawnych opisów, a „red” w 8.9% i 8.3%. Potrzebny jest captioner, który częściej opisuje marker.
 
 **Eksperymenty**
 1. B2T na ERM: miary 1.1.1 i 1.1.2 osobno dla każdego biasu oraz **pokrycie biasów**: czy w top-10 każdej klasy są słowa z Bias-AUROC > 0.7 dla obu atrybutów.
