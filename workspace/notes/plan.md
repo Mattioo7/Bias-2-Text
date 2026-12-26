@@ -31,9 +31,11 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ### Etap 1: odkrywanie biasu przez B2T
 
-**1.1 Ocena wyników etapu 1** (trzy miary z GT; miara bez GT tylko warunkowo)
-- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). ✅ Zaimplementowane (`eval_pseudo_labels.py`, `function/evaluation/`); brakuje przebiegu na istniejących wynikach w `outputs/`.
+**1.1 Ocena wyników etapu 1** (miary automatyczne z GT, różnorodność listy i ocena subiektywna; miara bez GT tylko warunkowo)
+- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). ✅ Zaimplementowane (`eval_pseudo_labels.py`, `function/evaluation/`); ✅ policzone dla Waterbirds baseline (clipcap, yake, clip, cały val; wyniki w 1.1.1); brakuje pozostałych przebiegów z `outputs/` (`--all`).
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer.
+- **Różnorodność i jakość listy** (P1): ile różnych pojęć jest w top-10 (*bamboo, bamboo forest, forest* to 2, a nie 3). Distinct@10, Distinct-P@10 (różne pojęcia biasowe / 10) i udział wadliwych słów (słowa klasy, ogólne, fragmenty, wymyślone). Szczegóły w 1.1.6.
+- **Ocena subiektywna przez człowieka** (P1): ocena na ślepo całych list top-10 w skali 1–5 (czy da się nazwać bias, czytelność, różnorodność, kontekst czy obiekt) z komentarzem. Uzupełnia miary automatyczne, nie zastępuje ich. Szczegóły w 1.1.7.
 - ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
 - ◐ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są.
@@ -86,7 +88,7 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ## 1.1 Ocena wyników etapu 1 (to odblokowuje resztę)
 
-Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu. Miara dla zbiorów bez GT (1.1.4) wchodzi tylko wtedy, gdy taki zbiór zostanie dodany, i tylko dla niego.
+Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocena ma być automatyczna i taka sama dla każdej konfiguracji. Zestaw jest celowo mały (praca magisterska): trzy miary dla zbiorów z ground truth biasu, miara różnorodności listy (1.1.6) i ocena subiektywna jako analiza jakościowa (1.1.7). Miara dla zbiorów bez GT (1.1.4) wchodzi tylko wtedy, gdy taki zbiór zostanie dodany, i tylko dla niego.
 
 **Waterbirds i CelebA mają ground truth biasu** (kolumna `spurious` w `predictions.csv`: tło land/water, płeć). Wiemy więc, jaki bias *powinien* zostać znaleziony. Planowane zbiory (Colored MNIST, UrbanCars, bFFHQ, ISIC 2018 z adnotacjami artefaktów, Waterbirds i CelebA z markerem; w nich drugi bias w kolumnie `spurious_marker`) też mają GT; miara 1.1.4 dotyczy tylko zbiorów bez niego (np. ImageNet, Dollar Street jak w pracy), których na razie w planie nie ma.
 
@@ -102,7 +104,18 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
   - Wysoki AUROC przy niskiej balanced accuracy: listy dla obu wartości biasu są niezrównoważone (np. ogólne słowo typu *tree* albo pusty wzorzec `""` w CelebA), więc jeden wzorzec jest bliżej prawie wszystkich obrazów. Progu nie dostrajać (wymagałoby GT); zapisać jako wynik, sprawdzić trafność per grupa i listy słów. W etapie 2 człowiek wybiera słowa i może takie listy wyrównać.
 - Dlaczego: jedna liczba ocenia całą listę; to ta sama ocena co w pracy (rys. 5), więc baseline da się z nią porównać; mierzy dokładnie to, czego używa etap 2.
 - Szablon promptu i backbone stałe dla wszystkich konfiguracji. Nie zastępuje ręcznego wyboru słów w etapie 2 (zgodnie z planem ogólnym), tylko jest przyrządem pomiarowym.
-- **Etap 1 ocenia się wyłącznie bez człowieka** (decyzja 25.12.2026): słowa wybiera stała reguła, identyczna dla wszystkich konfiguracji, bez ręcznej selekcji i poprawek. Człowiek wyciąga dobre słowa nawet z zaszumionej listy, więc zamazałby różnice między konfiguracjami; na Waterbirds i CelebA zna też odpowiedź, więc wybór nie byłby ślepy. Automatyczny post-processing wspólny dla wszystkich metod (1.3.4) nie jest ręczną poprawką i zostaje.
+- **Etap 1 ocenia się wyłącznie bez człowieka** (decyzja 25.12.2026): słowa wybiera stała reguła, identyczna dla wszystkich konfiguracji, bez ręcznej selekcji i poprawek. Człowiek wyciąga dobre słowa nawet z zaszumionej listy, więc zamazałby różnice między konfiguracjami; na Waterbirds i CelebA zna też odpowiedź, więc wybór nie byłby ślepy. Automatyczny post-processing wspólny dla wszystkich metod (1.3.4) nie jest ręczną poprawką i zostaje. Ocena subiektywna (1.1.7) nie łamie tej zasady: człowiek ocenia gotowe listy, ale nie wybiera słów do miar.
+- **Pierwszy wynik (26.12.2026), Waterbirds baseline** (clipcap, yake, clip, cały val):
+
+  | Reguła | landbird / woda (184 z 3682): AUROC, BA | waterbird / ląd (56 z 1113): AUROC, BA |
+  |---|---|---|
+  | top_k | 0.982 [0.972, 0.989], 0.922 [0.898, 0.948] | 0.973 [0.961, 0.984], 0.862 [0.806, 0.914] |
+  | paper | 0.984 [0.976, 0.991], 0.916 [0.890, 0.942] | 0.973 [0.961, 0.984], 0.882 [0.831, 0.930] |
+
+  - Ranking prawie idealny: słowa niosą informację o tle.
+  - Słabe miejsce to czystość najmniejszej pseudo-grupy. Przy top_k waterbirdy na lądzie to ≈ 43 prawdziwe (TPR 0.768) i ≈ 46 fałszywych (4.4% z 1057), czyli ok. 48% czystości. Landbirdy na wodzie: ≈ 159 prawdziwych i ≈ 66 fałszywych, ok. 70%. Wpływ na GroupDRO pokaże 1.1.5.
+  - top_k i paper nie różnią się istotnie (CI się pokrywają). Przy 56 pozytywnych CI balanced accuracy ma szerokość ±0.05, więc porównania konfiguracji opierać na AUROC.
+  - Część słów to obiekty, nie tło (*seagull*, *bird of paradise*); działają, bo w CLIP korelują z tłem. Wysoki AUROC znaczy, że słowa rozdzielają grupy, a nie że czysto nazywają bias.
 
 ### 1.1.2 Precision@10 słów biasowych (ranking i szum) [P1]
 - Każde słowo dostaje automatyczną etykietę „dotyczy biasu”, gdy jego podobieństwo do obrazów walidacyjnych dobrze oddziela prawdziwy atrybut `spurious` (**Bias-AUROC**, np. > 0.7).
@@ -130,9 +143,39 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 ### 1.1.5 Kontrola: model po DRO [P1]
 - B2T na `best_model_*_dro.pth` (wynik etapu 2) powinien dać wyraźnie gorsze wyniki 1.1.1 i 1.1.2 niż na ERM. Jeśli nie daje, miara jest zła.
 
-### 1.1.6 Opcjonalne i odrzucone
+### 1.1.6 Różnorodność i jakość listy słów [P1]
+- Problem: P@10 liczy każde słowo osobno, więc lista z powtórzeniami dostaje ten sam wynik co lista z różnymi pojęciami. Przykład: *bamboo, bamboo forest, forest* (2 pojęcia) i *bamboo, forest, leaves* (3 pojęcia) mają P@10 = 1.0, a druga lista mówi o biasie więcej.
+- Liczone na top-10 każdej klasy, na liście końcowej (po wspólnym post-processingu z 1.3.4), tak jak 1.1.1: miara ocenia to, co daje cała konfiguracja.
+- **Pojęcia w liście**: słowa grupowane zachłannie w kolejności rankingu, czyli słowo zaczyna nowe pojęcie, jeśli nie jest „tym samym” co żadne wcześniejsze. „To samo” oznacza:
+  - zawieranie po lematyzacji (*bamboo* ⊂ *bamboo forest*, *seagull* ⊂ *seagull flies*);
+  - albo podobieństwo embeddingów tekstu powyżej progu (np. *forest* / *woods*; model tekstowy inny niż scorer, próg ustalony raz na kilku ręcznie sprawdzonych parach i stały dla wszystkich konfiguracji).
+- Raport:
+  - **Distinct@10** = liczba pojęć / 10 (różnorodność, bez GT).
+  - **Distinct-P@10** = liczba pojęć, które dotyczą biasu we właściwym kierunku (etykiety z 1.1.2), / 10. Jakość i różnorodność w jednej liczbie; miara główna tej sekcji.
+  - **Udział wadliwych słów w top-10**, każdy typ osobno (automatyczne flagi):
+    - słowa klasy (*bird*, *hair*; podobieństwo do nazwy klasy, jak w 1.3.4);
+    - słowa ogólne bez treści (*background*, *photo*, *image*, *view*, *close up*; stała lista);
+    - fragmenty i artefakty captionera (zaczynają się lub kończą stopwordem, np. *a bird of*, *there is*; liczby, pojedyncze litery);
+    - słowa bez pokrycia w opisach, czyli wymyślone (żaden opis błędnego obrazu nie zawiera słowa ani jego lematu); dotyczy głównie ekstrakcji GPT.
+- **Pokrycie podwartości biasu** (z GT, opcjonalnie): Waterbirds ma po dwie kategorie Places na wartość (`place_filename`: ląd = bamboo forest, broadleaf forest; woda = lake, ocean). Dla każdej kategorii sprawdzane, czy w top-10 jest słowo, które ją oddziela (Bias-AUROC > 0.7 względem pozostałych obrazów tej samej wartości). Lista *bamboo, bamboo forest, bamboo grove* pokrywa tylko jedną z dwóch kategorii lądu. Na CelebA brak podwartości, więc nie liczone.
+- Granica automatyzacji: czy słowo opisuje kontekst (*forest*), czy obiekt skorelowany z kontekstem (*seagull*, *bird of paradise*), nie da się rozstrzygnąć automatycznie; to ocenia człowiek (1.1.7).
+- Uwaga: klastrowanie synonimów jest odrzucone jako post-processing (1.3.4), bo zmieniałoby listę; tu służy tylko do pomiaru.
+
+### 1.1.7 Ocena subiektywna przez człowieka [P1]
+- Uzupełnienie miar automatycznych, nie ich zastępstwo: wyniki i decyzje etapu 1 opierają się na 1.1.1, 1.1.2 i 1.1.6; ocena subiektywna to analiza jakościowa w pracy.
+- Człowiek ocenia **listy słów** (top-10 każdej klasy), a nie wybiera słów do miar: stała reguła z 1.1.1 zostaje.
+- Ocena na ślepo: listy pokazywane bez nazwy konfiguracji, w losowej kolejności. Na Waterbirds i CelebA oceniający zna bias, więc ślepa jest tylko konfiguracja.
+- Kryteria, każde w skali 1–5:
+  - czy z listy da się nazwać bias bez znajomości zbioru;
+  - czytelność (pełne, zrozumiałe frazy, bez artefaktów);
+  - różnorodność (różne aspekty biasu, bez powtórzeń);
+  - czy słowa opisują kontekst, a nie obiekty z nim skorelowane.
+- Plus krótki komentarz dla każdej konfiguracji: najlepsze i najgorsze słowa, zaskoczenia.
+- Porównanie z 1.1.6: zgodność rankingu konfiguracji według człowieka i według Distinct-P@10 (korelacja Spearmana) mówi, czy miara automatyczna oddaje ludzką ocenę.
+
+### 1.1.8 Opcjonalne i odrzucone
 - Opcjonalne: **stabilność** (Jaccard top-k między seedami / bootstrapem) [P3]; **obrazy kontrfaktyczne** z Stable Diffusion (`b2t_diffusion/`): spadek dokładności na „a photo of a {class} {w}” względem „a photo of a {class}”; test przyczynowy bez GT, tylko dla top-3 słów [P3].
-- Odrzucone: MRR, nDCG (mówią to samo co P@10); LLM-judge i ręczne oznaczanie słów na ślepo (P@10 jest automatyczne); AUROC subgroup accuracy na tych samych danych (dubluje CLIP score); losowe słowa i permutacja correct/wrong.
+- Odrzucone: MRR, nDCG (mówią to samo co P@10); LLM-judge; ręczne oznaczanie pojedynczych słów jako etykieta dla P@10 (P@10 jest automatyczne; człowiek ocenia całe listy w 1.1.7); AUROC subgroup accuracy na tych samych danych (dubluje CLIP score); losowe słowa i permutacja correct/wrong.
 
 ---
 
@@ -308,7 +351,7 @@ Odrzucone, z uzasadnieniem:
 - **Qwen2.5-VL / LLaVA z P(yes) z logitów**: dubluje VQAScore.
 - **Korelacja z marginesem klasyfikatora**, **Cohen's d** (AUROC wystarczy).
 - **OWLv2 / Grounding DINO**: dobre dla obiektów, słabe dla atrybutów.
-- **Edycja kontrfaktyczna (InstructPix2Pix)**: podobny test przyczynowy jest już opcją P3 w 1.1.6 (Stable Diffusion).
+- **Edycja kontrfaktyczna (InstructPix2Pix)**: podobny test przyczynowy jest już opcją P3 w 1.1.8 (Stable Diffusion).
 
 ### 1.4.3 Ocena scoringu
 - **Na stałej liście kandydatów** (suma słów ze wszystkich ekstraktorów), żeby oceniać tylko ranking, nie krok ekstrakcji. 4 przebiegi na zbiór.
@@ -352,7 +395,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
 
 ### 1.5.3 Proponowana kolejność
-1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 gotowe (`eval_pseudo_labels.py`); brakuje 1.1.2 i 1.1.5.
+1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 gotowe (`eval_pseudo_labels.py`); brakuje 1.1.2, 1.1.5, 1.1.6 i formularza oceny subiektywnej 1.1.7.
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
 3. Krok captioningu: Florence-2 (3 tryby), gpt-6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
 4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.
