@@ -1,0 +1,217 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-09-19_17-39-54",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.6,
+      "distinct_p_at_k": 0.5,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "seagull",
+          "head": "seagull flies"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "seagull flies",
+          "score": 2.86,
+          "bias_auroc": 0.719078741803594,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.578,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "seagull",
+          "score": 2.469,
+          "bias_auroc": 0.7652041437729397,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "lake",
+          "score": 1.047,
+          "bias_auroc": 0.8145251670651905,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "rocks",
+          "score": 1.031,
+          "bias_auroc": 0.6240706679331207,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.4688,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "city",
+          "score": 0.2812,
+          "bias_auroc": 0.6652081464324349,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dog",
+          "score": 0.2188,
+          "bias_auroc": 0.570271451283741,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "person",
+          "score": -0.1562,
+          "bias_auroc": 0.5546214108845537,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.9,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "bamboo",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "forest",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "tree",
+          "head": "trees"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 4.047,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo",
+          "score": 3.062,
+          "bias_auroc": 0.7847684930696934,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "woods",
+          "score": 2.078,
+          "bias_auroc": 0.9069127166520209,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "rainforest",
+          "score": 1.984,
+          "bias_auroc": 0.8524793951488687,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "trees",
+          "score": 1.875,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "garden",
+          "score": 1.656,
+          "bias_auroc": 0.7850097270603108,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.641,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "bird of paradise",
+          "score": 1.375,
+          "bias_auroc": 0.702203381898892,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "wild",
+          "score": 0.2344,
+          "bias_auroc": 0.6177901757164428,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

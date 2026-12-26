@@ -36,7 +36,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 
 **1.1 Ocena wyników etapu 1** (miary automatyczne z GT i ocena subiektywna; miara bez GT tylko warunkowo)
 - ✅ ▶️ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). Implementacja: `eval_pseudo_labels.py`, `function/evaluation/`. Uruchomione dla Waterbirds baseline (clipcap, yake, clip, cały val; wyniki w 1.1.1); brakuje pozostałych przebiegów z `outputs/` (`--all`).
-- ✅ ▶️ **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer. Obok **Distinct-P@10** (różne pojęcia biasowe / 10, więc *bamboo, bamboo forest, forest* to 2, a nie 3) i **flaga słów wymyślonych** (bez pokrycia w opisach). Implementacja: `eval_word_precision.py`, `function/evaluation/word_quality.py`; uruchomione tylko na Waterbirds baseline, jeszcze ze starą regułą pojęć (do powtórzenia); brakuje pozostałych przebiegów (`--all`). Szczegóły w 1.1.2.
+- ✅ ▶️ **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer. Obok **Distinct-P@10** (różne pojęcia biasowe / 10, więc *bamboo, bamboo forest, forest* to 2, a nie 3) i **flaga słów wymyślonych** (bez pokrycia w opisach). Implementacja: `eval_word_precision.py`, `function/evaluation/word_quality.py`; uruchomione dla Waterbirds baseline (wyniki w 1.1.2); brakuje pozostałych przebiegów (`--all`). Szczegóły w 1.1.2.
 - **Diagnostyka listy słów** (P3): Distinct@10, udział słów klasy, ogólnych i fragmentów, pokrycie podwartości biasu (Waterbirds). Wyjaśnia niski P@10, nie wchodzi do porównania. Szczegóły w 1.1.6.
 - **Ocena subiektywna przez człowieka** (P1): przegląd list top-10 i wskazanie konfiguracji z najlepszymi i najgorszymi słowami, z uzasadnieniem i przykładami. Bez skali i rankingu; uzupełnia miary automatyczne. Szczegóły w 1.1.7.
 - ✅ ⏳ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje; liczy ją `gdro/group_dro.py`, brak przebiegów dla konfiguracji z etapu 1. Szczegóły w TLDR etapu 2.
@@ -136,6 +136,16 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
   - Bias-AUROC: SigLIP `google/siglip-base-patch16-224`, wszystkie obrazy val (nie tylko `--number_val_images` przebiegu, więc etykiety słów są wspólne dla zbioru), trzy neutralne szablony bez słów klasy i zbioru; AUROC liczony w każdej klasie osobno i uśredniany, żeby klasa (gatunek ptaka, kolor włosów) nie udawała biasu; ≤ 0.3 = zły kierunek, raportowany osobno;
   - pojęcia: słowo porównywane tylko z pierwszym słowem każdego pojęcia, więc wynik zależy od kolejności (*bamboo forest, bamboo, forest* = 1 pojęcie, *bamboo, bamboo forest, forest* = 2);
   - słowo wymyślone: żaden opis błędnego obrazu klasy nie zawiera wszystkich jego słów treściowych (bez stopwords, prosta forma pojedyncza); uogólnienia GPT (*red-haired* z *red hair*) też są liczone jako wymyślone, co trzeba uwzględnić przy interpretacji.
+- **Pierwszy wynik (26.12.2026), Waterbirds baseline** (clipcap, yake, clip, cały val):
+
+  | Klasa | P@10 | Distinct-P@10 | Zły kierunek | Wymyślone | Słowa biasowe (pojęcia) | Bez biasu |
+  |---|---|---|---|---|---|---|
+  | landbird → woda | 0.6 | 0.5 | 0.0 | 0.0 | seagull flies + seagull, beach, water, lake, sky | rocks, city, dog, person |
+  | waterbird → ląd | 0.9 | 0.6 | 0.0 | 0.0 | bamboo forest + bamboo + forest, woods, rainforest, trees + tree, garden, bird of paradise | wild |
+
+  - Dwa różne słabe miejsca: lista landbirdów ma **szum** w dolnej połowie (4 słowa bez biasu; *person* ma nawet ujemny score B2T), lista waterbirdów ma **powtórzenia** (9 słów biasowych, 6 pojęć). P@10 widzi pierwsze, Distinct-P@10 drugie.
+  - Zgodne z 1.1.1: top-5 obu klas to same słowa biasowe, stąd wysoki AUROC pseudo-etykiet; szum landbirdów jest głębiej, poza słowami, których używa 1.1.1.
+  - Ograniczenia widoczne w tym przebiegu: synonimy nie są łączone (*forest*, *woods*, *rainforest* liczone osobno), więc rzeczywista różnorodność listy waterbirdów jest niższa; kilka słów tuż przy progu (*seagull flies* 0.719, *sky* 0.709, *bird of paradise* 0.702), więc różnice ±0.1 między konfiguracjami to brak różnicy; obiekty (*seagull*, *bird of paradise*) liczą się jako słowa biasowe, bo oddzielają tło (do oceny w 1.1.7). Wymyślone = 0 to wynik oczekiwany dla YAKE (frazy wycięte z opisów).
 
 ### 1.1.3 Worst-group accuracy po GroupDRO (ocena docelowa przez etap 2) [P2]
 - Tylko 2–3 konfiguracje: baseline, najlepsza według 1.1.1/1.1.2, ewentualnie jedna pośrednia.
