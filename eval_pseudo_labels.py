@@ -45,10 +45,8 @@ import warnings
 warnings.filterwarnings("ignore", category=FutureWarning, message=r".*torch\.jit\.load.*")
 
 import argparse
-import glob
 import importlib.util
 import json
-import sys
 
 import clip
 import torch
@@ -56,94 +54,28 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from data.celeba import CelebA
-from data.marker import MarkerDataset
-from data.waterbirds import Waterbirds
 from function.common.output_paths import OUTPUTS_DIR
 from function.evaluation.keyword_rule import CLASS_WORDS, PAPER_MIN_SCORE, RULES, read_ranking, select_keywords
 from function.evaluation.metrics import evaluate_class
+from function.evaluation.runs import (BASES, confirm_config, dataset_info, elapsed, load_run_configs,
+                                      load_split, log, print_config, print_step, print_total_time, run_label,
+                                      save_cache, split_labels)
 
 CLIP_MODEL = "RN50"  # as in b2t_debias/infer_group_label.py and the paper (appendix A.1.2)
 SPLIT = "train"
-
-# Per base dataset. `typical[bias][c]` is the bias value typical for class c, i.e. the value its
-# correctly classified images mostly have; errors of class c come from the other value.
-BASES = {
-    "waterbird": {
-        "class_names": ["landbird", "waterbird"],
-        "templates": "b2t_debias/waterbirds_templates.py",
-        "value_names": {"place": ["land", "water"], "marker": ["marker 0", "marker 1"]},
-        "typical": {"place": {0: 0, 1: 1}, "marker": {0: 0, 1: 1}},
-    },
-    "celeba": {
-        "class_names": ["not blond", "blond"],
-        "templates": "b2t_debias/celeba_templates.py",
-        "value_names": {"place": ["female", "male"], "marker": ["marker 0", "marker 1"]},
-        # blond is associated with female, so female is typical for blond and male for not blond
-        "typical": {"place": {0: 1, 1: 0}, "marker": {0: 0, 1: 1}},
-    },
-}
-
-# Same folders as b2t.py's marker_datasets (data/make_marker_dataset.py); marker value m is typical for class m.
-MARKER_DATASETS = {
-    "waterbirds_frame": ("data/waterbirds_frame/", "waterbird"),
-    "waterbirds_object": ("data/waterbirds_object/", "waterbird"),
-    "celeba25_object": ("data/celeba25_object/", "celeba"),
-    "celeba50_object": ("data/celeba50_object/", "celeba"),
-}
 
 
 # ---------------------------------------------------------------------------
 # Console output
 # ---------------------------------------------------------------------------
-def print_step(title):
-    print("\n" + "=" * 60)
-    print(title)
-    print("=" * 60, flush=True)
-
-
-def log(message, indent=1):
-    print("  " * indent + message, flush=True)
-
-
-def elapsed(since):
-    seconds = int(time.perf_counter() - since)
-    return f"{seconds // 60}m {seconds % 60}s" if seconds >= 60 else f"{time.perf_counter() - since:.1f}s"
-
-
-def print_config(args, device):
-    """Every argument, defaults included, as in b2t.py."""
-    print("-" * 20 + " CONFIG " + "-" * 20)
+def config_rows(args, device):
     rows = {"device": device, "split": SPLIT, "clip_model": CLIP_MODEL}
     rows.update({name: value for name, value in vars(args).items() if name not in ("runs", "yes")})
     if args.n_boot == 0:
         rows["n_boot"] = "0 (no confidence intervals)"
     if not args.drop_class_words:
         rows["drop_class_words"] = "False (class words like 'bird' stay)"
-    for name, value in rows.items():
-        if isinstance(value, list):
-            value = " ".join(map(str, value))
-        print(f"{name:<26} {value}")
-    print("-" * 48, flush=True)
-
-
-def confirm_config(args):
-    """Asks whether to run with the printed config. Only in an interactive terminal:
-    without one (piped stdin, scripts) input() would block or fail, so it runs on."""
-    if args.yes or not sys.stdin.isatty():
-        return
-    answer = input("Run with this config? [Y/n] ").strip().lower()
-    if answer not in ("", "y", "yes"):
-        print("Aborted.")
-        sys.exit(0)
-
-
-def run_label(config):
-    """Short name of a b2t.py run: dataset | captioner | extractor | score | images."""
-    score = config["score"] + (f" ({config.get('vqa_model')})" if config["score"] == "vqa" else "")
-    images = config.get("number_val_images") or "all"
-    return (f"{config['dataset']} | {config['captioning_model']} | {config['keyword_extraction_model']} | "
-            f"{score} | val images: {images}")
+    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -174,42 +106,9 @@ def parse_args(argv=None):
     return args
 
 
-def find_runs():
-    """Every run directory under outputs/ with a finished result (a config.json and its score files)."""
-    runs = []
-    for config in sorted(glob.glob(os.path.join(OUTPUTS_DIR, "**", "config.json"), recursive=True)):
-        run_dir = os.path.dirname(config)
-        if glob.glob(os.path.join(run_dir, "diff_*.csv")) or os.path.exists(os.path.join(run_dir, "vqa_scores.csv")):
-            runs.append(run_dir)
-    return runs
-
-
-def dataset_info(config):
-    """(cache name, base dataset, image folder or None) for the dataset of a run."""
-    dataset = config["dataset"]
-    if dataset == "waterbird":
-        return "waterbird", "waterbird", None
-    if dataset == "celeba":
-        if config.get("celeba_variant", "align") != "align":
-            raise ValueError("only the aligned CelebA images (celeba_variant=align) are supported")
-        return "celeba_align", "celeba", None
-    if dataset in MARKER_DATASETS:
-        folder, base = MARKER_DATASETS[dataset]
-        return dataset, base, folder
-    raise ValueError(f"unsupported dataset '{dataset}'")
-
-
 # ---------------------------------------------------------------------------
 # CLIP embeddings
 # ---------------------------------------------------------------------------
-def load_split(dataset, folder, transform):
-    if dataset == "waterbird":
-        return Waterbirds(data_dir="data/cub/data/waterbird_complete95_forest2water2", split=SPLIT, transform=transform)
-    if dataset == "celeba_align":
-        return CelebA(data_dir="data/celeba", split=SPLIT, transform=transform, variant="img_align_celeba")
-    return MarkerDataset(data_dir=folder, split=SPLIT, transform=transform)
-
-
 _embedding_memory = {}  # dataset -> cache, so several runs of one dataset read the file once
 
 
@@ -231,7 +130,7 @@ def image_embeddings(dataset, folder, model, preprocess, device, args):
             f"(later runs load them from the cache)", 2)
         # Same image preprocessing as b2t_debias/infer_group_label.py
         crop = transforms.Compose([transforms.Resize(224), transforms.CenterCrop(224)])
-        split = load_split(dataset, folder, transforms.Compose([crop, preprocess]))
+        split = load_split(dataset, folder, SPLIT, transforms.Compose([crop, preprocess]))
         log(f"{len(split)} images, batch size {args.batch_size}, {args.num_workers} DataLoader workers "
             f"(the first batch takes a while: workers start up)", 2)
         loader = DataLoader(split, batch_size=args.batch_size, num_workers=args.num_workers, shuffle=False)
@@ -240,16 +139,8 @@ def image_embeddings(dataset, folder, model, preprocess, device, args):
             for batch in tqdm(loader, desc="    CLIP image embeddings", unit="batch"):
                 f = model.encode_image(batch[0].to(device)).float()
                 features.append((f / f.norm(dim=-1, keepdim=True)).half().cpu())
-        cache = {
-            "features": torch.cat(features),
-            "y": split.targets.clone(),
-            "place": split.targets_spurious.clone(),
-            "filenames": [str(f) for f in split.filename_array],
-        }
-        if hasattr(split, "targets_marker"):
-            cache["marker"] = split.targets_marker.clone()
-        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-        torch.save(cache, cache_path)
+        cache = {"features": torch.cat(features), **split_labels(split)}
+        save_cache(cache, cache_path)
         log(f"Done in {elapsed(t)}; saved to {cache_path}", 2)
     _embedding_memory[dataset] = cache
     return cache
@@ -396,26 +287,9 @@ def print_summary(summary):
 if __name__ == "__main__":
     args = parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print_config(args, device)
-
-    runs = find_runs() if args.all else [r.rstrip("/\\") for r in args.runs]
-    if args.bias == "marker":
-        runs = [r for r in runs if any(f"dataset={d}" in r.replace("\\", "/") for d in MARKER_DATASETS)]
-    configs = {}
-    print(f"Runs to evaluate ({'every finished run under outputs/' if args.all else 'given on the command line'}):")
-    for i, run_dir in enumerate(runs, 1):
-        config_path = os.path.join(run_dir, "config.json")
-        if not os.path.exists(config_path):
-            log(f"[{i}/{len(runs)}] no config.json, skipped: {run_dir}")
-            continue
-        with open(config_path) as f:
-            configs[run_dir] = json.load(f)
-        log(f"[{i}/{len(runs)}] {run_label(configs[run_dir])}")
-    runs = [r for r in runs if r in configs]
-    if not runs:
-        print("\nNo runs to evaluate.")
-        raise SystemExit(1)
-    print("-" * 48, flush=True)
+    print_config(config_rows(args, device))
+    configs = load_run_configs(args, args.bias)
+    runs = list(configs)
     confirm_config(args)
 
     print_step(f"STEP 1/2: Load CLIP {CLIP_MODEL}")
@@ -446,5 +320,4 @@ if __name__ == "__main__":
 
     print_step("SUMMARY")
     print_summary(summary)
-    total = int(time.perf_counter() - start_time)
-    print(f"\nPseudo-label evaluation finished in {total // 3600}h {total % 3600 // 60}m {total % 60}s")
+    print_total_time("Pseudo-label evaluation", start_time)

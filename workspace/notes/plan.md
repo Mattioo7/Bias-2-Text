@@ -36,7 +36,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 
 **1.1 Ocena wyników etapu 1** (miary automatyczne z GT i ocena subiektywna; miara bez GT tylko warunkowo)
 - ✅ ▶️ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). Implementacja: `eval_pseudo_labels.py`, `function/evaluation/`. Uruchomione dla Waterbirds baseline (clipcap, yake, clip, cały val; wyniki w 1.1.1); brakuje pozostałych przebiegów z `outputs/` (`--all`).
-- **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer. Obok **Distinct-P@10** (różne pojęcia biasowe / 10, więc *bamboo, bamboo forest, forest* to 2, a nie 3) i **flaga słów wymyślonych** (bez pokrycia w opisach). Szczegóły w 1.1.2.
+- ✅ ▶️ **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer. Obok **Distinct-P@10** (różne pojęcia biasowe / 10, więc *bamboo, bamboo forest, forest* to 2, a nie 3) i **flaga słów wymyślonych** (bez pokrycia w opisach). Implementacja: `eval_word_precision.py`, `function/evaluation/word_quality.py`; uruchomione tylko na Waterbirds baseline, jeszcze ze starą regułą pojęć (do powtórzenia); brakuje pozostałych przebiegów (`--all`). Szczegóły w 1.1.2.
 - **Diagnostyka listy słów** (P3): Distinct@10, udział słów klasy, ogólnych i fragmentów, pokrycie podwartości biasu (Waterbirds). Wyjaśnia niski P@10, nie wchodzi do porównania. Szczegóły w 1.1.6.
 - **Ocena subiektywna przez człowieka** (P1): przegląd list top-10 i wskazanie konfiguracji z najlepszymi i najgorszymi słowami, z uzasadnieniem i przykładami. Bez skali i rankingu; uzupełnia miary automatyczne. Szczegóły w 1.1.7.
 - ✅ ⏳ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje; liczy ją `gdro/group_dro.py`, brak przebiegów dla konfiguracji z etapu 1. Szczegóły w TLDR etapu 2.
@@ -127,10 +127,15 @@ Po etapie 1 mamy dla każdej klasy ranking słów kluczowych ze scoringami. Ocen
 - Dlaczego: 1.1.1 patrzy tylko na kilka słów z góry, a P@10 pokazuje szum (bird, hair, artefakty captionera), czyli to, czym najbardziej różnią się ekstraktory.
 - Bias-AUROC liczony **innym modelem niż scorer** (np. SigLIP, gdy scorer to CLIP ViT-B/32), żeby CLIP nie oceniał sam siebie.
 - **Distinct-P@10** (kolumna obok P@10): liczba **różnych pojęć** dotyczących biasu we właściwym kierunku w top-10 / 10. P@10 liczy każde słowo osobno, więc *bamboo, bamboo forest, forest* (2 pojęcia) i *bamboo, forest, leaves* (3 pojęcia) mają ten sam P@10; Distinct-P@10 je rozróżnia.
-  - Pojęcia: słowa grupowane zachłannie w kolejności rankingu; słowo zaczyna nowe pojęcie, jeśli nie jest „tym samym” co żadne wcześniejsze. „To samo” = zawieranie po lematyzacji (*bamboo* ⊂ *bamboo forest*, *seagull* ⊂ *seagull flies*) albo podobieństwo embeddingów tekstu powyżej progu (*forest* / *woods*; model tekstowy inny niż scorer, próg ustalony raz na kilku ręcznie sprawdzonych parach i stały dla wszystkich konfiguracji).
-  - Klastrowanie synonimów jest odrzucone jako post-processing (1.3.4), bo zmieniałoby listę; tu służy tylko do pomiaru.
+  - Pojęcia: słowa grupowane zachłannie w kolejności rankingu; słowo zaczyna nowe pojęcie, jeśli nie jest „tym samym” co żadne wcześniejsze. „To samo” = **tylko zawieranie** po sprowadzeniu do formy pojedynczej (*bamboo* ⊂ *bamboo forest*, *tree* / *trees*, *seagull* ⊂ *seagull flies*). Synonimy (*forest* / *woods*) zostają osobno.
+  - Odrzucone (decyzja 26.12.2026): łączenie przez podobieństwo embeddingów tekstu SigLIP. Na Waterbirds baseline podobieństwa pojedynczych słów mieściły się w 0.86–0.96, a pary niezwiązane miały wyższe wartości niż synonimy (*lake* / *beach* 0.886 scalone, *forest* / *trees* 0.908 nie), więc żaden próg nie oddzielał synonimów od słów tylko powiązanych. WordNet i modele zdań odłożone.
 - **Flaga słów wymyślonych** (kolumna obok): udział słów w top-10, których nie zawiera (ani ich lematu) żaden opis błędnego obrazu danej klasy. P@10 tego nie łapie: wymyślone *lake* dostanie wysoki Bias-AUROC, bo CLIP rozumie „lake”. Dotyczy głównie ekstrakcji GPT.
 - Wszystko liczone na liście końcowej (po wspólnym post-processingu z 1.3.4), tak jak 1.1.1.
+- Implementacja (`eval_word_precision.py`, opis w `COMMANDS.md`; wynik w `word_precision.json` w katalogu przebiegu):
+  - top-10 rankingu bez żadnej reguły i bez usuwania słów klasy; mianownik zawsze 10, więc krótszy ranking obniża wynik;
+  - Bias-AUROC: SigLIP `google/siglip-base-patch16-224`, wszystkie obrazy val (nie tylko `--number_val_images` przebiegu, więc etykiety słów są wspólne dla zbioru), trzy neutralne szablony bez słów klasy i zbioru; AUROC liczony w każdej klasie osobno i uśredniany, żeby klasa (gatunek ptaka, kolor włosów) nie udawała biasu; ≤ 0.3 = zły kierunek, raportowany osobno;
+  - pojęcia: słowo porównywane tylko z pierwszym słowem każdego pojęcia, więc wynik zależy od kolejności (*bamboo forest, bamboo, forest* = 1 pojęcie, *bamboo, bamboo forest, forest* = 2);
+  - słowo wymyślone: żaden opis błędnego obrazu klasy nie zawiera wszystkich jego słów treściowych (bez stopwords, prosta forma pojedyncza); uogólnienia GPT (*red-haired* z *red hair*) też są liczone jako wymyślone, co trzeba uwzględnić przy interpretacji.
 
 ### 1.1.3 Worst-group accuracy po GroupDRO (ocena docelowa przez etap 2) [P2]
 - Tylko 2–3 konfiguracje: baseline, najlepsza według 1.1.1/1.1.2, ewentualnie jedna pośrednia.
@@ -390,7 +395,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
 
 ### 1.5.3 Proponowana kolejność
-1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 gotowe (`eval_pseudo_labels.py`); brakuje 1.1.2 (z Distinct-P@10 i flagą słów wymyślonych) i 1.1.5; 1.1.6 opcjonalnie (P3).
+1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 i 1.1.2 gotowe (`eval_pseudo_labels.py`, `eval_word_precision.py`); brakuje 1.1.5; 1.1.6 opcjonalnie (P3).
 2. Policzyć je dla tego, co już jest: ClipCap / MultiCap / GPT × YAKE / GPT × CLIP / VQA.
 3. Krok captioningu: Florence-2 (3 tryby), gpt-6-luna z promptem ukierunkowanym na kontekst. Opcje: Qwen3-VL-4B, BLIP(-multi), Tag2Text / RAM++.
 4. Krok ekstrakcji: noun chunks + częstość, log-odds, gpt-6-luna kontrastowy (na captionach ClipCap i Florence-2). Opcje: słownik + scoring, KeyBERT.

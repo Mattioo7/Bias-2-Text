@@ -226,6 +226,37 @@ uv run python eval_pseudo_labels.py "outputs/dataset=waterbird/classifier=best_m
 uv run python eval_pseudo_labels.py --all --bias marker
 ```
 
+### `eval_word_precision.py` — ocena przebiegu: Precision@10, Distinct-P@10, słowa wymyślone (plan.md 1.1.2)
+
+Dla gotowego przebiegu `b2t.py`, per klasa, na 10 pierwszych słowach rankingu B2T (bez reguły i bez człowieka; słowa klasy zostają, jak w 1.1.1):
+
+- **Bias-AUROC** każdego słowa liczy SigLIP, czyli inny model niż scorer. Bierze podobieństwo słowa do obrazów **val**, uśrednione po trzech neutralnych szablonach. Liczy AUROC obrazów z wartością biasu nietypową dla klasy (błędy landbirda → woda) osobno w każdej klasie i uśrednia po klasach. Słowo biasowe to takie z Bias-AUROC ≥ 0.7; wynik ≤ 0.3 oznacza zły kierunek.
+- **P@10** = liczba słów biasowych / 10.
+- **Distinct-P@10** = liczba różnych pojęć wśród słów biasowych / 10. Dwa słowa to jedno pojęcie, gdy jedno zawiera słowa drugiego (*bamboo* / *bamboo forest*, *tree* / *trees*). Synonimy (*forest* / *woods*) zostają osobno. Słowo porównuje się tylko z pierwszym słowem każdego pojęcia.
+- **Słowa wymyślone** = udział słów, których słowa treściowe nie występują razem w żadnym opisie błędnego obrazu klasy (`captions.csv` + `predictions.csv` nad katalogiem przebiegu).
+
+Wszystko bez API i bez kosztu. Za pierwszym razem SigLIP (`google/siglip-base-patch16-224`, ok. 800 MB) pobiera się z Hugging Face. Pierwsze wywołanie dla zbioru liczy embeddingi obrazów val i zapisuje je w `outputs/dataset=<zbiór>/_cache/image_embeddings/siglip=<model>/split=val.pt`.
+
+| Argument | Domyślnie | Opis |
+|---|---|---|
+| `runs` | — | Katalogi przebiegów (te z `config.json`) |
+| `--all` | wyłączone | Wszystkie gotowe przebiegi w `outputs/` |
+| `--bias` | `place` | `place` = tło / płeć; `marker` = drugi bias zbiorów z markerem |
+| `--model` | `google/siglip-base-patch16-224` | Model SigLIP, który etykietuje słowa |
+| `--bias_threshold` | `0.7` | Bias-AUROC, od którego słowo jest biasowe |
+| `--batch_size`, `--num_workers` | `128`, `4` | Tylko przy liczeniu cache |
+| `-y`, `--yes` | wyłączona | Pomija pytanie `Run with this config? [Y/n]` |
+
+Wyjście:
+- **Na ekranie**, dla każdej klasy: tabela 10 słów (score B2T, Bias-AUROC, etykieta, numer pojęcia, czy wymyślone), scalenia pojęć.
+- **W katalogu przebiegu**: plik `word_precision.json` (`word_precision_marker.json` przy `--bias marker`).
+
+```bash
+uv run python eval_word_precision.py "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-09-19_17-39-54"
+uv run python eval_word_precision.py --all
+uv run python eval_word_precision.py --all --bias marker
+```
+
 ---
 
 ## 3. `analysis.py` — tabele VQA score

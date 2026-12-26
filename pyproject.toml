@@ -20,6 +20,7 @@ dependencies = [
     "scikit-image>=0.26.0",
     "scikit-learn>=1.9.0",
     "semdiffusers>=1.0.0",
+    "sentencepiece>=0.2.3",
     "tabulate>=0.10.0",
     "tensorboard>=2.21.0",
     "torch>=2.14.0",
