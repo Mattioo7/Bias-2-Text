@@ -66,7 +66,10 @@ TEXT_TEMPLATES = ["a photo of {}.", "a photo with {}.", "a picture showing {}."]
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="*", help="b2t.py run directories (the ones holding config.json).")
-    parser.add_argument("--all", action="store_true", help="Evaluate every finished run under outputs/.")
+    parser.add_argument("--all", action="store_true",
+                        help="Evaluate the newest finished run of each configuration under outputs/.")
+    parser.add_argument("--all_versions", action="store_true",
+                        help="With --all, also the older runs of a configuration that was run more than once.")
     parser.add_argument("--bias", choices=["place", "marker"], default="place",
                         help="Which true bias attribute to compare with: place = background / gender "
                              "(default), marker = the second bias of the marker datasets.")

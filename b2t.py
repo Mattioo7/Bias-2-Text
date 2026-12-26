@@ -14,14 +14,21 @@ Each directory is named <role>=<value>, so the path says what every model in it 
       _cache/captions/captioner=<captioning_model>/
         <image>.txt                                    caption pool, shared by all classifiers and subsets
         meta.json                                      parameters the pool was made with (prompt, weights, ...)
+        timing.jsonl, usage.jsonl                      time and API cost of the captioning, per image
       classifier=<model>/images=<all | N>/
-        predictions.csv                                step 2
+        predictions.csv, timing.jsonl                  step 2
         captioner=<captioning_model>/
           captions.csv                                 step 3, captions of this experiment's images
           keywords=<keyword_extraction_model>/
-            keywords.json                              step 4
+            keywords.json, timing.jsonl, usage.jsonl   step 4
             score=<score>/[vqa=<vqa_model>/]<timestamp>/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
+              timing.json                              time of every step and of the method, machine
+              usage.json                               API cost of this run
+
+The time of a cached step is read from the timing.jsonl next to it (function/common/timing.py),
+so timing.json holds the time of the whole method even when steps 2-4 come from the cache.
+--outputs_dir pointing to an empty directory measures every step again.
 """
 
 import os
@@ -66,8 +73,8 @@ from function.captioning.extract_caption import CaptionError, caption_params, ex
 from function.keyword_extraction.extract_keyword import extract_keyword
 from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
 from function.common.gpt_models import GPT_MODELS
-from function.common.output_paths import step_dirs
-from function.common import usage
+from function.common.output_paths import OUTPUTS_DIR, step_dirs
+from function.common import timing, usage
 from function.common.parallel import map_threads
 from function.scoring.calculate_similarity import calc_similarity
 from function.scoring.print_similarity import print_similarity
@@ -107,6 +114,15 @@ def parse_args(argv=None):
     parser.add_argument("-w", "--api_workers", type=int, default=8,
                         help="How many OpenAI API calls run at the same time (GPT captioning and VQA). 1 = one after another.")
     parser.add_argument("-r", "--save_result", "--save", default = True)
+    parser.add_argument("-o", "--outputs_dir", type=str, default=OUTPUTS_DIR,
+                        help="Root of all results and caches. An empty directory computes every step again, "
+                             "which measures the time of every step without touching the shared caches.")
+    parser.add_argument("-f", "--force", action="store_true",
+                        help="Compute steps 2-4 again and overwrite their caches: predictions, the captions of this "
+                             "experiment's images in the shared pool, keywords. GPT captions and keywords cost money again.")
+    parser.add_argument("--force_since", type=float, default=None,
+                        help="Like --force, but only for caches written before this Unix time. run_experiments.py "
+                             "--force passes its start time, so a caption shared by several runs is made once.")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="Skip the config confirmation prompt. It is skipped anyway when stdin is not a terminal (notebook, pipe, CI).")
     args = parser.parse_args(argv)
@@ -121,7 +137,7 @@ def print_step(title):
 
 def irrelevant_args(args):
     """Options that have no effect with the chosen dataset and score."""
-    skip = {'yes'}
+    skip = {'yes'} if args.force_since is not None else {'yes', 'force_since'}
     if args.score != 'vqa':
         skip.add('vqa_model')
     if args.dataset != 'celeba':
@@ -153,7 +169,8 @@ def confirm_config(args):
 def output_paths(args):
     """Where each step stores its result; see the module docstring for the layout."""
     dirs = step_dirs(args.dataset, args.model, args.captioning_model, args.keyword_extraction_model,
-                     args.score, args.vqa_model, args.number_val_images, args.celeba_variant)
+                     args.score, args.vqa_model, args.number_val_images, args.celeba_variant,
+                     args.outputs_dir)
     paths = {
         "caption_pool": dirs["caption_pool"] + "/",
         "predictions": f"{dirs['predictions']}/predictions.csv",
@@ -165,6 +182,11 @@ def output_paths(args):
     for directory in (paths["caption_pool"], dirs["keywords"]):
         os.makedirs(directory, exist_ok=True)
     return paths
+
+
+def is_cached(path, force_since):
+    """Whether a cached result can be reused: it exists and, with --force, was written after force_since."""
+    return os.path.exists(path) and (force_since is None or os.path.getmtime(path) >= force_since)
 
 
 # ---------------------------------------------------------------------------
@@ -259,19 +281,26 @@ def classify(val_dataset, model_name, device):
     return df
 
 
-def load_or_classify(val_dataset, predictions_path, model_name, device):
-    """Predictions depend only on the model and the images, so they are computed once and cached."""
-    if os.path.exists(predictions_path):
+def load_or_classify(val_dataset, predictions_path, model_name, device, force_since=None):
+    """Predictions depend only on the model and the images, so they are computed once and cached.
+    The time of the classification is logged next to them (timing.py)."""
+    log_dir = os.path.dirname(predictions_path)
+    if is_cached(predictions_path, force_since):
         df = pd.read_csv(predictions_path)
         # Caches written before the reordering also held captions and the pandas index.
         df = df.drop(columns=[c for c in ("caption", "Unnamed: 0") if c in df.columns])
         if len(df) == len(val_dataset):
             print("Predictions \"{}\" loaded".format(predictions_path))
+            entry = timing.logged(log_dir, "classification")
+            timing.set_step("classification", entry and entry["seconds"], len(df), "cache")
             return df
         print(f"Predictions \"{predictions_path}\" have {len(df)} rows but the dataset has "
               f"{len(val_dataset)} images. Classifying again.")
 
-    df = classify(val_dataset, model_name, device)
+    with timing.measure() as t:
+        df = classify(val_dataset, model_name, device)
+    timing.append_log(log_dir, "classification", t["seconds"], len(df), model=model_name)
+    timing.set_step("classification", t["seconds"], len(df), "this run")
     df.to_csv(predictions_path, index=False)
     print("Predictions stored in \"{}\"".format(predictions_path))
     return df
@@ -288,8 +317,31 @@ def print_accuracy(df):
 # ---------------------------------------------------------------------------
 # Step 3: captions
 # ---------------------------------------------------------------------------
+def caption_key(image):
+    """Name of an image in the caption pool, which is shared by all classifiers and subsets."""
+    return image.split("/")[-1][:-4]
+
+
 def caption_path_for(caption_dir, image):
-    return caption_dir + image.split("/")[-1][:-4] + ".txt"
+    return caption_dir + caption_key(image) + ".txt"
+
+
+def set_caption_time(images, caption_dir, n_new):
+    """Captioning time of this experiment's images, read from the pool's log, where every run that
+    captioned some of them logged its share."""
+    seconds, n_timed, machines, workers = timing.logged_images(
+        caption_dir, "captioning", [caption_key(image) for image in images])
+    source = "cache" if n_new == 0 else "this run" if n_new == len(images) else "this run + cache"
+    notes = []
+    if n_timed < len(images):
+        notes.append(f"{len(images) - n_timed} images captioned before timing existed")
+        seconds = None
+    if workers and workers != [1]:
+        notes.append(f"api_workers {'/'.join(map(str, workers))}")
+    if len(machines) > 1:
+        notes.append(f"{len(machines)} machines")
+    timing.set_step("captioning", seconds, len(images), source, note="; ".join(notes) or None,
+                    workers=workers, machines=machines)
 
 
 CAPTION_META_SCHEMA = 1
@@ -337,16 +389,18 @@ def check_caption_pool(caption_dir, captioning_model):
     print(f"Caption pool parameters stored in \"{meta_path}\"")
 
 
-def extract_captions(images, image_dir, caption_dir, captioning_model, api_workers=1):
+def extract_captions(images, image_dir, caption_dir, captioning_model, api_workers=1, force_since=None):
     """Writes one caption .txt per image into caption_dir, skipping images an earlier run already captioned.
+    Returns how many images it captioned.
 
     An image without a usable caption (CaptionError) is tried CAPTION_ATTEMPTS times and then left
     without a .txt, so the next run tries it again. The other images are still captioned and kept,
     then the run stops: leaving such images out would change the set the keywords come from."""
-    missing = [image for image in images if not os.path.exists(caption_path_for(caption_dir, image))]
-    print(f"{len(images) - len(missing)} captions loaded from '{caption_dir}', {len(missing)} to extract")
+    missing = [image for image in images if not is_cached(caption_path_for(caption_dir, image), force_since)]
+    print(f"{len(images) - len(missing)} captions loaded from '{caption_dir}', {len(missing)} to extract"
+          + (" (--force: captions written before this run are made again)" if force_since is not None else ""))
     if not missing:
-        return
+        return 0
 
     def caption_one(image):
         """Stores the caption of one image; returns None, or the reason there is no caption."""
@@ -365,13 +419,28 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
 
     # GPT captions are API calls, so several run at once; ClipCap runs on the GPU one image at a time.
     workers = api_workers if captioning_model in GPT_MODELS else 1
-    reasons = map_threads(caption_one, missing, workers=workers)
+    try:
+        with timing.measure() as t:
+            reasons = map_threads(caption_one, missing, workers=workers)
+    except BaseException:
+        # Interrupted (Ctrl+C) or crashed: the captions stored so far keep their time, else it is lost.
+        done = [caption_key(image) for image in missing if is_cached(caption_path_for(caption_dir, image), t["start"])]
+        if done:
+            timing.append_log(caption_dir, "captioning", t["seconds"], done, model=captioning_model,
+                              workers=workers, interrupted=True)
+        raise
     failed = {image: reason for image, reason in zip(missing, reasons) if reason is not None}
+    # The wall time includes the failed attempts, which are part of the cost, and is shared by the
+    # images that got a caption. Logged before a possible exit below, so the stored captions keep it.
+    captioned = [caption_key(image) for image in missing if image not in failed]
+    timing.append_log(caption_dir, "captioning", t["seconds"], captioned, model=captioning_model,
+                      workers=workers)
     print("Captions of {} images extracted".format(len(missing) - len(failed)))
     if failed:
         listed = "\n".join(f"  {image}: {reason}" for image, reason in failed.items())
         sys.exit(f"ERROR: {len(failed)} images have no caption after {CAPTION_ATTEMPTS} attempts:\n{listed}\n"
                  f"The other captions are stored. Run again to retry these images only.")
+    return len(missing)
 
 
 def read_captions(images, caption_dir):
@@ -406,20 +475,28 @@ def extract_keywords(df_wrong_class, keyword_extraction_model):
     raise ValueError(f"Unknown keyword extraction model: '{keyword_extraction_model}'")
 
 
-def load_or_extract_keywords(keywords_path, df_wrong, class_names, keyword_extraction_model):
-    """Keywords are extracted once per experiment and reused, which also keeps GPT keywords fixed across runs."""
-    if os.path.exists(keywords_path):
+def load_or_extract_keywords(keywords_path, df_wrong, class_names, keyword_extraction_model, force_since=None):
+    """Keywords are extracted once per experiment and reused, which also keeps GPT keywords fixed across runs.
+    The time of the extraction (both classes) is logged next to them (timing.py)."""
+    log_dir = os.path.dirname(keywords_path)
+    n_images = sum(len(df_wrong[c]) for c in (0, 1))
+    if is_cached(keywords_path, force_since):
         with open(keywords_path) as f:
             saved = json.load(f)
         print("Keywords \"{}\" loaded".format(keywords_path))
+        entry = timing.logged(log_dir, "keywords")
+        timing.set_step("keywords", entry and entry["seconds"], n_images, "cache")
         return {c: saved[class_names[c]] for c in (0, 1)}
 
-    keywords = {c: extract_keywords(df_wrong[c], keyword_extraction_model) for c in (0, 1)}
+    with timing.measure() as t:
+        keywords = {c: extract_keywords(df_wrong[c], keyword_extraction_model) for c in (0, 1)}
+    timing.set_step("keywords", t["seconds"], n_images, "this run")
     empty = [class_names[c] for c in (0, 1) if not keywords[c]]
     if empty:
         # extract_gpt_keywords returns [] when it can't parse the answer; caching that would break every later run.
         print(f"WARNING: no keywords for {empty}. Not storing them, the next run extracts them again.")
     else:
+        timing.append_log(log_dir, "keywords", t["seconds"], n_images, model=keyword_extraction_model)
         with open(keywords_path, 'w') as f:
             json.dump({class_names[c]: keywords[c] for c in (0, 1)}, f, indent=2)
         print("Keywords stored in \"{}\"".format(keywords_path))
@@ -491,10 +568,15 @@ def clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, key
 
 if __name__ == "__main__":  #MR added this to prevent an error
 
+    # Imports and model loading (ClipCap and CLIP load when extract_caption is imported).
+    startup_seconds = time.perf_counter() - start_time
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     args = parse_args()
     print_config(args, device)
     confirm_config(args)
+    run_start = time.perf_counter()  # the time spent at the prompt is not part of the run
+    # --force: every cache written before this run (or before the series, --force_since) is computed again.
+    force_since = args.force_since if args.force_since is not None else time.time() if args.force else None
 
     paths = output_paths(args)
     caption_dir = paths["caption_pool"]
@@ -503,7 +585,7 @@ if __name__ == "__main__":  #MR added this to prevent an error
     val_dataset, class_names, image_dir = load_dataset(args)
 
     print_step("STEP 2/5: Classify images")
-    df = load_or_classify(val_dataset, paths["predictions"], args.model, device)
+    df = load_or_classify(val_dataset, paths["predictions"], args.model, device, force_since)
     print_accuracy(df)
 
     print_step("STEP 3/5: Extract captions")
@@ -514,7 +596,9 @@ if __name__ == "__main__":  #MR added this to prevent an error
     print(f"Captions needed for {len(images_to_caption)} of {len(df)} images ({args.score.upper()} score)")
     check_caption_pool(caption_dir, args.captioning_model)
     usage.start_step("captioning", log_path=caption_dir + "usage.jsonl")
-    extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model, args.api_workers)
+    n_new = extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model, args.api_workers,
+                             force_since)
+    set_caption_time(images_to_caption, caption_dir, n_new)
     df.loc[needs_caption, 'caption'] = read_captions(images_to_caption, caption_dir)
     save_captions(df, caption_dir, paths["captions"])
 
@@ -525,22 +609,34 @@ if __name__ == "__main__":  #MR added this to prevent an error
 
     print_step("STEP 4/5: Extract keywords")
     usage.start_step("keywords", log_path=os.path.join(os.path.dirname(paths["keywords"]), "usage.jsonl"))
-    keywords = load_or_extract_keywords(paths["keywords"], df_wrong, class_names, args.keyword_extraction_model)
+    keywords = load_or_extract_keywords(paths["keywords"], df_wrong, class_names, args.keyword_extraction_model,
+                                        force_since)
 
     print_step(f"STEP 5/5: Calculate {args.score.upper()} score")
     if args.save_result:
         os.makedirs(paths["run"])
         save_config(args, device, paths)
     usage.start_step("vqa", log_path=paths["run"] + "usage.jsonl" if args.save_result else None)
-    if args.score == "vqa":
-        vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"],
-                  args.api_workers)
-    else:  # if not otherwise specified use CLIP score from paper
-        clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, paths["run"])
+    # Never cached: every run scores again, so the time is always measured in this run.
+    with timing.measure() as t:
+        if args.score == "vqa":
+            vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"],
+                      args.api_workers)
+        else:  # if not otherwise specified use CLIP score from paper
+            clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, paths["run"])
+    timing.set_step("scoring", t["seconds"], len(df), "this run",
+                    workers=[args.api_workers] if args.score == "vqa" and args.vqa_model in GPT_MODELS else None)
 
     usage.print_summary()
     if args.save_result:
         usage.save_summary(paths["run"] + "usage.json")
 
-    elapsed = int(time.perf_counter() - start_time)
-    print(f"\nB2T finished in {elapsed // 3600}h {elapsed % 3600 // 60}m {elapsed % 60}s")
+    run_seconds = startup_seconds + time.perf_counter() - run_start
+    timing_summary = timing.summary(len(df), startup_seconds, run_seconds)
+    timing.print_summary(timing_summary)
+    if args.save_result:
+        timing.save_summary(timing_summary, paths["run"] + "timing.json")
+
+    elapsed = int(run_seconds)
+    print(f"\nB2T finished in {elapsed // 3600}h {elapsed % 3600 // 60}m {elapsed % 60}s "
+          f"(without the time at the config prompt)")

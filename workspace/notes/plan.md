@@ -42,7 +42,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 - ✅ ⏳ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje; liczy ją `gdro/group_dro.py`, brak przebiegów dla konfiguracji z etapu 1. Szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
 - ✅ ⏳ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są, `b2t.py` przyjmuje je bez zmian; nieuruchomione (porównanie pełne dopiero z 1.1.2).
-- **Koszt** (P1): czas GPU i koszt API na 1000 obrazów, do tabeli wyników.
+- ◐ **Koszt** (P1): czas i koszt API na 1000 obrazów, do tabeli wyników. Koszt API zrobiony (`function/common/usage.py`: tokeny i USD każdego wywołania w `usage.jsonl` obok cache, podsumowanie w `usage.json` przebiegu). Czas zrobiony (`function/common/timing.py`, 1.5.2): czas ścienny każdego kroku w `timing.jsonl` obok cache, czas całej metody i sprzęt w `timing.json` przebiegu. Brakuje skryptu zbierającego tabelę wyników (1.5.4); czasy przebiegów sprzed pomiaru są `unknown`, do zmierzenia raz od zera (`-n 1000 -o outputs_timing/`).
 
 **1.2 Krok: captioning** (4 modele, 7 zestawów opisów na zbiór, 3 pytania: liczba opisów, długość, prompt)
 - ✅ 📊 **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
@@ -403,6 +403,12 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Wszystkie przebiegi GPT z planu razem: kilka USD.
   - Czas: po kolei ~1.06 s na zapytanie (~5.8 h na przebieg CelebA); z `--api_workers 8` (domyślnie) zmierzone ~0.18 s na obraz, czyli ~1 h na przebieg CelebA i ~4 min na Waterbirds.
   - Koszt każdego przebiegu zapisuje się w `usage.json` / `usage.jsonl` (kolumna kosztu w tabeli 1.5.4).
+- **Czas** (decyzja 26.12.2026). Sekundy zależą od sprzętu i żadna miara czasu nie jest od niego niezależna, więc raportujemy czas ścienny na opisanym sprzęcie, a obok miary niezależne od maszyny: tokeny i USD API, liczbę wywołań modeli.
+  - Miara główna: czas ścienny całej metody (klasyfikacja + captioning + ekstrakcja + scoring) na 1000 obrazów val, plus czas każdego kroku. Start (importy, wczytanie CLIP i ClipCap) podawany osobno, jako koszt jednorazowy. Kroki z API zależą od sieci, obciążenia serwerów i `--api_workers`, więc liczba workerów idzie do tabeli razem z czasem.
+  - Porównania między konfiguracjami raczej jako czas względny do baseline (ClipCap + YAKE + CLIP = 1.0×), bo proporcje przenoszą się między maszynami lepiej niż sekundy.
+  - Implementacja: `function/common/timing.py`, `torch.cuda.synchronize()` przed odczytem zegara. Czas kroku zapisany obok jego cache (`timing.jsonl`), więc czas metody nie zależy od tego, co było w cache; captioning per obraz (równa część czasu ściennego runu, który go opisał). `timing.json` przebiegu ma też sprzęt i wersje.
+  - Sprzęt (z `timing.json`): NVIDIA GeForce RTX 4070 Laptop GPU (8 GB, sterownik 621.40), AMD Ryzen 7 8845HS (16 wątków), 16 GB RAM (15.3 GB widoczne dla systemu), Windows 11, Python 3.11, torch 2.14.0 + CUDA 12.6, transformers 4.48.3. Pomiary na zasilaczu, w tym samym trybie zasilania (laptop zwalnia na baterii i po nagrzaniu); `timing.json` zapisuje, czy był zasilacz.
+  - Do zrobienia: przebiegi sprzed pomiaru mają czas `unknown`; każdy lokalny captioner zmierzyć raz od zera na 1000 obrazach (`-n 1000 -o outputs_timing/`).
 
 ### 1.5.3 Proponowana kolejność
 1. Zaimplementować metryki z sekcji 1.1 (bez nich ablacje są tylko subiektywne). [P1] ◐ 1.1.1 i 1.1.2 gotowe (`eval_pseudo_labels.py`, `eval_word_precision.py`); brakuje 1.1.5; 1.1.6 opcjonalnie (P3).
@@ -417,9 +423,9 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
 
 ### 1.5.4 Tabela wyników (szablon)
 
-| Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Worst-group po DRO | Koszt / 1000 obr. |
-|---|---|---|---|---|---|---|
-| ClipCap | YAKE | CLIP B/32 | | | | |
+| Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Worst-group po DRO | Koszt / 1000 obr. | Czas / 1000 obr. |
+|---|---|---|---|---|---|---|---|
+| ClipCap | YAKE | CLIP B/32 | | | | | |
 
 ### 1.5.5 Odłożony test: ISIC 2018 z adnotacjami artefaktów [P2]
 - **Zbiór**: ISIC 2018 Task 1/2 (melanoma vs benign) z ręcznymi adnotacjami 7 artefaktów od Bissoto i in. 2020 („Debiasing Skin Lesion Datasets and Models? Not So Fast”, arXiv 2004.11457): m.in. ciemne rogi (winietowanie), linijka, ślady markera, plastry. Drugi oznaczony zbiór tych autorów: Interactive Atlas of Dermoscopy (sprawdzenie, czy wynik się powtarza).

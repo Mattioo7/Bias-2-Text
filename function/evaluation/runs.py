@@ -92,23 +92,39 @@ def run_label(config):
 # ---------------------------------------------------------------------------
 # Runs
 # ---------------------------------------------------------------------------
-def find_runs():
-    """Every run directory under outputs/ with a finished result (a config.json and its score files)."""
+def find_runs(all_versions=False):
+    """Run directories under outputs/ with a finished result (a config.json and its score files).
+
+    Every b2t.py run of a configuration gets a new timestamped directory, so a configuration run
+    twice has two. By default only the newest one of each configuration is returned (the
+    timestamps sort by time); all_versions returns every one. Returns (runs, skipped older runs)."""
     runs = []
     for config in sorted(glob.glob(os.path.join(OUTPUTS_DIR, "**", "config.json"), recursive=True)):
         run_dir = os.path.dirname(config)
         if glob.glob(os.path.join(run_dir, "diff_*.csv")) or os.path.exists(os.path.join(run_dir, "vqa_scores.csv")):
             runs.append(run_dir)
-    return runs
+    if all_versions:
+        return runs, []
+    newest = {}
+    for run_dir in runs:  # sorted, so a later directory of the same configuration is newer
+        newest[os.path.dirname(run_dir)] = run_dir
+    kept = set(newest.values())
+    return [r for r in runs if r in kept], [r for r in runs if r not in kept]
 
 
 def load_run_configs(args, bias):
     """Prints the run list and returns {run_dir: config} of the runs to evaluate (exits if none)."""
-    runs = find_runs() if args.all else [r.rstrip("/\\") for r in args.runs]
+    older = []
+    if args.all:
+        runs, older = find_runs(args.all_versions)
+    else:
+        runs = [r.rstrip("/\\") for r in args.runs]
     if bias == "marker":
         runs = [r for r in runs if any(f"dataset={d}" in r.replace("\\", "/") for d in MARKER_DATASETS)]
     configs = {}
-    print(f"Runs to evaluate ({'every finished run under outputs/' if args.all else 'given on the command line'}):")
+    source = ("every finished run under outputs/" if args.all_versions else
+              "newest finished run of each configuration under outputs/") if args.all else "given on the command line"
+    print(f"Runs to evaluate ({source}):")
     for i, run_dir in enumerate(runs, 1):
         config_path = os.path.join(run_dir, "config.json")
         if not os.path.exists(config_path):
@@ -117,6 +133,12 @@ def load_run_configs(args, bias):
         with open(config_path) as f:
             configs[run_dir] = json.load(f)
         log(f"[{i}/{len(runs)}] {run_label(configs[run_dir])}")
+    if bias == "marker":
+        older = [r for r in older if any(f"dataset={d}" in r.replace("\\", "/") for d in MARKER_DATASETS)]
+    if older:
+        print("Older runs of the same configurations, skipped (--all_versions evaluates them too):")
+        for run_dir in older:
+            log(f"  {run_dir}")
     if not configs:
         print("\nNo runs to evaluate.")
         raise SystemExit(1)

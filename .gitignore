@@ -24,6 +24,7 @@ function/captioning/clipcap.pt
 
 # Outputs
 outputs/*/_cache/
+outputs_timing/*/_cache/
 
 # Other
 #/NOTES.md

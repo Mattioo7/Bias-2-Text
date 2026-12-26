@@ -1,8 +1,10 @@
 """Runs the stage 1 experiments listed in experiments.py, one b2t.py call per run.
 
 Each run is started as a separate b2t.py process, so its full output is shown live.
-A run that already has a finished result in outputs/ is skipped (unless --force),
-so the same command can be repeated after a failure or after adding runs.
+A run that already has a finished result in outputs/ is skipped, so the same command can be
+repeated after a failure or after adding runs. --force runs everything again and makes b2t.py
+compute every step again (b2t.py --force_since <start of this series>): a cache written before
+the series is overwritten, one written by an earlier run of the series (a shared caption) is reused.
 
 Run status:
     done      finished result in outputs/
@@ -42,7 +44,9 @@ def parse_args(argv=None):
     parser.add_argument("-l", "--list", action="store_true", help="Print the runs and their status, run nothing.")
     parser.add_argument("--dry-run", action="store_true", help="Print the b2t.py commands, run nothing.")
     parser.add_argument("--allow-api", action="store_true", help="Also run configurations that call the OpenAI API.")
-    parser.add_argument("--force", action="store_true", help="Run again even if a finished result exists.")
+    parser.add_argument("--force", action="store_true",
+                        help="Run again even if a finished result exists, and compute steps 2-4 again instead of "
+                             "loading their caches (each shared caption once per series). GPT steps cost money again.")
     parser.add_argument("--keep-going", action="store_true", help="Continue with the next run after a failure.")
     parser.add_argument("-y", "--yes", action="store_true", help="Skip the confirmation prompt.")
     return parser.parse_args(argv)
@@ -85,8 +89,9 @@ def status(run, args):
     return "pending"
 
 
-def command(run):
-    return [sys.executable, "b2t.py", *run.b2t_args(), "--yes"]
+def command(run, force_since=None):
+    force = [] if force_since is None else ["--force_since", f"{force_since:.3f}"]
+    return [sys.executable, "b2t.py", *run.b2t_args(), *force, "--yes"]
 
 
 def print_table(runs, statuses):
@@ -119,10 +124,11 @@ def main():
 
     if args.list:
         return 0
+    force_since = time.time() if args.force else None
     if args.dry_run:
         print()
         for run in to_run:
-            print(" ".join(command(run)[1:]))
+            print(" ".join(command(run, force_since)[1:]))
         return 0
     if not to_run:
         print("\nNothing to run.")
@@ -137,7 +143,7 @@ def main():
         print("\n" + "#" * 70)
         print(f"# [{i}/{len(to_run)}] {run.name}")
         print("#" * 70, flush=True)
-        result = subprocess.run(command(run), cwd=REPO_DIR)
+        result = subprocess.run(command(run, force_since), cwd=REPO_DIR)
         if result.returncode != 0:
             failed.append(run)
             print(f"\nFAILED (exit code {result.returncode}): {run.name}", flush=True)

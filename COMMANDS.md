@@ -58,6 +58,9 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 | `-w`, `--api_workers` | liczba całkowita | `8` | Ile zapytań do API OpenAI idzie naraz (captioning GPT i VQA). Koszt bez zmian, czas ok. N× krótszy. `1` = po kolei. ClipCap zawsze po kolei (GPU) |
 | `-v`, `--cel_var`, `--celeba_variant` | `align`, `raw` | `align` | Zestaw obrazów CelebA. `raw` nie pasuje do checkpointów, więc wyniki nie są porównywalne z artykułem. Dla waterbird ignorowane |
 | `-r`, `--save`, `--save_result` | dowolna wartość | `True` | Zapis wyników do CSV (patrz uwagi) |
+| `-o`, `--outputs_dir` | katalog | `outputs/` | Katalog wszystkich wyników i cache. Pusty katalog liczy każdy krok od nowa, czyli mierzy czas każdego kroku bez ruszania wspólnych cache |
+| `-f`, `--force` | flaga (bez wartości) | wyłączona | Liczy kroki 2–4 od nowa i nadpisuje ich cache: predykcje, opisy obrazów tego eksperymentu we wspólnej puli, słowa kluczowe. Przebiegi z GPT kosztują wtedy ponownie. Nowe czasy trafiają do `timing.jsonl` (liczy się najnowszy wpis) |
+| `--force_since` | czas Unix | brak | Jak `--force`, ale nadpisuje tylko cache zapisane przed tym czasem. Ustawia go `run_experiments.py --force`, żeby opis wspólny dla kilku przebiegów serii powstał raz |
 | `-y`, `--yes` | flaga (bez wartości) | wyłączona | Pomija pytanie `Run with this config? [Y/n]` i od razu startuje. Pytanie jest pomijane też wtedy, gdy stdin nie jest terminalem (notebook, pipe, CI) |
 
 ### Pliki wyjściowe
@@ -68,22 +71,28 @@ Wszystko trafia do `outputs/`. Ścieżka każdego kroku zawiera tylko argumenty,
 outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
   _cache/captions/<captioning_model>/<obraz>.txt  # pula opisów, wspólna dla wszystkich modeli i podzbiorów
   _cache/captions/<captioning_model>/usage.jsonl  # GPT: tokeny i koszt każdego zapytania (linia na obraz)
+  _cache/captions/<captioning_model>/timing.jsonl # czas captioningu: linia na run, lista obrazów, czas ścienny
   <model bez .pth>/<n_all | n<N>>/                # np. best_model_Waterbirds_erm/n50
     predictions.csv                               # krok 2: predykcje klasyfikatora
+    timing.jsonl                                  # czas klasyfikacji
     <captioning_model>/
       captions.csv                                # krok 3: image, caption dla obrazów tego eksperymentu
       <keyword_extraction_model>/
         keywords.json                             # krok 4: słowa kluczowe per klasa
         usage.jsonl                               # GPT: tokeny i koszt ekstrakcji
+        timing.jsonl                              # czas ekstrakcji słów
         score=<score>/[vqa=<vqa_model>/]<data_godzina>/  # krok 5: nowy katalog przy każdym runie
           config.json                             # wszystkie argumenty + ścieżki użytych plików
           diff_<klasa>.csv                        # --score clip
           vqa_scores.csv                          # --score vqa
           usage.jsonl                             # GPT VQA: tokeny i koszt każdego zapytania
           usage.json                              # suma tokenów i kosztu nowych zapytań API tego runu, per krok
+          timing.json                             # czas każdego kroku i całej metody + sprzęt i wersje
 ```
 
 Koszt liczony jest z pola `usage` odpowiedzi API i cen z `function/common/usage.py` (`PRICES`, cennik standard z 06.12.2026). Na końcu runu `b2t.py` wypisuje podsumowanie: liczba zapytań, tokeny wejścia i wyjścia na zapytanie, koszt i koszt na 1000 zapytań. Kroki wczytane z cache nie kosztują nic i nie trafiają do podsumowania, ale ich koszt zostaje w plikach `usage.jsonl` obok cache.
+
+**Czas** (`function/common/timing.py`) to czas ścienny (wall clock), z `torch.cuda.synchronize()` przed odczytem zegara. Krok, który coś liczy, dopisuje linię do `timing.jsonl` obok swojego cache, a run, który wczytuje cache, bierze czas stamtąd. Dzięki temu `timing.json` zawiera czas całej metody (klasyfikacja + captioning + słowa + scoring) niezależnie od tego, co było w cache, plus czas na 1000 obrazów. Captioning ma czas per obraz: każdy obraz dostaje równą część czasu ściennego runu, który go opisał (przy `--api_workers` > 1 to czas ścienny na obraz, nie opóźnienie jednego zapytania). Start (importy i wczytanie CLIP, ClipCap) jest podany osobno i nie wchodzi do czasu metody. Czas spędzony przy pytaniu `[Y/n]` nie jest liczony. Kroki policzone, zanim istniał pomiar czasu, mają czas `unknown`, a wtedy suma metody też jest `unknown`. Żeby je zmierzyć, uruchom do pustego `--outputs_dir` (przykład niżej). `timing.json` zapisuje też sprzęt i wersje: GPU, VRAM, sterownik NVIDIA, CPU, RAM widoczny dla systemu, zasilanie (sieć/bateria), system, Python, torch, CUDA, cuDNN, transformers, openai.
 
 Stare katalogi `result/`, `diff/`, `data/cub/caption/`, `data/celeba/caption_<variant>/` nie są już używane.
 
@@ -166,12 +175,24 @@ Lista argumentów:
 uv run python b2t.py --help
 ```
 
+Ponowne wykonanie wszystkich testów z zapisem czasu, z nadpisaniem cache w `outputs/`:
+```bash
+uv run python run_experiments.py --force --allow-api
+```
+
+Pomiar czasu całej metody na 1000 obrazów, od zera, bez ruszania `outputs/` (GPT captioning kosztuje wtedy ponownie):
+```bash
+uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c clipcap -n 1000 -o outputs_timing/
+```
+
 ### Uwagi
 
 - **Cache predykcji:** jeśli `predictions.csv` już istnieje i ma tyle wierszy, ile obrazów w zbiorze, klasyfikacja jest pomijana. Po podmianie checkpointu o tej samej nazwie usuń katalog `<model>/` ręcznie.
 - **Cache opisów:** opisy generowane są tylko dla obrazów, których nie ma jeszcze w puli `_cache/captions/<captioning_model>/`. Inny klasyfikator albo inne `--number_val_images` dolicza tylko brakujące.
 - **Cache słów kluczowych:** jeśli `keywords.json` istnieje, jest wczytywany, więc słowa z GPT są stałe między runami. Żeby wyciągnąć je od nowa, usuń plik. Pusta lista (błąd parsowania odpowiedzi GPT) nie jest zapisywana.
-- Cache nie wykrywa zmian w kodzie ani promptach. Po takiej zmianie usuń odpowiedni plik lub katalog.
+- Cache nie wykrywa zmian w kodzie ani promptach. Po takiej zmianie usuń odpowiedni plik lub katalog albo uruchom z `--force`.
+- **`--force` na pojedynczym przebiegu:** pula opisów jest wspólna dla klasyfikatorów i podzbiorów. Nowe opisy MultiCap / GPT (losowe) nie pasują wtedy do zapisanych `keywords.json` innych eksperymentów na tych samych obrazach. Żeby wszystko było spójne, przeliczaj całą serię: `run_experiments.py --force`.
+- **Stare katalogi runów zostają:** krok 5 zawsze tworzy nowy katalog z datą, więc po ponownym przebiegu jest ich kilka dla tej samej konfiguracji. `eval_*.py --all` ocenia tylko najnowszy, a `--all_versions` wszystkie.
 - **`--save_result`** jest parsowany jako tekst, więc `--save_result False` nadal zapisuje wyniki (każdy niepusty napis jest prawdziwy). Nie da się tego wyłączyć z linii poleceń.
 - **`--number_val_images` + `--score clip`:** jeśli w którejś klasie wszystkie obrazy zostaną sklasyfikowane poprawnie, liczenie score rzuci błąd.
 
@@ -187,7 +208,7 @@ Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `
 | `-l`, `--list` | Tylko tabela przebiegów ze statusem |
 | `--dry-run` | Tylko wypisuje komendy `b2t.py` |
 | `--allow-api` | Uruchamia też przebiegi z API OpenAI (bez tej flagi mają status `api`) |
-| `--force` | Uruchamia ponownie przebiegi z gotowym wynikiem |
+| `--force` | Uruchamia ponownie przebiegi z gotowym wynikiem i każe `b2t.py` liczyć kroki 2–4 od nowa (`--force_since` = start serii): cache sprzed serii jest nadpisywany, a opis zrobiony wcześniej w tej samej serii jest używany ponownie. Z `--allow-api` przebiegi GPT kosztują ponownie |
 | `--keep-going` | Po błędzie przechodzi do następnego przebiegu |
 | `-y`, `--yes` | Bez pytania o potwierdzenie |
 
@@ -208,7 +229,8 @@ Pierwsze wywołanie dla zbioru liczy embeddingi CLIP wszystkich obrazów train i
 | Argument | Domyślnie | Opis |
 |---|---|---|
 | `runs` | — | Katalogi przebiegów (te z `config.json`) |
-| `--all` | wyłączone | Wszystkie gotowe przebiegi w `outputs/` |
+| `--all` | wyłączone | Najnowszy gotowy przebieg każdej konfiguracji w `outputs/` (starsze są wypisane jako pominięte) |
+| `--all_versions` | wyłączone | Z `--all`: także starsze przebiegi konfiguracji uruchomionej więcej niż raz |
 | `--bias` | `place` | `place` = tło / płeć; `marker` = drugi bias zbiorów z markerem |
 | `--rules` | `top_k paper` | Które reguły wyboru słów liczyć |
 | `--top_k` | `5` | Ile słów na klasę bierze reguła `top_k` |
@@ -218,7 +240,7 @@ Pierwsze wywołanie dla zbioru liczy embeddingi CLIP wszystkich obrazów train i
 | `--batch_size`, `--num_workers` | `256`, `4` | Tylko przy liczeniu cache |
 | `-y`, `--yes` | wyłączona | Pomija pytanie `Run with this config? [Y/n]` (pomijane też, gdy stdin nie jest terminalem) |
 
-Wyjście: tabela na ekranie i `pseudo_labels_train.json` (`pseudo_labels_train_marker.json` przy `--bias marker`) w katalogu przebiegu, osobno dla każdej reguły: użyte słowa, liczności, AUROC, balanced accuracy, TPR, TNR, CI. `--all` bierze każdy katalog w `outputs/` z `config.json` i plikami wyniku (`diff_*.csv` albo `vqa_scores.csv`), także przebiegi na podzbiorze val (`images=N`). Ponowne uruchomienie korzysta z cache embeddingów i nadpisuje JSON tym samym wynikiem (seed bootstrapu stały).
+Wyjście: tabela na ekranie i `pseudo_labels_train.json` (`pseudo_labels_train_marker.json` przy `--bias marker`) w katalogu przebiegu, osobno dla każdej reguły: użyte słowa, liczności, AUROC, balanced accuracy, TPR, TNR, CI. `--all` bierze katalogi w `outputs/` z `config.json` i plikami wyniku (`diff_*.csv` albo `vqa_scores.csv`), także przebiegi na podzbiorze val (`images=N`); z kilku przebiegów tej samej konfiguracji tylko najnowszy, chyba że `--all_versions`. Ponowne uruchomienie korzysta z cache embeddingów i nadpisuje JSON tym samym wynikiem (seed bootstrapu stały).
 
 ```bash
 uv run python eval_pseudo_labels.py --all
@@ -240,7 +262,8 @@ Wszystko bez API i bez kosztu. Za pierwszym razem SigLIP (`google/siglip-base-pa
 | Argument | Domyślnie | Opis |
 |---|---|---|
 | `runs` | — | Katalogi przebiegów (te z `config.json`) |
-| `--all` | wyłączone | Wszystkie gotowe przebiegi w `outputs/` |
+| `--all` | wyłączone | Najnowszy gotowy przebieg każdej konfiguracji w `outputs/` (starsze są wypisane jako pominięte) |
+| `--all_versions` | wyłączone | Z `--all`: także starsze przebiegi konfiguracji uruchomionej więcej niż raz |
 | `--bias` | `place` | `place` = tło / płeć; `marker` = drugi bias zbiorów z markerem |
 | `--model` | `google/siglip-base-patch16-224` | Model SigLIP, który etykietuje słowa |
 | `--bias_threshold` | `0.7` | Bias-AUROC, od którego słowo jest biasowe |
