@@ -23,6 +23,10 @@ default_prompt_4 = ("Generate a caption to the given image that is descriptive a
 # Prompt used for every GPT caption. Part of the caption pool's meta.json, so changing it
 # makes b2t.py refuse to mix the new captions with the ones already in the pool.
 CAPTION_PROMPT = default_prompt_2
+# Output token limit of a caption, the same for every prompt and high enough for a detailed description.
+# Only used tokens are paid for, but a caption that hits the limit is rejected and paid for again on
+# every retry. Also part of meta.json.
+CAPTION_MAX_TOKENS = 1000
 
 
 class CaptionError(Exception):
@@ -52,18 +56,18 @@ def construct_message(prompt, image_path):
     return message
 
 
-def generate_gpt_caption(img_path, prompt=CAPTION_PROMPT, model="gpt-4o-mini"):
+def generate_gpt_caption(img_path, prompt=CAPTION_PROMPT, model="gpt-4o-mini", max_tokens=CAPTION_MAX_TOKENS):
     message = construct_message(prompt, img_path)
     chat_completion = get_client().chat.completions.create(
         messages=message,
         model=model,
-        **completion_kwargs(model),
+        **completion_kwargs(model, max_tokens),
     )
     usage.record(model, chat_completion, image=os.path.basename(img_path))
     choice = chat_completion.choices[0]
     caption = choice.message.content
     if choice.finish_reason == "length":
-        raise CaptionError("cut off at the output token limit")
+        raise CaptionError(f"cut off at the output token limit ({max_tokens}, CAPTION_MAX_TOKENS)")
     if caption is None or not caption.strip():
         refusal = getattr(choice.message, "refusal", None)
         if refusal:

@@ -16,7 +16,7 @@ import hashlib
 import skimage.io as io
 from PIL import Image
 
-from function.captioning.gpt_captioning import CAPTION_PROMPT, CaptionError, generate_gpt_caption
+from function.captioning.gpt_captioning import CAPTION_MAX_TOKENS, CAPTION_PROMPT, CaptionError, generate_gpt_caption
 from function.common.gpt_models import GPT_MODELS, completion_kwargs
 
 N = type(None)
@@ -316,7 +316,7 @@ def _sha256(path):
 def caption_params(model):
     """Everything besides the image that shapes a caption of this model, for the caption pool's meta.json."""
     if model in GPT_MODELS:
-        return {"prompt": CAPTION_PROMPT, "completion_kwargs": completion_kwargs(model)}
+        return {"prompt": CAPTION_PROMPT, "completion_kwargs": completion_kwargs(model, CAPTION_MAX_TOKENS)}
     if model in CLIPCAP_GENERATION:
         return {"weights_sha256": _sha256(CLIPCAP_WEIGHTS), "clip_backbone": CLIP_BACKBONE,
                 "prefix_length": prefix_length, "generation": CLIPCAP_GENERATION[model]}
@@ -326,7 +326,7 @@ def caption_params(model):
 def extract_caption(image_path, model):
     """Raises CaptionError when the model gives no usable caption."""
     if model in GPT_MODELS:
-        return generate_gpt_caption(image_path, prompt=CAPTION_PROMPT, model=model)
+        return generate_gpt_caption(image_path, prompt=CAPTION_PROMPT, model=model, max_tokens=CAPTION_MAX_TOKENS)
     elif model in CLIPCAP_GENERATION:
         clip_model, preprocess, tokenizer, caption_model = load_clipcap()
         image = io.imread(image_path)

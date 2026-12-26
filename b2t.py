@@ -416,7 +416,7 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
                 tqdm.write(f"WARNING: no caption for '{image}' (attempt {attempt}/{CAPTION_ATTEMPTS}): {reason}")
         else:
             return reason
-        with open(caption_path_for(caption_dir, image), 'w') as f:
+        with open(caption_path_for(caption_dir, image), 'w', encoding='utf-8') as f:
             f.write(caption)
         return None
 
@@ -450,14 +450,24 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
     return len(missing)
 
 
+def read_caption(path):
+    """The whole caption as one line: longer captions can have several lines or paragraphs."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")  # written on Windows before captions were stored as UTF-8
+    return " ".join(text.split())
+
+
 def read_captions(images, caption_dir):
     captions = []
     for image in images:
         path = caption_path_for(caption_dir, image)
         if not os.path.exists(path):
             raise FileNotFoundError(f"Caption '{path}' is missing.")
-        with open(path, "r") as f:
-            captions.append(f.readline())
+        captions.append(read_caption(path))
     return captions
 
 
