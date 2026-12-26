@@ -11,6 +11,7 @@ from torchvision import transforms
 from typing import Tuple, List, Union, Optional
 from transformers import GPT2Tokenizer, GPT2LMHeadModel
 
+import functools
 import hashlib
 import skimage.io as io
 from PIL import Image
@@ -290,27 +291,19 @@ CLIPCAP_GENERATION = {
     "multicap": dict(top_p=0.8, temperature=0.4, entry_length=67, stop_token='.',
                      multiple_captions=True, num_captions=10),
 }
-clip_model, preprocess = clip.load(CLIP_BACKBONE, device=clip_device, jit=False)
-tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
-
-#@title Load model weights
-
-
 prefix_length = 10
 
-caption_model = ClipCaptionModel(prefix_length)
 
-state_dict = torch.load(CLIPCAP_WEIGHTS, map_location=CPU)
-#print(state_dict.keys())
-# Filter and print keys and values for keys containing 'masked_bias' or 'bias'
-#with open('masked_bias_and_bias_values.txt', 'w') as f:
-#    for key, value in state_dict.items():
-#        if 'attn.masked_bias' in key or 'attn.bias' in key:
-#            f.write(f"{key}: {value}\n")
-caption_model.load_state_dict(state_dict, strict=False)
+@functools.lru_cache(maxsize=1)
+def load_clipcap():
+    """(CLIP model, its image transform, GPT-2 tokenizer, ClipCap model), loaded on the first call.
+    Not at import, so runs that need no ClipCap caption (GPT captioner, cached captions) skip it."""
+    clip_model, preprocess = clip.load(CLIP_BACKBONE, device=clip_device, jit=False)
+    tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
+    caption_model = ClipCaptionModel(prefix_length)
+    caption_model.load_state_dict(torch.load(CLIPCAP_WEIGHTS, map_location=CPU), strict=False)
+    return clip_model, preprocess, tokenizer, caption_model.eval().to(clip_device)
 
-caption_model = caption_model.eval()
-caption_model = caption_model.to(clip_device)
 
 def _sha256(path):
     digest = hashlib.sha256()
@@ -335,6 +328,7 @@ def extract_caption(image_path, model):
     if model in GPT_MODELS:
         return generate_gpt_caption(image_path, prompt=CAPTION_PROMPT, model=model)
     elif model in CLIPCAP_GENERATION:
+        clip_model, preprocess, tokenizer, caption_model = load_clipcap()
         image = io.imread(image_path)
         pil_image = Image.fromarray(image)
         image = preprocess(pil_image).unsqueeze(0).to(clip_device)

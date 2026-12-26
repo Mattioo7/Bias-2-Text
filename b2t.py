@@ -23,7 +23,7 @@ Each directory is named <role>=<value>, so the path says what every model in it 
             keywords.json, timing.jsonl, usage.jsonl   step 4
             score=<score>/[vqa=<vqa_model>/]<timestamp>/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
-              timing.json                              time of every step and of the method, machine
+              timing.json                              time of every step, the method and model loading, machine
               usage.json                               API cost of this run
 
 The time of a cached step is read from the timing.jsonl next to it (function/common/timing.py),
@@ -35,14 +35,13 @@ import os
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 #MR to prevent an OpenMP error
 
-# Started before the imports, so the total time includes loading the models.
+# Started before the imports, so the total time includes them.
 import time
 start_time = time.perf_counter()
 
-# Imports below load CLIP and ClipCap, which takes a while with no output.
-# DataLoader workers on Windows re-import this file as "__mp_main__", so they stay silent.
+# The imports below take a while with no output. The models are loaded later, by the steps that need them.
 if __name__ == "__main__":
-    print("B2T started. Loading libraries and models (CLIP, ClipCap)...\n", flush=True)
+    print("B2T started. Loading libraries...\n", flush=True)
 
 # CLIP ships its checkpoints as TorchScript modules, so clip.load() goes through
 # the deprecated torch.jit.load. Filtered here, before any import that loads CLIP.
@@ -60,7 +59,7 @@ import sys
 
 import pandas as pd
 import torch
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import Subset, default_collate
 from tqdm import tqdm
 
 # for loading dataset
@@ -69,14 +68,15 @@ from data.marker import MarkerDataset
 from data.waterbirds import Waterbirds, get_transform_cub
 
 # for various functions
-from function.captioning.extract_caption import CaptionError, caption_params, extract_caption ## default-> cuda:0/ clip:ViT-B/32
+from function.captioning.extract_caption import (CLIPCAP_GENERATION, CaptionError, caption_params, extract_caption,
+                                                 load_clipcap) ## default-> cuda:0/ clip:ViT-B/32
 from function.keyword_extraction.extract_keyword import extract_keyword
 from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
 from function.common.gpt_models import GPT_MODELS
 from function.common.output_paths import OUTPUTS_DIR, step_dirs
 from function.common import timing, usage
-from function.common.parallel import map_threads
-from function.scoring.calculate_similarity import calc_similarity
+from function.common.parallel import load_batches, map_threads
+from function.scoring.calculate_similarity import CLIP_SCORE_MODEL, calc_similarity, load_clip
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
 
@@ -238,18 +238,18 @@ def load_dataset(args):
 # ---------------------------------------------------------------------------
 # Step 2: predictions
 # ---------------------------------------------------------------------------
-def classify(val_dataset, model_name, device):
+def load_classifier(model_name, device):
+    model = torch.load(model_dir + model_name, weights_only=False)
+    model = model.to(device)
+    model.eval()
+    return model
+
+
+def classify(val_dataset, model, device):
     """Runs the classifier. Returns one row per image, without captions.
 
     Marker datasets return a fourth target, the marker, stored as 'spurious_marker'; their 'group'
     has 8 values (4 * y + 2 * spurious + marker) instead of 4."""
-    val_dataloader = DataLoader(val_dataset, batch_size=256, num_workers=4, drop_last=False)
-
-    model = torch.load(model_dir + model_name, weights_only=False)
-    model = model.to(device)
-    model.eval()
-    print("Pretrained model \"{}\" loaded".format(model_name))
-
     result = {"image":[],
             "pred":[],
             "actual":[],
@@ -259,7 +259,8 @@ def classify(val_dataset, model_name, device):
             }
 
     with torch.no_grad():
-        for (images, (targets, targets_g, targets_s, *targets_m), index, paths) in tqdm(val_dataloader):
+        for batch in load_batches(val_dataset.__getitem__, len(val_dataset), batch_size=256):
+            images, (targets, targets_g, targets_s, *targets_m), index, paths = default_collate(list(batch))
             if targets_m:
                 result.setdefault('spurious_marker', []).extend(targets_m[0].tolist())
             images = images.to(device)
@@ -297,8 +298,10 @@ def load_or_classify(val_dataset, predictions_path, model_name, device, force_si
         print(f"Predictions \"{predictions_path}\" have {len(df)} rows but the dataset has "
               f"{len(val_dataset)} images. Classifying again.")
 
+    with timing.measure_loading("classifier", model_name):
+        model = load_classifier(model_name, device)
     with timing.measure() as t:
-        df = classify(val_dataset, model_name, device)
+        df = classify(val_dataset, model, device)
     timing.append_log(log_dir, "classification", t["seconds"], len(df), model=model_name)
     timing.set_step("classification", t["seconds"], len(df), "this run")
     df.to_csv(predictions_path, index=False)
@@ -416,6 +419,10 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
         with open(caption_path_for(caption_dir, image), 'w') as f:
             f.write(caption)
         return None
+
+    if captioning_model in CLIPCAP_GENERATION:
+        with timing.measure_loading("captioner", captioning_model):
+            load_clipcap()
 
     # GPT captions are API calls, so several run at once; ClipCap runs on the GPU one image at a time.
     workers = api_workers if captioning_model in GPT_MODELS else 1
@@ -568,7 +575,7 @@ def clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, key
 
 if __name__ == "__main__":  #MR added this to prevent an error
 
-    # Imports and model loading (ClipCap and CLIP load when extract_caption is imported).
+    # Library imports. Loading the models is measured apart (timing.measure_loading).
     startup_seconds = time.perf_counter() - start_time
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     args = parse_args()
@@ -617,6 +624,9 @@ if __name__ == "__main__":  #MR added this to prevent an error
         os.makedirs(paths["run"])
         save_config(args, device, paths)
     usage.start_step("vqa", log_path=paths["run"] + "usage.jsonl" if args.save_result else None)
+    if args.score == "clip":
+        with timing.measure_loading("scorer", f"CLIP {CLIP_SCORE_MODEL}"):
+            load_clip()
     # Never cached: every run scores again, so the time is always measured in this run.
     with timing.measure() as t:
         if args.score == "vqa":

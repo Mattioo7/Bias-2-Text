@@ -6,8 +6,9 @@ from there, so the time of the whole method does not depend on what was already 
 
     method time = classification + captioning + keyword extraction + scoring
 
-Startup (library imports and loading CLIP and ClipCap, which happens at import) is measured on
-every run and reported apart from the method time, as a one-off cost.
+Startup (library imports) and loading the models (measure_loading) are one-off costs: they are
+measured on every run and reported apart from the method time. Model loading covers only the models
+this run loaded, so a run with cached steps loads fewer of them.
 
 Captions are cached per image and one run may caption only the images an earlier run did not.
 So the captioning line lists its images, and each image gets an equal share of the line's wall
@@ -32,6 +33,7 @@ LOG_NAME = "timing.jsonl"
 STEPS = ("classification", "captioning", "keywords", "scoring")
 
 _steps = {}  # step -> {"seconds", "images", "source", ...}
+_model_loading = {}  # model role -> seconds
 
 
 # ---------------------------------------------------------------------------
@@ -170,6 +172,16 @@ def measure():
         result["seconds"] = time.perf_counter() - start
 
 
+@contextmanager
+def measure_loading(role, name):
+    """Times loading one model. Use it before measure(), so no step's time includes a model load."""
+    print(f"Loading the {role} model ({name})...", flush=True)
+    with measure() as t:
+        yield
+    _model_loading[role] = t["seconds"]
+    print(f"Loaded in {t['seconds']:.1f} s", flush=True)
+
+
 def append_log(log_dir, step, seconds, images, **extra):
     """images: a count, or for captioning the list of images the time is shared by."""
     os.makedirs(log_dir, exist_ok=True)
@@ -233,6 +245,8 @@ def summary(val_images, startup_seconds, run_seconds):
         "steps_without_time": missing,
         "val_images": val_images,
         "startup_seconds": startup_seconds,
+        "model_loading": dict(_model_loading),
+        "model_loading_seconds": sum(_model_loading.values()),
         "run_seconds": run_seconds,
         "machine": machine_info(),
     }
@@ -264,7 +278,10 @@ def print_summary(result):
         print(f"  method total    {_format(method):>10}  "
               f"({_format(result['method_seconds_per_1000_val_images'])} / 1000 val images)")
     print(f"  startup         {_format(result['startup_seconds']):>10}  "
-          f"(imports and loading CLIP, ClipCap; not in the method total)")
+          f"(library imports; not in the method total)")
+    loaded = ", ".join(f"{role} {_format(s)}" for role, s in result["model_loading"].items())
+    print(f"  model loading   {_format(result['model_loading_seconds']):>10}  "
+          f"({loaded or 'none loaded'}; not in the method total)")
     m = result["machine"]
     power = {True: "mains power", False: "BATTERY", None: "power unknown"}[m["on_ac_power"]]
     print(f"  machine: {m['gpu']}, {m['cpu']}, {m['ram_gb_visible']} GB RAM, {power}")

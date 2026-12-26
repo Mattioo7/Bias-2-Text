@@ -92,7 +92,7 @@ outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
 
 Koszt liczony jest z pola `usage` odpowiedzi API i cen z `function/common/usage.py` (`PRICES`, cennik standard z 06.12.2026). Na końcu runu `b2t.py` wypisuje podsumowanie: liczba zapytań, tokeny wejścia i wyjścia na zapytanie, koszt i koszt na 1000 zapytań. Kroki wczytane z cache nie kosztują nic i nie trafiają do podsumowania, ale ich koszt zostaje w plikach `usage.jsonl` obok cache.
 
-**Czas** (`function/common/timing.py`) to czas ścienny (wall clock), z `torch.cuda.synchronize()` przed odczytem zegara. Krok, który coś liczy, dopisuje linię do `timing.jsonl` obok swojego cache, a run, który wczytuje cache, bierze czas stamtąd. Dzięki temu `timing.json` zawiera czas całej metody (klasyfikacja + captioning + słowa + scoring) niezależnie od tego, co było w cache, plus czas na 1000 obrazów. Captioning ma czas per obraz: każdy obraz dostaje równą część czasu ściennego runu, który go opisał (przy `--api_workers` > 1 to czas ścienny na obraz, nie opóźnienie jednego zapytania). Start (importy i wczytanie CLIP, ClipCap) jest podany osobno i nie wchodzi do czasu metody. Czas spędzony przy pytaniu `[Y/n]` nie jest liczony. Kroki policzone, zanim istniał pomiar czasu, mają czas `unknown`, a wtedy suma metody też jest `unknown`. Żeby je zmierzyć, uruchom do pustego `--outputs_dir` (przykład niżej). `timing.json` zapisuje też sprzęt i wersje: GPU, VRAM, sterownik NVIDIA, CPU, RAM widoczny dla systemu, zasilanie (sieć/bateria), system, Python, torch, CUDA, cuDNN, transformers, openai.
+**Czas** (`function/common/timing.py`) to czas ścienny (wall clock), z `torch.cuda.synchronize()` przed odczytem zegara. Krok, który coś liczy, dopisuje linię do `timing.jsonl` obok swojego cache, a run, który wczytuje cache, bierze czas stamtąd. Dzięki temu `timing.json` zawiera czas całej metody (klasyfikacja + captioning + słowa + scoring) niezależnie od tego, co było w cache, plus czas na 1000 obrazów. Captioning ma czas per obraz: każdy obraz dostaje równą część czasu ściennego runu, który go opisał (przy `--api_workers` > 1 to czas ścienny na obraz, nie opóźnienie jednego zapytania). Start (importy bibliotek) i wczytywanie modeli (`model_loading`: klasyfikator, captioner, CLIP do score; tylko modele wczytane w tym runie) są podane osobno i nie wchodzą do czasu metody. Czas spędzony przy pytaniu `[Y/n]` nie jest liczony. Kroki policzone, zanim istniał pomiar czasu, mają czas `unknown`, a wtedy suma metody też jest `unknown`. Żeby je zmierzyć, uruchom do pustego `--outputs_dir` (przykład niżej). `timing.json` zapisuje też sprzęt i wersje: GPU, VRAM, sterownik NVIDIA, CPU, RAM widoczny dla systemu, zasilanie (sieć/bateria), system, Python, torch, CUDA, cuDNN, transformers, openai.
 
 Stare katalogi `result/`, `diff/`, `data/cub/caption/`, `data/celeba/caption_<variant>/` nie są już używane.
 
@@ -195,6 +195,14 @@ uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c clipcap -n
 - **Stare katalogi runów zostają:** krok 5 zawsze tworzy nowy katalog z datą, więc po ponownym przebiegu jest ich kilka dla tej samej konfiguracji. `eval_*.py --all` ocenia tylko najnowszy, a `--all_versions` wszystkie.
 - **`--save_result`** jest parsowany jako tekst, więc `--save_result False` nadal zapisuje wyniki (każdy niepusty napis jest prawdziwy). Nie da się tego wyłączyć z linii poleceń.
 - **`--number_val_images` + `--score clip`:** jeśli w którejś klasie wszystkie obrazy zostaną sklasyfikowane poprawnie, liczenie score rzuci błąd.
+
+### `compare_runs.py` — czy zmiana kodu zachowała wyniki `b2t.py`
+
+Porównuje bajt po bajcie `predictions.csv`, `captions.csv`, `keywords.json` i pliki score oraz pokazuje przyspieszenie każdego kroku z `timing.json`. Argumenty: dwa katalogi `--outputs_dir` (najnowszy run każdej wspólnej konfiguracji) albo dwa katalogi runów. Kod wyjścia 1, gdy coś się różni. MultiCap nie nadaje się do tego testu, bo losuje bez ustalonego seeda.
+
+```bash
+uv run python compare_runs.py outputs_check_before2/ outputs_check_after/
+```
 
 ### `run_experiments.py` — seria przebiegów `b2t.py` z listy eksperymentów
 
