@@ -1,0 +1,62 @@
+{
+  "steps": {
+    "classification": {
+      "seconds": null,
+      "images": 19867,
+      "source": "cache",
+      "seconds_per_1000_images": null
+    },
+    "captioning": {
+      "seconds": null,
+      "images": 19867,
+      "source": "cache",
+      "note": "19867 images captioned before timing existed",
+      "workers": [],
+      "machines": [],
+      "seconds_per_1000_images": null
+    },
+    "keywords": {
+      "seconds": null,
+      "images": 906,
+      "source": "cache",
+      "seconds_per_1000_images": null
+    },
+    "scoring": {
+      "seconds": 55.12447160005104,
+      "images": 19867,
+      "source": "this run",
+      "workers": null,
+      "seconds_per_1000_images": 2.7746751698822694
+    }
+  },
+  "method_seconds": null,
+  "method_seconds_per_1000_val_images": null,
+  "steps_without_time": [
+    "classification",
+    "captioning",
+    "keywords"
+  ],
+  "val_images": 19867,
+  "startup_seconds": 8.71387340000365,
+  "model_loading": {
+    "scorer": 1.7085293999989517
+  },
+  "model_loading_seconds": 1.7085293999989517,
+  "run_seconds": 76.38835300004575,
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "gpu_memory_gb": 8.0,
+    "nvidia_driver": "621.40",
+    "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+    "cpu_logical_cores": 16,
+    "ram_gb_visible": 15.3,
+    "on_ac_power": true,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.11.15",
+    "torch": "2.14.0+cu126",
+    "cuda": "12.6",
+    "cudnn": 91002,
+    "transformers": "4.48.3",
+    "openai": "3.7.0"
+  }
+}
