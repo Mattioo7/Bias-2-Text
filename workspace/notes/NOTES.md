@@ -1,14 +1,8 @@
 # Notes
-- czy da się przyspieszyć działanie captioningu?
-- jakoś wypadałoby lepiej ustrukturyzować notatki albo kod, aby jasno było widać kroki
-
-
-
 - mogę przyjąć, że na początku człowiek musi sam spojrzeć na listę słów kluczowych i nazwać bias. Natomiast jako kolejne 
 "badanie" sprawdzić czy można to zautomatyzować
 
-
-
+  
 - dobra muszę wybrać mniej metod na ablacje
 - [WAŻNE] muszę zdecydować się na jakieś "obiektywne" metryki do oceny jakości słów kluczowych, obok subiektywnej własnej oceny
 - spiąć to z etapem 2
@@ -22,4 +16,8 @@
 - może jakiś dataset z nieoczywistym biasem???
 
 - jest problem z ekstrakcją GPT, że wymyśla sobie słowa
+
+- puścić agenta na high, aby poszukał optymalizacji w kodzie (m.in. aby przyspieszyć działanie captioningu)
+
+- ogarnąć jak działa orkiestracja agentów, aby móc robić wiele zadań jednocześnie
 
