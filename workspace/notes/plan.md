@@ -15,54 +15,57 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 
 ## TLDR
 
-✅ = już zaimplementowane w repo, ◐ = częściowo.
+Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomienie.
+- Implementacja: brak znaku = nie zaczęte; ◐ = częściowo (opis mówi, co jest, a czego brakuje); ✅ = gotowa, niezależnie od uruchomienia.
+- Uruchomienie: ⏳ = jeszcze nie uruchomione; ▶️ = uruchomione częściowo (opis mówi, na czym); 📊 = uruchomione w całości, wyniki są.
+- Elementy, których się nie uruchamia (zbiory bez własnego ERM, decyzje), mają samo ✅. Przy zbiorach z markerem drugi znak dotyczy treningu ERM.
 
 ### Datasety
 - ✅ **Waterbirds** (P1): bias tła (land/water), GT w kolumnie `spurious`.
 - ✅ **CelebA aligned** (P1, `-v align`, `img_align_celeba`): bias płci, GT w `spurious`.
 - **Colored MNIST** (P2): bias koloru cyfry, kontrolowana siła biasu.
 - **ISIC 2018 + adnotacje artefaktów** (P2, odłożony test baseline vs najlepsza konfiguracja): melanoma vs benign, nieoczywiste biasy (linijka, marker, ciemne rogi), GT per obraz. Szczegóły w 1.5.5.
-- ◐ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. ✅ Zbiór wygenerowany, loader w `b2t.py` gotowy; brakuje przebiegu ERM (skrypt `model/train_erm.py` gotowy). Szczegóły w 1.5.6.
-- ✅ **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Model ERM (`model/best_model_waterbirds_object_erm.pth`: test avg 84.9, worst-group 44.9; model korzysta z obu biasów). Szczegóły w 1.5.6.
-- ◐ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. ✅ Zbiór wygenerowany, loader gotowy; ERM: smoke test (2 epoki) przeszedł, brakuje pełnego przebiegu. Szczegóły w 1.5.6.
-- ✅ **CelebA50 + obiekt** (P2, `data/celeba50_object`): CelebA25 z ok. 2,9 razy większą klasą not blond w train (ta sama proporcja płci i ten sam val/test), ok. 48% CelebA (97 365 zdjęć, 94 641 train). Model ERM (`model/best_model_celeba50_object_erm.pth`: test avg 83.5, worst-group 20.0; model korzysta z obu biasów). Szczegóły w 1.5.6.
+- ✅ ⏳ **Waterbirds + ramka** (P2, szybki test, `data/waterbirds_frame`): drugi, sztuczny bias (czerwona / żółta ramka) niezależny od tła, o kontrolowanej sile. Najprostszy marker; służy do sprawdzenia generatora i całego toru. Zbiór wygenerowany, loader w `b2t.py` i skrypt `model/train_erm.py` gotowe; ERM nieuruchomiony. Szczegóły w 1.5.6.
+- ✅ 📊 **Waterbirds + obiekt** (P2, `data/waterbirds_object`): drugi bias to naklejony mały obiekt (jabłko / gwiazda, ikony Twemoji), czyli odpowiednik współwystępującego obiektu z UrbanCars. Najmniejsza z 8 grup train: 6 zdjęć. Model ERM (`model/best_model_waterbirds_object_erm.pth`: test avg 84.9, worst-group 44.9; model korzysta z obu biasów). Szczegóły w 1.5.6.
+- ✅ ▶️ **CelebA25 + obiekt** (P2, `data/celeba25_object`): symetryczny podzbiór CelebA aligned, ok. 25% zbioru (51 258 zdjęć; płeć ok. 94/6 w obu klasach, 48 534 train) z tym samym obiektem; najmniejsza grupa train: 139 zdjęć. Zbiór wygenerowany, loader gotowy; ERM: tylko smoke test (2 epoki), brakuje pełnego przebiegu. Szczegóły w 1.5.6.
+- ✅ 📊 **CelebA50 + obiekt** (P2, `data/celeba50_object`): CelebA25 z ok. 2,9 razy większą klasą not blond w train (ta sama proporcja płci i ten sam val/test), ok. 48% CelebA (97 365 zdjęć, 94 641 train). Model ERM (`model/best_model_celeba50_object_erm.pth`: test avg 83.5, worst-group 20.0; model korzysta z obu biasów). Szczegóły w 1.5.6.
 - **bFFHQ** (P3): twarze, bias wiek ↔ płeć.
 - **UrbanCars** (P3): dwa biasy naraz (tło + współwystępujący obiekt). Brak gotowej kopii do pobrania; trzeba go wygenerować skryptami Whac-A-Mole (Stanford Cars + Places365 + LVIS/COCO, maski z MaskFormera, Linux). Kontrolowany zamiennik: zbiory z markerem (1.5.6).
 
 ### Etap 1: odkrywanie biasu przez B2T
 
 **1.1 Ocena wyników etapu 1** (miary automatyczne z GT i ocena subiektywna; miara bez GT tylko warunkowo)
-- ◐ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). ✅ Zaimplementowane (`eval_pseudo_labels.py`, `function/evaluation/`); ✅ policzone dla Waterbirds baseline (clipcap, yake, clip, cały val; wyniki w 1.1.1); brakuje pozostałych przebiegów z `outputs/` (`--all`).
+- ✅ ▶️ **Jakość pseudo-etykiet względem GT** (P1, główna miara): słowa wybrane stałą regułą trafiają do zero-shot CLIP (`infer_group_label.py`, pierwszy krok etapu 2); AUROC (miara główna: czy bias odkryty) i balanced accuracy (czy etykiety nadają się od razu dla GroupDRO) wykrycia grupy mniejszościowej względem `spurious`, na train. Tak ocenia praca (rys. 5). Implementacja: `eval_pseudo_labels.py`, `function/evaluation/`. Uruchomione dla Waterbirds baseline (clipcap, yake, clip, cały val; wyniki w 1.1.1); brakuje pozostałych przebiegów z `outputs/` (`--all`).
 - **Precision@10 słów biasowych** (P1): odsetek słów w top-10, które dotyczą biasu i wskazują właściwą jego wartość. Etykieta słowa automatycznie przez Bias-AUROC liczony innym modelem niż scorer. Obok **Distinct-P@10** (różne pojęcia biasowe / 10, więc *bamboo, bamboo forest, forest* to 2, a nie 3) i **flaga słów wymyślonych** (bez pokrycia w opisach). Szczegóły w 1.1.2.
 - **Diagnostyka listy słów** (P3): Distinct@10, udział słów klasy, ogólnych i fragmentów, pokrycie podwartości biasu (Waterbirds). Wyjaśnia niski P@10, nie wchodzi do porównania. Szczegóły w 1.1.6.
 - **Ocena subiektywna przez człowieka** (P1): przegląd list top-10 i wskazanie konfiguracji z najlepszymi i najgorszymi słowami, z uzasadnieniem i przykładami. Bez skali i rankingu; uzupełnia miary automatyczne. Szczegóły w 1.1.7.
-- ◐ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje, szczegóły w TLDR etapu 2.
+- ✅ ⏳ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje; liczy ją `gdro/group_dro.py`, brak przebiegów dla konfiguracji z etapu 1. Szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
-- ◐ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są.
+- ✅ ⏳ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są, `b2t.py` przyjmuje je bez zmian; nieuruchomione (porównanie pełne dopiero z 1.1.2).
 - **Koszt** (P1): czas GPU i koszt API na 1000 obrazów, do tabeli wyników.
 
 **1.2 Krok: captioning** (4 modele, 7 zestawów opisów na zbiór, 3 pytania: liczba opisów, długość, prompt)
-- ✅ **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
-- ✅ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; czy więcej opisów pomaga.
+- ✅ 📊 **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
+- ✅ ▶️ **MultiCap** (P1): ClipCap z 10 próbkami sklejonymi w jeden tekst; czy więcej opisów pomaga. Uruchomione tylko na Waterbirds + obiekt; brakuje Waterbirds i CelebA.
 - **Florence-2-large, 3 tryby** (P1): ten sam model, trzy poziomy szczegółowości; czy dłuższy opis pomaga. Tryb najdłuższy to też zestaw długich opisów dla kroku 1.3.
-- ◐ **gpt-6-luna, prompt obecny vs ukierunkowany na kontekst** (P1, obecny już jest): górna półka jakości i wpływ promptu.
+- ◐ **gpt-6-luna, prompt obecny vs ukierunkowany na kontekst** (P1): górna półka jakości i wpływ promptu. Prompt obecny gotowy i uruchomiony na Waterbirds (100 obrazów) i CelebA (500); brakuje promptu ukierunkowanego i pełnych zbiorów.
 - Opcje: **Qwen3-VL-4B** z tymi samymi promptami (P2), **BLIP-large(-multi)** (P3), **Tag2Text / RAM++** (P3). gpt-4o(-mini) tylko z istniejącymi wynikami.
 - **Ocena captionów**: bez osobnej implementacji; captionery ocenia się miarami z 1.1, a do tabeli trafia tylko średnia długość opisu.
 
 **1.3 Krok: ekstrakcja słów kluczowych** (5 metod, 1 pytanie: czy kontrast z poprawnymi opisami powinien być już przy ekstrakcji)
-- ✅ **YAKE** (P1): baseline z pracy, statystyczna ekstrakcja fraz z jednego tekstu.
+- ✅ 📊 **YAKE** (P1): baseline z pracy, statystyczna ekstrakcja fraz z jednego tekstu.
 - **Noun chunks w spaCy + częstość** (P1): kontrola dla log-odds, te same frazy bez kontrastu; ten sam kod co log-odds.
 - **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
-- ◐ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1, zwykły już jest): kontrast w wersji LLM; kontrastowy to tylko nowy prompt.
+- ◐ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1): kontrast w wersji LLM; kontrastowy to tylko nowy prompt. Prompt zwykły gotowy i uruchomiony na tych samych przebiegach co captioning gpt-6-luna; brakuje promptu kontrastowego.
 - Opcje: **słownik + scoring bez captioningu** (P2, czy captioning w ogóle jest potrzebny), **KeyBERT + MMR** (P3).
 - **Wspólny post-processing** dla wszystkich metod: lematyzacja, deduplikacja, usuwanie słów opisujących klasę, top-k = 20.
 - 5 metod × 2 zestawy captionów (ClipCap i Florence-2 `<MORE_DETAILED_CAPTION>`) = 10 przebiegów.
 
 **1.4 Krok: scoring** (4 warianty, 3 pytania: wielkość modelu, szablon promptu, embeddingi vs VLM)
-- ✅ **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
+- ✅ 📊 **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich** (P1): baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
 - **CLIP ViT-L/14** (P1): większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
 - **Ensemble szablonów promptu** (P1): uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
-- ✅ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna.
+- ✅ ▶️ **VQA przez GPT** (P1): VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini i gpt-6-luna na CelebA (500 obrazów); brakuje Waterbirds i pełnych zbiorów.
 - **AUROC jako druga kolumna przy każdym wariancie CLIP** (P1): łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych przebiegów; różnica średnich zostaje do porównania z pracą.
 - Opcje: **score tekstowy z log-odds** (P2, prawie za darmo z kroku 1.3), **VQAScore (CLIP-FlanT5)** (P3).
 - Wszystkie warianty oceniają tę samą, stałą listę kandydatów: 4 przebiegi na zbiór.
@@ -71,14 +74,14 @@ Priorytety: **[P1]** robić na pewno, **[P2]** jeśli starczy czasu, **[P3]** ci
 - **One-factor-at-a-time**: od baseline (ClipCap + YAKE + CLIP B/32) zmienia się jeden krok naraz.
 - **Kombinacje najlepszych**: 1–2 zwycięzców z każdego kroku łączy się, żeby sprawdzić, czy zyski się sumują.
 - **2–3 najlepsze konfiguracje przechodzą do etapu 2**: końcowa weryfikacja przez worst-group accuracy.
-- ◐ **Dwa biasy naraz: zbiory z markerem** (P2, 1.5.6): `b2t.py` na modelu ERM każdego zbioru z markerem; czy B2T znajduje oba biasy.
-  - ✅ Waterbirds + obiekt, baseline (ClipCap i MultiCap, YAKE, CLIP B/32): tło znalezione, marker prawie nie.
-  - CelebA50 + obiekt: model ERM gotowy, `b2t.py` jeszcze nie uruchomiony.
-  - Waterbirds + ramka, CelebA25 + obiekt: najpierw pełny ERM.
+- ✅ ▶️ **Dwa biasy naraz: zbiory z markerem** (P2, 1.5.6): `b2t.py` na modelu ERM każdego zbioru z markerem; czy B2T znajduje oba biasy.
+  - Uruchomione: Waterbirds + obiekt, baseline (ClipCap i MultiCap, YAKE, CLIP B/32): tło znalezione, marker prawie nie.
+  - Do uruchomienia: CelebA50 + obiekt (model ERM gotowy).
+  - Czeka na pełny ERM: Waterbirds + ramka, CelebA25 + obiekt.
 
 ### Etap 2: trening bez biasu
-- ◐ **Krok: pseudo-etykiety grup** (P1): `infer_group_label.py` (zero-shot CLIP) przypisuje obrazom treningowym atrybut biasu na podstawie `class_keywords_all`. Są pseudo-etykiety dla Waterbirds i CelebA (słowa wybrane ręcznie).
-- ◐ **Krok: trening debiased** (P2): `gdro/group_dro.py` (GroupDRO, z `--patience`). Brak przebiegów dla konfiguracji z etapu 1.
+- ✅ ▶️ **Krok: pseudo-etykiety grup** (P1): `infer_group_label.py` (zero-shot CLIP) przypisuje obrazom treningowym atrybut biasu na podstawie `class_keywords_all`. Uruchomione dla Waterbirds i CelebA ze słowami wybranymi ręcznie; brakuje przebiegów ze słowami z konfiguracji etapu 1. Zbiory z markerem (8 grup) wymagają zmian, opisanych w 1.5.6.
+- ✅ ⏳ **Krok: trening debiased** (P2): `gdro/group_dro.py` (GroupDRO, z `--patience`). Brak przebiegów dla konfiguracji z etapu 1.
 - **Referencje** (P2): ERM, GDRO z prawdziwymi etykietami (górna granica), GDRO z etykietami z baseline B2T.
 - **Alternatywy dla GroupDRO** (P3): reweighting bez DRO, DFR, JTT (opisane w `summaries/04-teoria-debiasing.md`).
 
@@ -181,8 +184,8 @@ Zasada: mały zestaw (praca magisterska), w którym każdy model odpowiada na je
 
 | Model | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
-| ✅ **ClipCap** (Conceptual Captions, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
-| ✅ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); `--seed` tylko na potrzeby testu stabilności [P3] (1.5.2). |
+| ✅ 📊 **ClipCap** (Conceptual Captions, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
+| ✅ ▶️ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); `--seed` tylko na potrzeby testu stabilności [P3] (1.5.2). |
 | **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 2 GB VRAM w fp16; cały CelebA val to kilka godzin. `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
 | ◐ **gpt-6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Oba zbiory w całości (1.5.2). Model zmieniony z gpt-5.6-luna (06.12.2026): gpt-6-luna to nowsza generacja i ok. 2× niższa cena (0.10 / 0.50 USD za 1M tokenów wejścia / wyjścia); wstępny test na 200 obrazach Waterbirds był jeszcze na gpt-5.6-luna. |
 
@@ -243,10 +246,10 @@ Zasada: mały zestaw (praca magisterska) skupiony na jednym pytaniu badawczym: *
 
 | Metoda | Rola | Priorytet | Uwagi |
 |---|---|---|---|
-| ✅ **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | baseline z pracy | P1 | Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). Służy do porównania z pracą. |
+| ✅ 📊 **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | baseline z pracy | P1 | Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). Służy do porównania z pracą. |
 | **spaCy noun chunks + częstość** | kontrola dla log-odds: te same frazy, bez kontrastu | P1 | Ten sam kod co log-odds, tylko bez opisów poprawnych, więc koszt praktycznie zerowy. Sama w sobie niewiele wnosi: praca (Appendix D) pokazuje, że częstość wypada podobnie jak YAKE. |
 | **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | kontrast, wersja statystyczna | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z częstością różni się **wyłącznie** kontrastem. |
-| ✅ **gpt-6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
+| ✅ ▶️ **gpt-6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
 | **gpt-6-luna, prompt kontrastowy** | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
 
 **Opcje, jeśli starczy czasu:**
@@ -312,10 +315,10 @@ Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 (niezależnym od scor
 
 | Wariant | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
-| ✅ **CLIP ViT-B/32**, „a photo of a {w}”, różnica średnich | baseline z pracy | P1 | |
+| ✅ 📊 **CLIP ViT-B/32**, „a photo of a {w}”, różnica średnich | baseline z pracy | P1 | |
 | **CLIP ViT-L/14** | Czy większy model lepiej ocenia słowa? | P1 | Tylko inna nazwa w `clip.load`; reszta bez zmian. |
 | **Ensemble szablonów** („a photo of {w}”, „a photo with {w}”, „{w}”…) | Czy szablon promptu ma znaczenie? | P1 | Uśrednienie embeddingów tekstu z kilku szablonów. „a photo of a {w}” źle działa z przymiotnikami (blurry, dark). |
-| ✅ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; oba zbiory w całości. |
+| ✅ ▶️ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; oba zbiory w całości. |
 
 Pytania badawcze:
 1. **Wielkość modelu**: B/32 vs L/14.
@@ -512,13 +515,13 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   | blond / M / 1 | 1248 |
 
 **Implementacja**
-- ✅ Wspólny generator `data/make_marker_dataset.py` (`--dataset waterbirds|celeba`, `--marker frame|object`, `--corr 0.9`, `--seed 0`, `--size 0.18`, `--frame-width 0.05`, `--celeba-nb-per-gender 500`, `--celeba-nb-mult 1` (2.9 = CelebA50; dodatkowe zdjęcia z osobnego generatora losowego, więc CelebA25 odtwarza się bit w bit)):
+- ✅ 📊 Wspólny generator `data/make_marker_dataset.py` (`--dataset waterbirds|celeba`, `--marker frame|object`, `--corr 0.9`, `--seed 0`, `--size 0.18`, `--frame-width 0.05`, `--celeba-nb-per-gender 500`, `--celeba-nb-mult 1` (2.9 = CelebA50; dodatkowe zdjęcia z osobnego generatora losowego, więc CelebA25 odtwarza się bit w bit)):
   - przydział markera dokładny i stratyfikowany w każdej komórce (split, y, pierwszy bias), więc marker jest niezależny od pierwszego biasu, a liczności są dokładnie 90/10 i 50/50,
   - marker rysowany tylko w obszarze widocznym po transformie klasyfikatora (Waterbirds: wyśrodkowany kwadrat 0.875 · krótszy bok; CelebA: kwadrat 178 × 178),
   - wyjście w formacie Waterbirds: obrazy (JPEG q=95) + `metadata.csv` (`img_filename, y, split, place, marker, corner, src_filename`, w CelebA też `young`; `place` = pierwszy bias, w CelebA płeć), `config.json` z licznościami, `preview.jpg` (8 grup × 6 zdjęć, kadr klasyfikatora),
   - ikony w `data/markers/` (Twemoji 72 × 72, atrybucja CC-BY w `README.md`); wygenerowane katalogi są w `.gitignore`.
-- ✅ `b2t.py`: `--dataset waterbirds_frame | waterbirds_object | celeba25_object | celeba50_object`, wspólna klasa `MarkerDataset` (`data/marker.py`, 8 grup); `predictions.csv` dostaje `spurious_marker` obok `spurious`, a `group` = 4·y + 2·spurious + marker. Transform i nazwy klas jak w zbiorze bazowym (Waterbirds / CelebA). Opis w `COMMANDS.md`. Uruchomienie wymaga checkpointu ERM z kolejnego punktu: `b2t.py -d waterbirds_frame -m <checkpoint ERM>.pth`.
-- ✅ **ERM ResNet-50**: osobny skrypt `model/train_erm.py` (+ `model/eval_groups.py` do ponownej oceny dowolnego checkpointu). Opis w `COMMANDS.md` 5c.
+- ✅ ▶️ `b2t.py`: `--dataset waterbirds_frame | waterbirds_object | celeba25_object | celeba50_object`, wspólna klasa `MarkerDataset` (`data/marker.py`, 8 grup); `predictions.csv` dostaje `spurious_marker` obok `spurious`, a `group` = 4·y + 2·spurious + marker. Transform i nazwy klas jak w zbiorze bazowym (Waterbirds / CelebA). Opis w `COMMANDS.md`. Uruchomienie wymaga checkpointu ERM z kolejnego punktu: `b2t.py -d waterbirds_frame -m <checkpoint ERM>.pth`. Uruchomione na Waterbirds + obiekt.
+- ✅ ▶️ **ERM ResNet-50**: osobny skrypt `model/train_erm.py` (+ `model/eval_groups.py` do ponownej oceny dowolnego checkpointu). Opis w `COMMANDS.md` 5c. Pełne przebiegi: Waterbirds + obiekt, CelebA50 + obiekt; CelebA25 tylko smoke test; ramka nieuruchomiona.
   - Tak jak ERM z pracy B2T (Appendix A.1.1: modele z repo GroupDRO): torchvision ResNet-50 z ImageNet, SGD momentum 0.9, wd 1e-4, batch 128, **bez augmentacji**, zwykłe tasowanie (bez reweightingu grup), **wybór modelu po średniej dokładności na val**. Waterbirds: lr 1e-3, 300 epok; CelebA: lr 1e-4, 50 epok. Do tego `--amp` (bf16) i `--patience` (po średniej val).
   - Dane i transform jak w `b2t.py` (`MarkerDataset`, `get_transform_cub` / `get_transform_celeba`). Model zapisany w całości jako torchvision `ResNet`, jak stare checkpointy; po zapisie skrypt wczytuje go z powrotem i porównuje logity.
   - Raport: dokładność 8 grup, worst-group i **luki w stylu Whac-A-Mole** z balansem klas (komórka = średnia grupy y=0 i y=1), względem komórki „oba biasy zgodne z klasą”: luka tła (tylko tło/płeć niezgodne), luka markera (tylko marker niezgodny), luka obu. Zapis do `model/<model>_metrics.json`.
