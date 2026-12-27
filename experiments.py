@@ -22,10 +22,7 @@ BEST_EXTRACTOR = None
 
 # Option values planned in plan.md but not yet accepted by b2t.py. Runs using them are
 # listed as "todo" and never started. Remove a value here once b2t.py implements it.
-NOT_IMPLEMENTED = {
-    # captioning (plan.md 1.2)
-    "florence2-caption", "florence2-detailed", "florence2-more-detailed",
-}
+NOT_IMPLEMENTED = set()
 
 # Main datasets: ERM classifier and GroupDRO classifier (negative control, plan.md 1.1.5).
 # All runs use the full val set, also the API ones on CelebA (~20k images, plan.md 1.5.2).

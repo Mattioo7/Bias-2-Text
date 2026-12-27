@@ -16,6 +16,7 @@ import hashlib
 import skimage.io as io
 from PIL import Image
 
+from function.captioning.florence_captioning import FLORENCE_TASKS, florence_params
 from function.captioning.gpt_captioning import CAPTION_MAX_TOKENS, CaptionError, caption_prompt, generate_gpt_caption
 from function.common.gpt_models import GPT_CAPTIONERS, completion_kwargs
 
@@ -323,11 +324,14 @@ def caption_params(model):
     if model in CLIPCAP_GENERATION:
         return {"weights_sha256": _sha256(CLIPCAP_WEIGHTS), "clip_backbone": CLIP_BACKBONE,
                 "prefix_length": prefix_length, "generation": CLIPCAP_GENERATION[model]}
+    if model in FLORENCE_TASKS:
+        return florence_params(model)
     raise ValueError(f"Unknown captioning model: '{model}'")
 
 
 def extract_caption(image_path, model):
-    """Raises CaptionError when the model gives no usable caption."""
+    """Raises CaptionError when the model gives no usable caption.
+    Florence-2 captions images in batches instead: florence_captioning.florence_captions."""
     if model in GPT_CAPTIONERS:
         return generate_gpt_caption(image_path, prompt=caption_prompt(model), model=GPT_CAPTIONERS[model],
                                     max_tokens=CAPTION_MAX_TOKENS)

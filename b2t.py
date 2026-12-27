@@ -74,6 +74,8 @@ from data.waterbirds import Waterbirds, get_transform_cub
 # for various functions
 from function.captioning.extract_caption import (CLIPCAP_GENERATION, CaptionError, caption_params, extract_caption,
                                                  load_clipcap) ## default-> cuda:0/ clip:ViT-B/32
+from function.captioning.florence_captioning import (FLORENCE_TASKS, florence_captions, load_florence,
+                                                     release_florence)
 from function.keyword_extraction.extract_keyword import extract_keyword
 from function.keyword_extraction.gpt_keywords import (contrast_params, extract_gpt_contrast_keywords,
                                                       extract_gpt_keywords)
@@ -88,7 +90,7 @@ from function.scoring.clip_scorers import CLIP_SCORERS
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
 
-all_captioning_models = ["clipcap", "multicap", *GPT_CAPTIONERS]
+all_captioning_models = ["clipcap", "multicap", *FLORENCE_TASKS, *GPT_CAPTIONERS]
 noun_chunk_extractors = ["nounchunks-freq", "logodds"]
 # These compare the captions of the misclassified images with those of the correctly classified ones.
 contrastive_extractors = ["logodds", *GPT_CONTRAST_EXTRACTORS]
@@ -115,7 +117,7 @@ def parse_args(argv=None):
     parser.add_argument("-d", "--dataset", "--ds", type = str, default = 'waterbird', choices=all_datasets, help="dataset") #celeba, waterbird
     parser.add_argument("-m", "--model", type=str, default='best_model_Waterbirds_erm.pth') #best_model_CelebA_erm.pth, best_model_CelebA_dro.pth, best_model_Waterbirds_erm.pth, best_model_Waterbirds_dro.pth
     parser.add_argument("-c", "--captioning_model", "--cap_model", type=str, default='clipcap', choices=all_captioning_models,
-                        help="clipcap = baseline. multicap = 10 ClipCap captions joined, gpt-6-luna-context = gpt-6-luna asked to also describe background, objects, lighting and image quality.")
+                        help="clipcap = baseline. multicap = 10 ClipCap captions joined, florence2-* = Florence-2-large with three caption lengths, gpt-6-luna-context = gpt-6-luna asked to also describe background, objects, lighting and image quality.")
     parser.add_argument("-k", "--keyword_extraction_model", "--kw_ex", type=str, default='yake', choices=all_keyword_extraction_models,
                         help="yake = baseline. nounchunks-freq = most frequent noun chunks, logodds = the same noun chunks ranked by contrast with the correct captions, gpt-6-luna-contrast = GPT shown both groups of captions.")
     parser.add_argument("-s", "--score", "--sc", type=str, default='clip', choices=all_scores,
@@ -439,15 +441,31 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
         store(image, caption)
         return None
 
+    def caption_florence():
+        """The same for all missing images, in batches. No second attempt: the output would be the same."""
+        reasons = []
+        for image, caption in zip(missing, florence_captions([image_dir + i for i in missing], captioning_model),
+                                  strict=True):
+            if caption:
+                store(image, caption)
+            reasons.append(None if caption else "empty caption")
+        return reasons
+
     if captioning_model in CLIPCAP_GENERATION:
         with timing.measure_loading("captioner", captioning_model):
             load_clipcap()
+    elif captioning_model in FLORENCE_TASKS:
+        with timing.measure_loading("captioner", captioning_model):
+            load_florence()
 
     # GPT captions are API calls, so several run at once; ClipCap runs on the GPU one image at a time.
     workers = api_workers if captioning_model in GPT_CAPTIONERS else 1
     try:
         with timing.measure() as t:
-            reasons = map_threads(caption_one, missing, workers=workers)
+            if captioning_model in FLORENCE_TASKS:
+                reasons = caption_florence()
+            else:
+                reasons = map_threads(caption_one, missing, workers=workers)
     except BaseException:
         # Interrupted (Ctrl+C) or crashed: the captions stored so far keep their time, else it is lost.
         done = [caption_key(image) for image in missing if is_cached(caption_path_for(caption_dir, image), t["start"])]
@@ -455,6 +473,8 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
             timing.append_log(caption_dir, "captioning", t["seconds"], done, model=captioning_model,
                               workers=workers, interrupted=True)
         raise
+    if captioning_model in FLORENCE_TASKS:
+        release_florence()
     failed = {image: reason for image, reason in zip(missing, reasons) if reason is not None}
     # The wall time includes the failed attempts, which are part of the cost, and is shared by the
     # images that got a caption. Logged before a possible exit below, so the stored captions keep it.

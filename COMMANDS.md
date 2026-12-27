@@ -50,7 +50,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 |---|---|---|---|
 | `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object`, `celeba50_object` | `waterbird` | Zbiór danych. Cztery ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
-| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-context` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden. `gpt-6-luna-context` = gpt-6-luna z promptem, który każe opisać też tło, otoczenie, inne obiekty, ludzi, światło i jakość zdjęcia (osobna pula opisów) |
+| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `florence2-caption`, `florence2-detailed`, `florence2-more-detailed`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-context` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden. `florence2-*` = Florence-2-large, lokalnie, trzy długości opisu (ok. 10 / 35 / 85 słów); pierwsze użycie pobiera ok. 1,5 GB i kod modelu z Hugging Face (przypięta rewizja). `gpt-6-luna-context` = gpt-6-luna z promptem, który każe opisać też tło, otoczenie, inne obiekty, ludzi, światło i jakość zdjęcia (osobna pula opisów) |
 | `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `nounchunks-freq`, `logodds`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-contrast` | `yake` | Ekstrakcja słów kluczowych. `nounchunks-freq` = najczęstsze frazy rzeczownikowe (spaCy) z błędnych opisów, `logodds` = te same frazy w rankingu kontrastu z poprawnymi opisami klasy, `gpt-6-luna-contrast` = GPT widzi obie grupy opisów (poprawne: losowa próbka ze stałym seedem) |
 | `-s`, `--sc`, `--score` | `clip`, `clip-l14`, `clip-ens`, `vqa` | `clip` | `clip` = score z artykułu (ViT-B/32, „a photo of a {w}”), `clip-l14` = to samo z ViT-L/14 (pierwsze użycie pobiera ok. 900 MB), `clip-ens` = ViT-B/32 z uśrednionymi 4 szablonami promptu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
 | `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
@@ -135,6 +135,11 @@ uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth -
 Wiele opisów ClipCap na obraz (multicap):
 ```bash
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model multicap
+```
+
+Długie opisy z Florence-2 (lokalnie, bez API; ok. 4 GB pamięci GPU):
+```bash
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model florence2-more-detailed
 ```
 
 Opisy i słowa kluczowe z GPT (wymaga `OPENAI_API_KEY`, kosztuje):
