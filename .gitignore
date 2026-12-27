@@ -41,3 +41,6 @@ workspace/tex_notes/build/*
 /out/
 
 workspace/other_works/
+
+# Per-image CLIP similarities of a run (large, rebuilt by the scoring step)
+similarities_*.csv.gz

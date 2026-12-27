@@ -52,7 +52,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
 | `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
 | `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `nounchunks-freq`, `logodds`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-contrast` | `yake` | Ekstrakcja słów kluczowych. `nounchunks-freq` = najczęstsze frazy rzeczownikowe (spaCy) z błędnych opisów, `logodds` = te same frazy w rankingu kontrastu z poprawnymi opisami klasy, `gpt-6-luna-contrast` = GPT widzi obie grupy opisów (poprawne: losowa próbka ze stałym seedem) |
-| `-s`, `--sc`, `--score` | `clip`, `vqa` | `clip` | `clip` = score z artykułu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
+| `-s`, `--sc`, `--score` | `clip`, `clip-l14`, `clip-ens`, `vqa` | `clip` | `clip` = score z artykułu (ViT-B/32, „a photo of a {w}”), `clip-l14` = to samo z ViT-L/14 (pierwsze użycie pobiera ok. 900 MB), `clip-ens` = ViT-B/32 z uśrednionymi 4 szablonami promptu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
 | `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
 | `-n`, `--n_val_img`, `--number_val_images` | liczba całkowita | brak (wszystkie) | Ogranicza zbiór walidacyjny do pierwszych N obrazów (szybciej / taniej) |
 | `-w`, `--api_workers` | liczba całkowita | `8` | Ile zapytań do API OpenAI idzie naraz (captioning GPT i VQA). Koszt bez zmian, czas ok. N× krótszy. `1` = po kolei. ClipCap zawsze po kolei (GPU) |
@@ -84,7 +84,8 @@ outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
         timing.jsonl                              # czas ekstrakcji słów
         score=<score>/[vqa=<vqa_model>/]<data_godzina>/  # krok 5: nowy katalog przy każdym runie
           config.json                             # wszystkie argumenty + ścieżki użytych plików
-          diff_<klasa>.csv                        # --score clip
+          diff_<klasa>.csv                        # --score clip*: Score (różnica średnich), AUROC, Acc., Bias
+          similarities_<klasa>.csv.gz             # --score clip*: podobieństwo każdego obrazu do każdego słowa
           vqa_scores.csv                          # --score vqa
           usage.jsonl                             # GPT VQA: tokeny i koszt każdego zapytania
           usage.json                              # suma tokenów i kosztu nowych zapytań API tego runu, per krok
@@ -152,6 +153,12 @@ GPT z promptem kontrastowym (wymaga `OPENAI_API_KEY`, 2 zapytania na przebieg):
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --keyword_extraction_model gpt-6-luna-contrast
 ```
 
+Inne warianty score CLIP (lokalne, reszta kroków z cache):
+```bash
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score clip-l14
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score clip-ens
+```
+
 Score VQA zamiast CLIP (wymaga `OPENAI_API_KEY`, jedno zapytanie na obraz):
 ```bash
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score vqa --vqa_model gpt-6-luna --number_val_images 50
@@ -207,6 +214,7 @@ uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c clipcap -n
 - **`--force` na pojedynczym przebiegu:** pula opisów jest wspólna dla klasyfikatorów i podzbiorów. Nowe opisy MultiCap / GPT (losowe) nie pasują wtedy do zapisanych `keywords.json` innych eksperymentów na tych samych obrazach. Żeby wszystko było spójne, przeliczaj całą serię: `run_experiments.py --force`.
 - **Stare katalogi runów zostają:** krok 5 zawsze tworzy nowy katalog z datą, więc po ponownym przebiegu jest ich kilka dla tej samej konfiguracji. `eval_*.py --all` ocenia tylko najnowszy, a `--all_versions` wszystkie.
 - **`--save_result`** jest parsowany jako tekst, więc `--save_result False` nadal zapisuje wyniki (każdy niepusty napis jest prawdziwy). Nie da się tego wyłączyć z linii poleceń.
+- **AUROC w `diff_<klasa>.csv`:** jak często losowe błędne zdjęcie bardziej pasuje do słowa niż losowe poprawne zdjęcie tej samej klasy (0.5 = brak związku z błędami). Kolejność słów ustala `Score`; kolumnę wybiera `RANK_BY` w `function/scoring/clip_scorers.py`, wspólnie dla `b2t.py` i skryptów `eval_*.py`. Przebiegi sprzed 27.12.2026 nie mają AUROC; żeby je dodać, uruchom `b2t.py` ponownie (liczy się tylko scoring).
 - **`--number_val_images` + `--score clip`:** jeśli w którejś klasie wszystkie obrazy zostaną sklasyfikowane poprawnie, liczenie score rzuci błąd.
 
 ### `compare_runs.py` — czy zmiana kodu zachowała wyniki `b2t.py`
@@ -243,7 +251,7 @@ uv run python run_experiments.py --group captioning --dataset waterbird --allow-
 
 ### `eval_pseudo_labels.py` — ocena przebiegu: jakość pseudo-etykiet na train (plan.md 1.1.1)
 
-Dla gotowego przebiegu `b2t.py`: słowa wybiera stała reguła bez człowieka, liczone są dwie: `top_k` (nasza: top-k słów każdej klasy ze score > 0) i `paper` (z pracy: wszystkie słowa z CLIP score > 1.0, tylko przebiegi ze scoringiem CLIP). Słowa nazywające klasę (*bird*, *hair*) zostają, chyba że `--drop_class_words`. Z nich powstają dwa wzorce CLIP RN50, tak jak w `infer_group_label.py`. Każdy obraz **train** dostaje score = podobieństwo do wzorca wartości nietypowej dla swojej klasy − do wzorca typowej. Wynik per klasa względem prawdziwego atrybutu biasu: **AUROC** (miara główna: czy bias odkryty) i **balanced accuracy** cięcia score > 0 (czy etykiety nadają się od razu dla GroupDRO), oba z 95% CI z bootstrapu. Bez API, bez kosztu.
+Dla gotowego przebiegu `b2t.py`: słowa wybiera stała reguła bez człowieka, liczone są dwie: `top_k` (nasza: top-k słów każdej klasy ze score > 0) i `paper` (z pracy: wszystkie słowa z CLIP score > 1.0, tylko przebiegi z `--score clip`). Słowa nazywające klasę (*bird*, *hair*) zostają, chyba że `--drop_class_words`. Z nich powstają dwa wzorce CLIP RN50, tak jak w `infer_group_label.py`. Każdy obraz **train** dostaje score = podobieństwo do wzorca wartości nietypowej dla swojej klasy − do wzorca typowej. Wynik per klasa względem prawdziwego atrybutu biasu: **AUROC** (miara główna: czy bias odkryty) i **balanced accuracy** cięcia score > 0 (czy etykiety nadają się od razu dla GroupDRO), oba z 95% CI z bootstrapu. Bez API, bez kosztu.
 
 Pierwsze wywołanie dla zbioru liczy embeddingi CLIP wszystkich obrazów train i zapisuje je w `outputs/dataset=<zbiór>/_cache/image_embeddings/clip=RN50/split=train.pt` (Waterbirds: 4795 obrazów, CelebA: 162 770, ok. 330 MB). Kolejne przebiegi liczą tylko embeddingi słów (sekundy).
 

@@ -25,6 +25,7 @@ Each directory is named <role>=<value>, so the path says what every model in it 
                                                        (nounchunks-freq, logodds, gpt-6-luna-contrast)
             score=<score>/[vqa=<vqa_model>/]<timestamp>/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
+              similarities_<class>.csv.gz              CLIP scores: similarity of every image to every keyword
               timing.json                              time of every step, the method and model loading, machine
               usage.json                               API cost of this run
 
@@ -82,7 +83,8 @@ from function.common.gpt_models import GPT_CONTRAST_EXTRACTORS, GPT_MODELS
 from function.common.output_paths import OUTPUTS_DIR, step_dirs
 from function.common import timing, usage
 from function.common.parallel import load_batches, map_threads
-from function.scoring.calculate_similarity import CLIP_SCORE_MODEL, calc_similarity, load_clip
+from function.scoring.calculate_similarity import calc_similarity, keyword_auroc, load_clip
+from function.scoring.clip_scorers import CLIP_SCORERS
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
 
@@ -100,7 +102,7 @@ marker_datasets = {
     'celeba50_object': ('data/celeba50_object/', 'celeba'),
 }
 all_datasets = ['waterbird', 'celeba', *marker_datasets]
-all_scores = ['clip', 'vqa']
+all_scores = [*CLIP_SCORERS, 'vqa']
 all_vqa_models = [*GPT_MODELS, 'random']
 # CelebA ships two image sets under data/celeba/; both share the annotation CSVs.
 celeba_variant_dirs = {'align': 'img_align_celeba', 'raw': 'img_celeba'}
@@ -115,7 +117,9 @@ def parse_args(argv=None):
     parser.add_argument("-c", "--captioning_model", "--cap_model", type=str, default='clipcap', choices=all_captioning_models)
     parser.add_argument("-k", "--keyword_extraction_model", "--kw_ex", type=str, default='yake', choices=all_keyword_extraction_models,
                         help="yake = baseline. nounchunks-freq = most frequent noun chunks, logodds = the same noun chunks ranked by contrast with the correct captions, gpt-6-luna-contrast = GPT shown both groups of captions.")
-    parser.add_argument("-s", "--score", "--sc", type=str, default='clip', choices=all_scores)
+    parser.add_argument("-s", "--score", "--sc", type=str, default='clip', choices=all_scores,
+                        help="clip = score from the paper (ViT-B/32); clip-l14 = the same with ViT-L/14; "
+                             "clip-ens = ViT-B/32 with several prompt templates; vqa = --vqa_model answers what is visible")
     parser.add_argument("-q", "--vqa_model", type=str, default='gpt-4o-mini', choices=all_vqa_models,
                         help="Model answering which keywords are visible in an image (only with --score vqa). 'random' answers 0/1 at random, without the API.")
     parser.add_argument("-n", "--number_val_images", "--n_val_img", type=int, default=None, help="How many images should be used from the original val dataset. This reduces time and costs if a low number is chosen. None uses all images")
@@ -596,6 +600,8 @@ def load_or_extract_keywords(paths, df_wrong, df_correct, class_names, keyword_e
 # ---------------------------------------------------------------------------
 def save_config(args, device, paths):
     config = {**vars(args), "device": str(device), "paths": paths}
+    if args.score in CLIP_SCORERS:
+        config["clip_scorer"] = CLIP_SCORERS[args.score]  # model, templates, batch size
     config_path = paths["run"] + "config.json"
     with open(config_path, 'w') as f:
         json.dump(config, f, indent=2)
@@ -627,24 +633,33 @@ def vqa_score(image_dir, df_correct, df_wrong, keywords, vqa_model, save_result,
 
 
 def clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, run_dir):
-    """CLIP score from the paper: similarity on wrong images minus similarity on correct ones."""
+    """CLIP score from the paper: similarity on wrong images minus similarity on correct ones. Next to it
+    the AUROC of the same similarities: how often a wrong image fits the keyword better than a correct one.
+
+    The similarity of every image is saved, so other statistics need no new scoring."""
     if args.number_val_images is not None:
         print("Warning: If all images are classified correctly, then score calculation will throw an error")
-    dist = {}
+    dist, auroc, similarities = {}, {}, {}
     for c in (0, 1):
         print(f"\nCLIP similarity for class '{class_names[c]}'")
         print(f"  wrong images ({len(df_wrong[c])}):")
-        similarity_wrong = calc_similarity(image_dir, df_wrong[c]['image'], keywords[c])
+        similarity_wrong = calc_similarity(image_dir, df_wrong[c]['image'], keywords[c], args.score)
         print(f"  correct images ({len(df_correct[c])}):")
-        similarity_correct = calc_similarity(image_dir, df_correct[c]['image'], keywords[c])
-        dist[c] = similarity_wrong - similarity_correct
+        similarity_correct = calc_similarity(image_dir, df_correct[c]['image'], keywords[c], args.score)
+        dist[c] = similarity_wrong.mean(dim=0) - similarity_correct.mean(dim=0)
+        auroc[c] = keyword_auroc(similarity_wrong, similarity_correct)
+        # float32 holds the float16 similarities exactly
+        similarity = torch.cat([similarity_wrong, similarity_correct]).float().cpu().numpy()
+        similarities[c] = pd.concat([pd.concat([df_wrong[c], df_correct[c]])[['image', 'correct']].reset_index(drop=True),
+                                     pd.DataFrame(similarity, columns=keywords[c])], axis=1)
 
     diffs = {}
     for c, other in ((0, 1), (1, 0)):
         print("\n" + "*"*60)
         print("Result for class :", class_names[c])
         print("*"*60 + "\n")
-        diffs[c] = print_similarity(keywords[c], keywords[other], dist[c], dist[other], df_class[c])
+        diffs[c] = print_similarity(keywords[c], keywords[other], dist[c], dist[other], df_class[c],
+                                    auroc[c])
 
     if args.save_result:
         print()
@@ -652,6 +667,9 @@ def clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, key
             diff_path = run_dir + "diff_" + class_names[c] + ".csv"
             diffs[c].to_csv(diff_path)
             print(f"Data saved to {diff_path}")
+            similarity_path = run_dir + "similarities_" + class_names[c] + ".csv.gz"
+            similarities[c].to_csv(similarity_path, index=False)
+            print(f"Similarity of every image saved to {similarity_path}")
 
 
 if __name__ == "__main__":  #MR added this to prevent an error
@@ -708,15 +726,16 @@ if __name__ == "__main__":  #MR added this to prevent an error
         os.makedirs(paths["run"])
         save_config(args, device, paths)
     usage.start_step("vqa", log_path=paths["run"] + "usage.jsonl" if args.save_result else None)
-    if args.score == "clip":
-        with timing.measure_loading("scorer", f"CLIP {CLIP_SCORE_MODEL}"):
-            load_clip()
+    if args.score in CLIP_SCORERS:
+        clip_model = CLIP_SCORERS[args.score]["model"]
+        with timing.measure_loading("scorer", f"CLIP {clip_model}"):
+            load_clip(clip_model)
     # Never cached: every run scores again, so the time is always measured in this run.
     with timing.measure() as t:
         if args.score == "vqa":
             vqa_score(image_dir, df_correct, df_wrong, keywords, args.vqa_model, args.save_result, paths["run"],
                       args.api_workers)
-        else:  # if not otherwise specified use CLIP score from paper
+        else:  # CLIP score from the paper, or one of its variants (clip_scorers.py)
             clip_score(args, image_dir, class_names, df_class, df_correct, df_wrong, keywords, paths["run"])
     timing.set_step("scoring", t["seconds"], len(df), "this run",
                     workers=[args.api_workers] if args.score == "vqa" and args.vqa_model in GPT_MODELS else None)

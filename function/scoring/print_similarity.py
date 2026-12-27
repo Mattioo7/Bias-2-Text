@@ -2,6 +2,8 @@ import re
 import pandas as pd
 from tabulate import tabulate
 
+from function.scoring.clip_scorers import RANK_BY
+
 def find_word(text, word):
    result = re.findall('\\b'+re.escape(word)+'\\b', text, flags=re.IGNORECASE)
    if len(result)>0:
@@ -10,10 +12,11 @@ def find_word(text, word):
       return False
 
 
-def print_similarity(keyword_0, keyword_1, dist_0, dist_1, df_0):
+def print_similarity(keyword_0, keyword_1, dist_0, dist_1, df_0, auroc_0):
     result = {
         "Keyword": keyword_0,
         "Score": dist_0.cpu().numpy(),
+        "AUROC": auroc_0,
         "Acc." : [],
         "Bias" : []
     }
@@ -43,6 +46,6 @@ def print_similarity(keyword_0, keyword_1, dist_0, dist_1, df_0):
             result["Bias"].append("S")
 
     diff = pd.DataFrame(result)
-    diff = diff.sort_values(by = ["Score"], ascending = False)
+    diff = diff.sort_values(by = [RANK_BY], ascending = False)
     print(tabulate(diff, headers='keys', showindex=False))
     return diff

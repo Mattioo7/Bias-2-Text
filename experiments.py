@@ -16,16 +16,16 @@ from function.common.output_paths import OUTPUTS_DIR, TIMING_DIR
 
 LLM = "gpt-6-luna"
 
+# Best extractor on ClipCap captions, the second keyword list of the scoring group (plan.md 1.4.3).
+# Set after the extraction group is evaluated, e.g. "logodds"; None = scorers compared on YAKE only.
+BEST_EXTRACTOR = None
+
 # Option values planned in plan.md but not yet accepted by b2t.py. Runs using them are
 # listed as "todo" and never started. Remove a value here once b2t.py implements it.
 NOT_IMPLEMENTED = {
     # captioning (plan.md 1.2)
     "florence2-caption", "florence2-detailed", "florence2-more-detailed",
     f"{LLM}-context",
-    # fixed candidate list for the scoring step: union of all extractors (plan.md 1.4.3)
-    "union",
-    # scoring (plan.md 1.4)
-    "clip-l14", "clip-ens",
 }
 
 # Main datasets: ERM classifier and GroupDRO classifier (negative control, plan.md 1.1.5).
@@ -114,9 +114,11 @@ def _main_dataset_groups(dataset, erm, dro):
                   for c in ("clipcap", "florence2-more-detailed")
                   for k in ("yake", "nounchunks-freq", "logodds", LLM, f"{LLM}-contrast")]
 
-    # plan.md 1.4: 4 scorers on one fixed candidate list
-    scoring = [variant(keywords="union", score=s) for s in ("clip", "clip-l14", "clip-ens")]
-    scoring.append(variant(keywords="union", score="vqa", vqa_model=LLM))
+    # plan.md 1.4.3: 4 scorers on the same cached keywords, first YAKE's, then the best extractor's
+    scoring = []
+    for k in ("yake", BEST_EXTRACTOR) if BEST_EXTRACTOR else ("yake",):
+        scoring += [variant(keywords=k, score=s) for s in ("clip", "clip-l14", "clip-ens")]
+        scoring.append(variant(keywords=k, score="vqa", vqa_model=LLM))
 
     # plan.md 1.1.5: B2T on the GroupDRO classifier should score clearly worse than on ERM
     dro_control = [replace(base, model=dro)]

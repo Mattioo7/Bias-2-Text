@@ -3,7 +3,7 @@
 For each finished b2t.py run:
   1. Bias words by a fixed rule, the same for every configuration and with no human choice
      (function/evaluation/keyword_rule.py). Two rules, each evaluated separately: ours (top-k
-     keywords of each class with score > 0) and the paper's (CLIP score > 1.0, CLIP runs only).
+     keywords of each class with score > 0) and the paper's (CLIP score > 1.0, only runs with --score clip).
      Keywords naming the class (bird, hair) are kept unless --drop_class_words.
   2. Errors of class c happen on images whose bias value is atypical for c, so the words of class c
      describe that value (landbird errors -> water, waterbird errors -> land). Each value's word list
@@ -93,7 +93,7 @@ def parse_args(argv=None):
                              "(default), marker = the second bias of the marker datasets.")
     parser.add_argument("--rules", nargs="+", choices=RULES, default=list(RULES),
                         help="Word-choice rules to evaluate (default both): top_k = ours, top-k words with "
-                             "score > 0; paper = every word with CLIP score > 1.0 (CLIP runs only).")
+                             "score > 0; paper = every word with CLIP score > 1.0 (only runs with --score clip).")
     parser.add_argument("--top_k", type=int, default=5, help="Words per class taken by the top_k rule.")
     parser.add_argument("--drop_class_words", action="store_true",
                         help="Drop keywords naming the class (bird, hair, ...) before the rule. Off by default: "
@@ -247,7 +247,7 @@ def evaluate_run(run_dir, config, model, preprocess, device, args):
         log(f"Rule '{rule}'" + (f" (top {args.top_k}, score > 0)" if rule == "top_k"
                                 else f" (score > {PAPER_MIN_SCORE}, as in the paper)"), 1)
         if rule == "paper" and config["score"] != "clip":
-            result["rules"][rule] = {"error": "the paper's rule (CLIP score > 1.0) needs a CLIP-score run"}
+            result["rules"][rule] = {"error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"}
             log(f"SKIPPED: {result['rules'][rule]['error']}", 2)
             continue
         result["rules"][rule] = evaluate_rule(

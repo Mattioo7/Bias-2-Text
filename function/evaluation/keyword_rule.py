@@ -11,6 +11,8 @@ import re
 
 import pandas as pd
 
+from function.scoring.clip_scorers import CLIP_SCORERS, NO_RELATION, RANK_BY
+
 # Words that describe the class, not the bias; used only with --drop_class_words. A keyword is
 # dropped when any of its words is here ("bird flies", "blonde hair"). Lower case; words are split
 # on anything but letters.
@@ -27,15 +29,16 @@ def is_class_word(keyword, class_words):
 def read_ranking(run_dir, class_names, score):
     """{class index: [(keyword, score), ...] sorted by score, highest first} from a run directory.
 
-    CLIP runs: the Score column of diff_<class>.csv (similarity on wrong minus correct images).
+    CLIP runs (any of CLIP_SCORERS): the RANK_BY column of diff_<class>.csv, i.e. Score (similarity on
+    wrong minus correct images), counted from its no-relation value, so > 0 always means "more on the errors".
     VQA runs: wrong_ratios - correct_ratios from vqa_scores.csv (percentage points), the same
     "more often on the errors" direction.
     """
     ranking = {}
-    if score == "clip":
+    if score in CLIP_SCORERS:
         for c, name in enumerate(class_names):
             df = pd.read_csv(os.path.join(run_dir, f"diff_{name}.csv"))
-            ranking[c] = list(zip(df["Keyword"].astype(str), df["Score"].astype(float)))
+            ranking[c] = list(zip(df["Keyword"].astype(str), df[RANK_BY].astype(float) - NO_RELATION[RANK_BY]))
     elif score == "vqa":
         df = pd.read_csv(os.path.join(run_dir, "vqa_scores.csv"), index_col="Metric")
         for c in range(len(class_names)):
@@ -50,8 +53,8 @@ def read_ranking(run_dir, class_names, score):
 # Fixed rules, the same for every configuration (plan.md 1.1.1):
 #   top_k  our rule: the k best keywords with score > 0; independent of the score's scale,
 #          so it works the same for CLIP and VQA runs
-#   paper  the paper's rule (footnote 4): every keyword with CLIP score > 1.0; CLIP runs only,
-#          for comparison with the paper
+#   paper  the paper's rule (footnote 4): every keyword with CLIP score > 1.0; only runs with the paper's
+#          scorer ("clip"), since the threshold was set on the scale of ViT-B/32 with one template
 RULES = ("top_k", "paper")
 PAPER_MIN_SCORE = 1.0
 
