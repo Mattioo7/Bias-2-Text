@@ -9,6 +9,7 @@ so the cost of a cached result can still be read later, after the run that paid 
 import json
 import os
 import threading
+import time
 
 # USD per 1M tokens, standard tier, short context.
 # Source: developers.openai.com/api/docs/pricing, read on 2026-12-06. Update when prices change.
@@ -20,6 +21,8 @@ PRICES = {
 }
 
 _TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens")
+
+_RUN_ID = time.strftime("%Y-%m-%d %H:%M:%S")  # start of this process, stored in every log line
 
 _step = None       # name of the current step, e.g. "captioning"
 _log_path = None   # JSON lines file of the current step, or None
@@ -76,7 +79,34 @@ def _add(entry, extra):
     if _log_path:
         os.makedirs(os.path.dirname(_log_path) or ".", exist_ok=True)
         with open(_log_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"step": step, **extra, **entry}) + "\n")
+            f.write(json.dumps({"step": step, "run": _RUN_ID, **extra, **entry}) + "\n")
+
+
+def read_log(path):
+    """The lines of a usage.jsonl, or [] if there is none."""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def logged_cost(entries):
+    """(USD, requests) of a cached result from its log lines. Only the latest run counts: --force makes the
+    result again and appends to the same log. Retries within that run stay, they are part of the cost.
+    USD is None without lines or without a price."""
+    latest = [e for e in entries if e.get("run") == entries[-1].get("run")]
+    costs = [e["cost_usd"] for e in latest]
+    return (None if not costs or None in costs else sum(costs)), len(latest)
+
+
+def logged_cost_images(entries, images):
+    """(USD, images with a cost) of the given images, each one from the latest run that captioned it."""
+    by_image = {}
+    for e in entries:
+        by_image.setdefault(e.get("image"), []).append(e)
+    costs = [logged_cost(by_image[image])[0] for image in images if image in by_image]
+    costs = [c for c in costs if c is not None]
+    return sum(costs), len(costs)
 
 
 def summary():

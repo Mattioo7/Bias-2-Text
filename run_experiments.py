@@ -66,9 +66,9 @@ def select_runs(args):
 
 
 def is_done(run):
-    """Whether outputs/ holds a finished result of the run (config.json alone is written before scoring)."""
+    """Whether the outputs directory holds a finished result of the run (config.json alone is written before scoring)."""
     score_dir = step_dirs(run.dataset, run.model, run.captioner, run.keywords, run.score,
-                          run.vqa_model, run.n_images)["score"]
+                          run.vqa_model, run.n_images, outputs_dir=run.outputs_dir)["score"]
     for run_dir in glob.glob(os.path.join(REPO_DIR, score_dir, "*", "")):
         if os.path.exists(os.path.join(run_dir, "vqa_scores.csv")):
             return True

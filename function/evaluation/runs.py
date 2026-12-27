@@ -92,14 +92,14 @@ def run_label(config):
 # ---------------------------------------------------------------------------
 # Runs
 # ---------------------------------------------------------------------------
-def find_runs(all_versions=False):
-    """Run directories under outputs/ with a finished result (a config.json and its score files).
+def find_runs(all_versions=False, outputs_dir=OUTPUTS_DIR):
+    """Run directories under outputs_dir with a finished result (a config.json and its score files).
 
     Every b2t.py run of a configuration gets a new timestamped directory, so a configuration run
     twice has two. By default only the newest one of each configuration is returned (the
     timestamps sort by time); all_versions returns every one. Returns (runs, skipped older runs)."""
     runs = []
-    for config in sorted(glob.glob(os.path.join(OUTPUTS_DIR, "**", "config.json"), recursive=True)):
+    for config in sorted(glob.glob(os.path.join(outputs_dir, "**", "config.json"), recursive=True)):
         run_dir = os.path.dirname(config)
         if glob.glob(os.path.join(run_dir, "diff_*.csv")) or os.path.exists(os.path.join(run_dir, "vqa_scores.csv")):
             runs.append(run_dir)

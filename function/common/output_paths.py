@@ -7,6 +7,7 @@ without loading any model. See the b2t.py docstring for the full layout.
 import os
 
 OUTPUTS_DIR = "outputs/"
+TIMING_DIR = "outputs_timing/"  # runs made only to measure time (experiments.py group "timing")
 
 
 def step_dirs(dataset, model, captioning_model, keyword_extraction_model, score,

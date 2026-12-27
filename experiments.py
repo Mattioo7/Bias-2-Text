@@ -12,6 +12,7 @@ A run is identified by its b2t.py arguments, so a run listed in several groups i
 from dataclasses import dataclass, replace
 
 from function.common.gpt_models import GPT_MODELS
+from function.common.output_paths import OUTPUTS_DIR, TIMING_DIR
 
 LLM = "gpt-6-luna"
 
@@ -54,6 +55,7 @@ class Run:
     score: str = "clip"
     vqa_model: str | None = None
     n_images: int | None = None
+    outputs_dir: str = OUTPUTS_DIR
 
     @property
     def options(self):
@@ -74,6 +76,8 @@ class Run:
                  f"n={self.n_images or 'all'}", self.captioner, self.keywords, self.score]
         if self.vqa_model:
             parts.append(self.vqa_model)
+        if self.outputs_dir != OUTPUTS_DIR:
+            parts.insert(0, self.outputs_dir.rstrip("/"))
         return "/".join(parts)
 
     def b2t_args(self):
@@ -85,6 +89,8 @@ class Run:
             args += ["--vqa_model", self.vqa_model]
         if self.n_images:
             args += ["--number_val_images", str(self.n_images)]
+        if self.outputs_dir != OUTPUTS_DIR:
+            args += ["--outputs_dir", self.outputs_dir]
         return args
 
 
@@ -142,7 +148,17 @@ def build_groups():
     # Filled in after the single-step groups: 1-2 best variants of each step (plan.md 1.5.1).
     groups["combinations"] = []
     groups["cost_test"] = _cost_test_runs()
+    groups["timing"] = _timing_runs(groups)
     return groups
+
+
+def _timing_runs(groups):
+    # Time per 1000 images for the results table (plan.md 1.5.2): every configuration once more, on the
+    # first 1000 val images, in its own directory, so every step is measured once from scratch and the
+    # caches of outputs/ stay untouched. Run it on an otherwise idle computer. GPT steps cost money again.
+    runs = [run for group in ("baseline", "captioning", "extraction", "scoring", "combinations")
+            for run in groups[group]]
+    return [replace(run, n_images=1000, outputs_dir=TIMING_DIR) for run in dict.fromkeys(runs)]
 
 
 def _cost_test_runs():
@@ -156,5 +172,5 @@ def _cost_test_runs():
 
 GROUPS = build_groups()
 # Groups run when --group is not given. Test groups only run when named.
-TEST_GROUPS = {"cost_test"}
+TEST_GROUPS = {"cost_test", "timing"}
 DEFAULT_GROUPS = [group for group in GROUPS if group not in TEST_GROUPS]

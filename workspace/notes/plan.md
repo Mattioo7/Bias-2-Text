@@ -42,7 +42,7 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 - ✅ ⏳ **Worst-group accuracy po GroupDRO** (P2, ocena docelowa przez etap 2): tylko 2–3 konfiguracje; liczy ją `gdro/group_dro.py`, brak przebiegów dla konfiguracji z etapu 1. Szczegóły w TLDR etapu 2.
 - **Bez GT: luka dokładności na zbiorze testowym** (warunkowo: tylko jeśli dojdzie zbiór bez GT i tylko dla niego): słowa z całego val; na teście dokładność klasyfikatora na obrazach najbardziej podobnych do słowa vs na reszcie klasy. Szczegóły w 1.1.4.
 - ✅ ⏳ **Kontrola: model po DRO** (P1): B2T na `*_dro.pth` powinien dać wyraźnie gorsze wyniki niż na ERM. Checkpointy są, `b2t.py` przyjmuje je bez zmian; nieuruchomione (porównanie pełne dopiero z 1.1.2).
-- ◐ **Koszt** (P1): czas i koszt API na 1000 obrazów, do tabeli wyników. Koszt API zrobiony (`function/common/usage.py`: tokeny i USD każdego wywołania w `usage.jsonl` obok cache, podsumowanie w `usage.json` przebiegu). Czas zrobiony (`function/common/timing.py`, 1.5.2): czas ścienny każdego kroku w `timing.jsonl` obok cache, czas całej metody i sprzęt w `timing.json` przebiegu. Brakuje skryptu zbierającego tabelę wyników (1.5.4); czasy przebiegów sprzed pomiaru są `unknown`, do zmierzenia raz od zera (`-n 1000 -o outputs_timing/`).
+- ✅ ▶️ **Koszt** (P1): czas i koszt API na 1000 obrazów, w tabeli wyników (`results_table.py`, 1.5.4). Koszt całej metody z logów `usage.jsonl` obok cache (`function/common/usage.py`), czas z `timing.json` (`function/common/timing.py`, 1.5.2). Koszt gpt-6-luna zmierzony na podzbiorach. Brakuje przebiegów pomiaru czasu (`run_experiments.py --group timing`, na bezczynnym komputerze).
 
 **1.2 Krok: captioning** (4 modele, 7 zestawów opisów na zbiór, 3 pytania: liczba opisów, długość, prompt)
 - ✅ 📊 **ClipCap** (P1): baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
@@ -247,7 +247,7 @@ Odrzucone, z uzasadnieniem:
 
 ### 1.2.3 Ocena captionów: bez osobnej oceny
 - Captionery ocenia się **end-to-end** miarami z 1.1 (pseudo-etykiety, P@10). To one mówią, czy captioner pomaga znaleźć bias, więc osobna ocena opisów nie jest potrzebna.
-- Do tabeli wyników trafia tylko **średnia długość opisu** (w tokenach), bez osobnej implementacji. Jest potrzebna do opisu osi długości i porównania MultiCap z Florence-2.
+- Do tabeli wyników trafia tylko **średnia długość opisu** (w słowach, liczy ją `results_table.py`). Jest potrzebna do opisu osi długości i porównania MultiCap z Florence-2.
 - Wyjaśnienie, dlaczego któryś captioner wygrywa (np. czy w ogóle wspomina tło), zrobić jakościowo na kilku przykładowych opisach w pracy.
 - Odrzucone: BLEU/ROUGE/METEOR/CIDEr (brak opisów referencyjnych; opisy CUB od Reed i in. 2016 opisują tylko ptaka), pokrycie atrybutu biasu, CLIPScore, halucynacje według LLM-judge, ocena subiektywna na ślepo.
 
@@ -418,7 +418,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   - Porównania między konfiguracjami raczej jako czas względny do baseline (ClipCap + YAKE + CLIP = 1.0×), bo proporcje przenoszą się między maszynami lepiej niż sekundy.
   - Implementacja: `function/common/timing.py`, `torch.cuda.synchronize()` przed odczytem zegara. Czas kroku zapisany obok jego cache (`timing.jsonl`), więc czas metody nie zależy od tego, co było w cache; captioning per obraz (równa część czasu ściennego runu, który go opisał). `timing.json` przebiegu ma też sprzęt i wersje.
   - Sprzęt (z `timing.json`): NVIDIA GeForce RTX 4070 Laptop GPU (8 GB, sterownik 621.40), AMD Ryzen 7 8845HS (16 wątków), 16 GB RAM (15.3 GB widoczne dla systemu), Windows 11, Python 3.11, torch 2.14.0 + CUDA 12.6, transformers 4.48.3. Pomiary na zasilaczu, w tym samym trybie zasilania (laptop zwalnia na baterii i po nagrzaniu); `timing.json` zapisuje, czy był zasilacz.
-  - Do zrobienia: przebiegi sprzed pomiaru mają czas `unknown`; każdy lokalny captioner zmierzyć raz od zera na 1000 obrazach (`-n 1000 -o outputs_timing/`).
+  - Do zrobienia: przebiegi sprzed pomiaru mają czas `unknown`; każdą konfigurację zmierzyć raz od zera na 1000 obrazach (`run_experiments.py --group timing`, wynik w `outputs_timing/`), gdy nic innego nie działa.
 
 ### 1.5.3 Kolejność prac (stan 26.12.2026)
 
@@ -444,13 +444,15 @@ Zasada: najpierw kompletna implementacja etapu 1 [P1], równolegle przebiegi, kt
 5. Dwa biasy naraz: GPT i Florence-2 jako captioner na zbiorach z obiektem.
 
 **D. Po ablacjach**
-1. Skrypt zbierający tabelę wyników (1.5.4), ocena subiektywna (1.1.7), pomiar czasu captionerów (1.5.2).
+1. Tabela wyników (`results_table.py`, ✅ gotowy), ocena subiektywna (1.1.7), pomiar czasu (`--group timing`, 1.5.2).
 2. Kombinacje najlepszych, wybór 2–3 konfiguracji.
 3. Etap 2: `infer_group_label.py` ze słowami podanymi z przebiegu B2T (dziś wpisane na sztywno w `*_templates.py`), GroupDRO i referencje (2.2).
 4. Whac-A-Mole na zbiorach z obiektem [P2]: 8 grup w `group_dro.py`, pseudo-etykiety dwóch atrybutów.
 5. Odłożony test na ISIC 2018: baseline vs najlepsza konfiguracja (1.5.5) [P2]. Opcje P2/P3 z 1.2–1.4 dopiero potem.
 
 ### 1.5.4 Tabela wyników (szablon)
+
+✅ Zbiera ją `results_table.py` do `outputs/results_table.csv` i `.md`; kolumnę „Worst-group po DRO” uzupełnia się po etapie 2.
 
 | Captioner | Ekstraktor | Scorer | Pseudo-etykiety (AUROC) | P@10 | Worst-group po DRO | Koszt / 1000 obr. | Czas / 1000 obr. |
 |---|---|---|---|---|---|---|---|

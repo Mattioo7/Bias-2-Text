@@ -219,7 +219,7 @@ uv run python compare_runs.py outputs_check_before2/ outputs_check_after/
 
 ### `run_experiments.py` — seria przebiegów `b2t.py` z listy eksperymentów
 
-Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `baseline`, `captioning`, `extraction`, `scoring`, `dro_control`, `two_biases`, `combinations` oraz testowa `cost_test` (koszt API: gpt-6-luna jako captioner, ekstraktor i VQA na pierwszych 500 obrazach CelebA; uruchamiana tylko po nazwie). `run_experiments.py` uruchamia każdy przebieg jako osobny proces `b2t.py --yes`, więc output jest na żywo. Przebiegi z gotowym wynikiem w `outputs/` są pomijane, więc tę samą komendę można powtórzyć po awarii.
+Lista eksperymentów etapu 1 (plan.md 1.5) jest w `experiments.py`, w grupach: `baseline`, `captioning`, `extraction`, `scoring`, `dro_control`, `two_biases`, `combinations` oraz dwie uruchamiane tylko po nazwie: `cost_test` (koszt API: gpt-6-luna jako captioner, ekstraktor i VQA na pierwszych 500 obrazach CelebA) i `timing` (czas każdej konfiguracji na pierwszych 1000 obrazów, od zera, w `outputs_timing/`). `run_experiments.py` uruchamia każdy przebieg jako osobny proces `b2t.py --yes`, więc output jest na żywo. Przebiegi z gotowym wynikiem w `outputs/` są pomijane, więc tę samą komendę można powtórzyć po awarii.
 
 | Argument | Opis |
 |---|---|
@@ -299,6 +299,28 @@ Wyjście:
 uv run python eval_word_precision.py "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-09-19_17-39-54"
 uv run python eval_word_precision.py --all
 uv run python eval_word_precision.py --all --bias marker
+```
+
+---
+
+### `results_table.py` — tabela wyników etapu 1 (plan.md 1.5.4)
+
+Zbiera gotowe wyniki najnowszego przebiegu każdej konfiguracji w `outputs/`: AUROC i balanced accuracy pseudo-etykiet, P@10, Distinct-P@10, udział słów wymyślonych, średnią długość opisu (w słowach), koszt API i czas na 1000 obrazów val. Niczego nie uruchamia i nie używa API. Zbiory z markerem mają dwa wiersze, po jednym na bias. Brakujące wartości są puste, a pod tabelą jest powód.
+
+- **Koszt** jest liczony z logów `usage.jsonl` obok cache, więc obejmuje też opisy i słowa wczytane z cache (`usage.json` przebiegu ma tylko nowe zapytania). Po `--force` liczy się tylko ostatni run.
+- **Czas** pochodzi z `outputs_timing/`, jeśli jest tam ta sama konfiguracja, a w przeciwnym razie z przebiegu. `x base` = czas względem ClipCap + YAKE + CLIP na tym samym zbiorze.
+
+| Argument | Domyślnie | Opis |
+|---|---|---|
+| `-o`, `--outputs_dir` | `outputs/` | Katalog z przebiegami |
+| `--timing_dir` | `outputs_timing/` | Katalog z pomiarami czasu |
+| `--all_images` | wyłączone | Także przebiegi na podzbiorze val (`images=N`) |
+
+Wyjście: `outputs/results_table.csv` (wszystkie kolumny, z CI) i `outputs/results_table.md` (krótka tabela z ekranu).
+
+```bash
+uv run python run_experiments.py --group timing    # pomiar czasu od zera, na bezczynnym komputerze (GPT: --allow-api)
+uv run python results_table.py
 ```
 
 ---
