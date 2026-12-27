@@ -25,7 +25,6 @@ BEST_EXTRACTOR = None
 NOT_IMPLEMENTED = {
     # captioning (plan.md 1.2)
     "florence2-caption", "florence2-detailed", "florence2-more-detailed",
-    f"{LLM}-context",
 }
 
 # Main datasets: ERM classifier and GroupDRO classifier (negative control, plan.md 1.1.5).

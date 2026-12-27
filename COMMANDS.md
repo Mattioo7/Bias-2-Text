@@ -50,7 +50,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 |---|---|---|---|
 | `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object`, `celeba50_object` | `waterbird` | Zbiór danych. Cztery ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
-| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
+| `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-context` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden. `gpt-6-luna-context` = gpt-6-luna z promptem, który każe opisać też tło, otoczenie, inne obiekty, ludzi, światło i jakość zdjęcia (osobna pula opisów) |
 | `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `nounchunks-freq`, `logodds`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-contrast` | `yake` | Ekstrakcja słów kluczowych. `nounchunks-freq` = najczęstsze frazy rzeczownikowe (spaCy) z błędnych opisów, `logodds` = te same frazy w rankingu kontrastu z poprawnymi opisami klasy, `gpt-6-luna-contrast` = GPT widzi obie grupy opisów (poprawne: losowa próbka ze stałym seedem) |
 | `-s`, `--sc`, `--score` | `clip`, `clip-l14`, `clip-ens`, `vqa` | `clip` | `clip` = score z artykułu (ViT-B/32, „a photo of a {w}”), `clip-l14` = to samo z ViT-L/14 (pierwsze użycie pobiera ok. 900 MB), `clip-ens` = ViT-B/32 z uśrednionymi 4 szablonami promptu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
 | `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
@@ -140,6 +140,11 @@ uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth -
 Opisy i słowa kluczowe z GPT (wymaga `OPENAI_API_KEY`, kosztuje):
 ```bash
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-6-luna --keyword_extraction_model gpt-6-luna --number_val_images 50
+```
+
+GPT z promptem ukierunkowanym na kontekst (wymaga `OPENAI_API_KEY`, jedno zapytanie na obraz):
+```bash
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-6-luna-context --number_val_images 50
 ```
 
 Inne ekstraktory na tych samych opisach ClipCap (lokalne, bez API):

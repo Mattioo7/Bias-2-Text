@@ -1,5 +1,5 @@
 import os
-from function.common.gpt_models import completion_kwargs
+from function.common.gpt_models import GPT_CONTEXT_CAPTIONERS, completion_kwargs
 from function.common.openai_utils import get_client, encode_image
 from function.common import usage
 
@@ -20,13 +20,25 @@ default_prompt_4 = ("Generate a caption to the given image that is descriptive a
                     "Please respond only with the caption!")
 
 
-# Prompt used for every GPT caption. Part of the caption pool's meta.json, so changing it
+# Asks for the context that default_prompt_2 discourages ("unnecessary details"): plan.md 1.2.2.
+context_prompt = ("Describe the image in detail, including the background, setting, other objects, people, "
+                  "lighting and image quality. "
+                  "Please respond only with the caption!")
+
+# Prompt of the plain GPT captioners. Part of the caption pool's meta.json, so changing it
 # makes b2t.py refuse to mix the new captions with the ones already in the pool.
 CAPTION_PROMPT = default_prompt_2
+# Prompt of the *-context captioners. They have their own caption pool and differ only in this text.
+CONTEXT_CAPTION_PROMPT = context_prompt
 # Output token limit of a caption, the same for every prompt and high enough for a detailed description.
 # Only used tokens are paid for, but a caption that hits the limit is rejected and paid for again on
 # every retry. Also part of meta.json.
 CAPTION_MAX_TOKENS = 1000
+
+
+def caption_prompt(captioner):
+    """Prompt of a GPT captioner, given its option name (e.g. gpt-6-luna-context)."""
+    return CONTEXT_CAPTION_PROMPT if captioner in GPT_CONTEXT_CAPTIONERS else CAPTION_PROMPT
 
 
 class CaptionError(Exception):

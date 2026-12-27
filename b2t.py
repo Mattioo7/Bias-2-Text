@@ -79,7 +79,7 @@ from function.keyword_extraction.gpt_keywords import (contrast_params, extract_g
                                                       extract_gpt_keywords)
 from function.keyword_extraction.noun_chunks import (LOGODDS_PRIOR, extract_frequent_chunks, extract_logodds_chunks,
                                                      load_spacy, noun_chunk_params)
-from function.common.gpt_models import GPT_CONTRAST_EXTRACTORS, GPT_MODELS
+from function.common.gpt_models import GPT_CAPTIONERS, GPT_CONTRAST_EXTRACTORS, GPT_MODELS
 from function.common.output_paths import OUTPUTS_DIR, step_dirs
 from function.common import timing, usage
 from function.common.parallel import load_batches, map_threads
@@ -88,7 +88,7 @@ from function.scoring.clip_scorers import CLIP_SCORERS
 from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
 
-all_captioning_models = ["clipcap", "multicap", *GPT_MODELS]
+all_captioning_models = ["clipcap", "multicap", *GPT_CAPTIONERS]
 noun_chunk_extractors = ["nounchunks-freq", "logodds"]
 # These compare the captions of the misclassified images with those of the correctly classified ones.
 contrastive_extractors = ["logodds", *GPT_CONTRAST_EXTRACTORS]
@@ -114,7 +114,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("-d", "--dataset", "--ds", type = str, default = 'waterbird', choices=all_datasets, help="dataset") #celeba, waterbird
     parser.add_argument("-m", "--model", type=str, default='best_model_Waterbirds_erm.pth') #best_model_CelebA_erm.pth, best_model_CelebA_dro.pth, best_model_Waterbirds_erm.pth, best_model_Waterbirds_dro.pth
-    parser.add_argument("-c", "--captioning_model", "--cap_model", type=str, default='clipcap', choices=all_captioning_models)
+    parser.add_argument("-c", "--captioning_model", "--cap_model", type=str, default='clipcap', choices=all_captioning_models,
+                        help="clipcap = baseline. multicap = 10 ClipCap captions joined, gpt-6-luna-context = gpt-6-luna asked to also describe background, objects, lighting and image quality.")
     parser.add_argument("-k", "--keyword_extraction_model", "--kw_ex", type=str, default='yake', choices=all_keyword_extraction_models,
                         help="yake = baseline. nounchunks-freq = most frequent noun chunks, logodds = the same noun chunks ranked by contrast with the correct captions, gpt-6-luna-contrast = GPT shown both groups of captions.")
     parser.add_argument("-s", "--score", "--sc", type=str, default='clip', choices=all_scores,
@@ -420,6 +421,10 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
     if not missing:
         return 0
 
+    def store(image, caption):
+        with open(caption_path_for(caption_dir, image), 'w', encoding='utf-8') as f:
+            f.write(caption)
+
     def caption_one(image):
         """Stores the caption of one image; returns None, or the reason there is no caption."""
         for attempt in range(1, CAPTION_ATTEMPTS + 1):
@@ -431,8 +436,7 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
                 tqdm.write(f"WARNING: no caption for '{image}' (attempt {attempt}/{CAPTION_ATTEMPTS}): {reason}")
         else:
             return reason
-        with open(caption_path_for(caption_dir, image), 'w', encoding='utf-8') as f:
-            f.write(caption)
+        store(image, caption)
         return None
 
     if captioning_model in CLIPCAP_GENERATION:
@@ -440,7 +444,7 @@ def extract_captions(images, image_dir, caption_dir, captioning_model, api_worke
             load_clipcap()
 
     # GPT captions are API calls, so several run at once; ClipCap runs on the GPU one image at a time.
-    workers = api_workers if captioning_model in GPT_MODELS else 1
+    workers = api_workers if captioning_model in GPT_CAPTIONERS else 1
     try:
         with timing.measure() as t:
             reasons = map_threads(caption_one, missing, workers=workers)

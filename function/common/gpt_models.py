@@ -1,4 +1,7 @@
 GPT_MODELS = ("gpt-4o", "gpt-4o-mini", "gpt-5.6-luna", "gpt-6-luna")
+# Captioners that differ from the plain GPT ones only in the prompt: option name -> model (gpt_captioning.py).
+GPT_CONTEXT_CAPTIONERS = {"gpt-6-luna-context": "gpt-6-luna"}
+GPT_CAPTIONERS = {**{model: model for model in GPT_MODELS}, **GPT_CONTEXT_CAPTIONERS}
 # Keyword extractors that show the model the correct captions too: option name -> model (gpt_keywords.py).
 GPT_CONTRAST_EXTRACTORS = {"gpt-6-luna-contrast": "gpt-6-luna"}
 REASONING_MODELS = ("gpt-5.6-luna", "gpt-6-luna")
