@@ -23,3 +23,4 @@
 
 - może więcej scoringów potrzebuję?
 
+- wykonać kompleksową analizę czy wszystkie zaimplenetowane/planowane metody są sensowne; czy czegoś nie pominać; czy czegoś lepszego nie dodać
