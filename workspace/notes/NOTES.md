@@ -28,3 +28,5 @@
 - czy obecnie robię pełny grid ablation studies, czy baseline + najlepsze z poprzedniego etapu?
 
 - dłuższe opisy -> więcej słów kluczowych -> lepsze wyniki w scoringu? (czyli lepsze odkrywanie biasu)
+
+- sprawdzić, o co chodzi z plikiem `similarities_<klasa>.csv.gz` (np. `similarities_landbird.csv.gz`): podobieństwo CLIP każdego zdjęcia do każdego słowa, zapisuje go `b2t.py` w scoringu obok `diff_<klasa>.csv`; czy przyda się do wykresów / przykładów w pracy
