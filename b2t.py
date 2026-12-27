@@ -21,6 +21,8 @@ Each directory is named <role>=<value>, so the path says what every model in it 
           captions.csv                                 step 3, captions of this experiment's images
           keywords=<keyword_extraction_model>/
             keywords.json, timing.jsonl, usage.jsonl   step 4
+            meta.json                                  parameters and captions the keywords were made with
+                                                       (nounchunks-freq, logodds, gpt-6-luna-contrast)
             score=<score>/[vqa=<vqa_model>/]<timestamp>/   step 5, a new directory on every run
               config.json, diff_<class>.csv | vqa_scores.csv
               timing.json                              time of every step, the method and model loading, machine
@@ -54,6 +56,7 @@ from torch.serialization import SourceChangeWarning
 warnings.filterwarnings("ignore", category=SourceChangeWarning)
 
 import argparse
+import hashlib
 import json
 import sys
 
@@ -71,8 +74,11 @@ from data.waterbirds import Waterbirds, get_transform_cub
 from function.captioning.extract_caption import (CLIPCAP_GENERATION, CaptionError, caption_params, extract_caption,
                                                  load_clipcap) ## default-> cuda:0/ clip:ViT-B/32
 from function.keyword_extraction.extract_keyword import extract_keyword
-from function.keyword_extraction.gpt_keywords import extract_gpt_keywords
-from function.common.gpt_models import GPT_MODELS
+from function.keyword_extraction.gpt_keywords import (contrast_params, extract_gpt_contrast_keywords,
+                                                      extract_gpt_keywords)
+from function.keyword_extraction.noun_chunks import (LOGODDS_PRIOR, extract_frequent_chunks, extract_logodds_chunks,
+                                                     load_spacy, noun_chunk_params)
+from function.common.gpt_models import GPT_CONTRAST_EXTRACTORS, GPT_MODELS
 from function.common.output_paths import OUTPUTS_DIR, step_dirs
 from function.common import timing, usage
 from function.common.parallel import load_batches, map_threads
@@ -81,7 +87,10 @@ from function.scoring.print_similarity import print_similarity
 from function.scoring.vqa_score import calculate_vqa_score
 
 all_captioning_models = ["clipcap", "multicap", *GPT_MODELS]
-all_keyword_extraction_models = ["yake", *GPT_MODELS]
+noun_chunk_extractors = ["nounchunks-freq", "logodds"]
+# These compare the captions of the misclassified images with those of the correctly classified ones.
+contrastive_extractors = ["logodds", *GPT_CONTRAST_EXTRACTORS]
+all_keyword_extraction_models = ["yake", *noun_chunk_extractors, *GPT_MODELS, *GPT_CONTRAST_EXTRACTORS]
 # Two-bias datasets from data/make_marker_dataset.py (plan.md 1.5.6): name -> (image folder, base dataset).
 # The base dataset sets the transform and the class names; the folder name is also the dataset name.
 marker_datasets = {
@@ -104,7 +113,8 @@ def parse_args(argv=None):
     parser.add_argument("-d", "--dataset", "--ds", type = str, default = 'waterbird', choices=all_datasets, help="dataset") #celeba, waterbird
     parser.add_argument("-m", "--model", type=str, default='best_model_Waterbirds_erm.pth') #best_model_CelebA_erm.pth, best_model_CelebA_dro.pth, best_model_Waterbirds_erm.pth, best_model_Waterbirds_dro.pth
     parser.add_argument("-c", "--captioning_model", "--cap_model", type=str, default='clipcap', choices=all_captioning_models)
-    parser.add_argument("-k", "--keyword_extraction_model", "--kw_ex", type=str, default='yake', choices=all_keyword_extraction_models)
+    parser.add_argument("-k", "--keyword_extraction_model", "--kw_ex", type=str, default='yake', choices=all_keyword_extraction_models,
+                        help="yake = baseline. nounchunks-freq = most frequent noun chunks, logodds = the same noun chunks ranked by contrast with the correct captions, gpt-6-luna-contrast = GPT shown both groups of captions.")
     parser.add_argument("-s", "--score", "--sc", type=str, default='clip', choices=all_scores)
     parser.add_argument("-q", "--vqa_model", type=str, default='gpt-4o-mini', choices=all_vqa_models,
                         help="Model answering which keywords are visible in an image (only with --score vqa). 'random' answers 0/1 at random, without the API.")
@@ -176,6 +186,7 @@ def output_paths(args):
         "predictions": f"{dirs['predictions']}/predictions.csv",
         "captions": f"{dirs['captioning']}/captions.csv",
         "keywords": f"{dirs['keywords']}/keywords.json",
+        "keywords_meta": f"{dirs['keywords']}/meta.json",
         "run": f"{dirs['score']}/{time.strftime('%Y-%m-%d_%H-%M-%S')}/",
     }
     # The run directory is created in step 5, so a run that fails earlier leaves no empty one behind.
@@ -482,9 +493,55 @@ def save_captions(df, caption_dir, captions_path):
 # ---------------------------------------------------------------------------
 # Step 4: keywords
 # ---------------------------------------------------------------------------
-def extract_keywords(df_wrong_class, keyword_extraction_model):
-    """Keywords from the joined captions of one class's misclassified images."""
-    captions = ' '.join(df_wrong_class['caption'].tolist())
+def keyword_meta(df_wrong, df_correct, keyword_extraction_model):
+    """What the cached keywords depend on: parameters of the extractor and the captions it reads.
+    None for yake and the plain GPT prompt: their keywords were cached without it."""
+    if keyword_extraction_model in noun_chunk_extractors:
+        params = noun_chunk_params()
+        if keyword_extraction_model == "logodds":
+            params["prior"] = LOGODDS_PRIOR
+    elif keyword_extraction_model in GPT_CONTRAST_EXTRACTORS:
+        params = contrast_params(GPT_CONTRAST_EXTRACTORS[keyword_extraction_model])
+    else:
+        return None
+    groups = {"wrong": df_wrong}
+    if keyword_extraction_model in contrastive_extractors:
+        groups["correct"] = df_correct
+    return {"keyword_extraction_model": keyword_extraction_model, "params": params,
+            "captions_sha256": {
+                f"{group}_{c}": hashlib.sha256(json.dumps(df[c]['caption'].tolist()).encode()).hexdigest()
+                for group, df in groups.items() for c in (0, 1)}}
+
+
+def check_keyword_meta(meta_path, meta):
+    """Stops when the cached keywords were made with other parameters or captions, like check_caption_pool()."""
+    stored = {}
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8") as f:
+            stored = json.load(f)
+    if stored == meta:
+        return
+    old, new = _flatten(stored), _flatten(meta)
+    changed = "\n".join(f"  {key}:\n    cached:  {old.get(key, '<missing>')!r}\n"
+                        f"    current: {new.get(key, '<missing>')!r}"
+                        for key in sorted(old.keys() | new.keys()) if old.get(key) != new.get(key))
+    sys.exit(f"ERROR: the cached keywords in '{os.path.dirname(meta_path)}' were made with different parameters "
+             f"or captions:\n{changed}\n"
+             f"Delete keywords.json there to extract them again (the other steps stay cached).")
+
+
+def extract_keywords(df_wrong_class, df_correct_class, keyword_extraction_model):
+    """Keywords of one class from the captions of its misclassified images. The contrastive extractors
+    also read the captions of its correctly classified images."""
+    wrong = df_wrong_class['caption'].tolist()
+    if keyword_extraction_model == "nounchunks-freq":
+        return extract_frequent_chunks(wrong)
+    if keyword_extraction_model == "logodds":
+        return extract_logodds_chunks(wrong, df_correct_class['caption'].tolist())
+    if keyword_extraction_model in GPT_CONTRAST_EXTRACTORS:
+        return extract_gpt_contrast_keywords(wrong, df_correct_class['caption'].tolist(),
+                                             model=GPT_CONTRAST_EXTRACTORS[keyword_extraction_model])
+    captions = ' '.join(wrong)
     if keyword_extraction_model in GPT_MODELS:
         return extract_gpt_keywords(captions, model=keyword_extraction_model)
     if keyword_extraction_model == "yake":
@@ -492,12 +549,18 @@ def extract_keywords(df_wrong_class, keyword_extraction_model):
     raise ValueError(f"Unknown keyword extraction model: '{keyword_extraction_model}'")
 
 
-def load_or_extract_keywords(keywords_path, df_wrong, class_names, keyword_extraction_model, force_since=None):
+def load_or_extract_keywords(paths, df_wrong, df_correct, class_names, keyword_extraction_model, force_since=None):
     """Keywords are extracted once per experiment and reused, which also keeps GPT keywords fixed across runs.
     The time of the extraction (both classes) is logged next to them (timing.py)."""
+    keywords_path = paths["keywords"]
     log_dir = os.path.dirname(keywords_path)
     n_images = sum(len(df_wrong[c]) for c in (0, 1))
+    if keyword_extraction_model in contrastive_extractors:
+        n_images += sum(len(df_correct[c]) for c in (0, 1))
+    meta = keyword_meta(df_wrong, df_correct, keyword_extraction_model)
     if is_cached(keywords_path, force_since):
+        if meta is not None:
+            check_keyword_meta(paths["keywords_meta"], meta)
         with open(keywords_path) as f:
             saved = json.load(f)
         print("Keywords \"{}\" loaded".format(keywords_path))
@@ -505,8 +568,13 @@ def load_or_extract_keywords(keywords_path, df_wrong, class_names, keyword_extra
         timing.set_step("keywords", entry and entry["seconds"], n_images, "cache")
         return {c: saved[class_names[c]] for c in (0, 1)}
 
+    if keyword_extraction_model in noun_chunk_extractors:
+        load_spacy()
+    keywords = {}
     with timing.measure() as t:
-        keywords = {c: extract_keywords(df_wrong[c], keyword_extraction_model) for c in (0, 1)}
+        for c in (0, 1):
+            print(f"Extracting keywords for class '{class_names[c]}' ({keyword_extraction_model})...", flush=True)
+            keywords[c] = extract_keywords(df_wrong[c], df_correct[c], keyword_extraction_model)
     timing.set_step("keywords", t["seconds"], n_images, "this run")
     empty = [class_names[c] for c in (0, 1) if not keywords[c]]
     if empty:
@@ -514,6 +582,9 @@ def load_or_extract_keywords(keywords_path, df_wrong, class_names, keyword_extra
         print(f"WARNING: no keywords for {empty}. Not storing them, the next run extracts them again.")
     else:
         timing.append_log(log_dir, "keywords", t["seconds"], n_images, model=keyword_extraction_model)
+        if meta is not None:
+            with open(paths["keywords_meta"], "w", encoding="utf-8") as f:
+                json.dump(meta, f, indent=2)
         with open(keywords_path, 'w') as f:
             json.dump({class_names[c]: keywords[c] for c in (0, 1)}, f, indent=2)
         print("Keywords stored in \"{}\"".format(keywords_path))
@@ -607,10 +678,13 @@ if __name__ == "__main__":  #MR added this to prevent an error
 
     print_step("STEP 3/5: Extract captions")
     # Keywords come from misclassified images only. The CLIP score also looks the keywords up
-    # in the captions of the correctly classified images (Acc. column), VQA does not.
-    needs_caption = df['correct'] == 0 if args.score == "vqa" else pd.Series(True, index=df.index)
+    # in the captions of the correctly classified images (Acc. column), VQA does not. Contrastive
+    # extractors read the captions of both groups, whatever the score.
+    only_wrong = args.score == "vqa" and args.keyword_extraction_model not in contrastive_extractors
+    needs_caption = df['correct'] == 0 if only_wrong else pd.Series(True, index=df.index)
     images_to_caption = df.loc[needs_caption, 'image'].tolist()
-    print(f"Captions needed for {len(images_to_caption)} of {len(df)} images ({args.score.upper()} score)")
+    print(f"Captions needed for {len(images_to_caption)} of {len(df)} images "
+          f"({args.score.upper()} score, {args.keyword_extraction_model} keywords)")
     check_caption_pool(caption_dir, args.captioning_model)
     usage.start_step("captioning", log_path=caption_dir + "usage.jsonl")
     n_new = extract_captions(images_to_caption, image_dir, caption_dir, args.captioning_model, args.api_workers,
@@ -626,7 +700,7 @@ if __name__ == "__main__":  #MR added this to prevent an error
 
     print_step("STEP 4/5: Extract keywords")
     usage.start_step("keywords", log_path=os.path.join(os.path.dirname(paths["keywords"]), "usage.jsonl"))
-    keywords = load_or_extract_keywords(paths["keywords"], df_wrong, class_names, args.keyword_extraction_model,
+    keywords = load_or_extract_keywords(paths, df_wrong, df_correct, class_names, args.keyword_extraction_model,
                                         force_since)
 
     print_step(f"STEP 5/5: Calculate {args.score.upper()} score")

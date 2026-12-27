@@ -3,7 +3,7 @@ import pandas as pd
 from tabulate import tabulate
 
 def find_word(text, word):
-   result = re.findall('\\b'+word+'\\b', text, flags=re.IGNORECASE)
+   result = re.findall('\\b'+re.escape(word)+'\\b', text, flags=re.IGNORECASE)
    if len(result)>0:
       return True
    else:

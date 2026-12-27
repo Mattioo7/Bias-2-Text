@@ -21,8 +21,6 @@ NOT_IMPLEMENTED = {
     # captioning (plan.md 1.2)
     "florence2-caption", "florence2-detailed", "florence2-more-detailed",
     f"{LLM}-context",
-    # keyword extraction (plan.md 1.3)
-    "nounchunks-freq", "logodds", f"{LLM}-contrast",
     # fixed candidate list for the scoring step: union of all extractors (plan.md 1.4.3)
     "union",
     # scoring (plan.md 1.4)

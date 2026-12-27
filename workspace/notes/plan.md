@@ -54,10 +54,10 @@ Oznaczenia: pierwszy znak to implementacja, drugi (tylko przy ✅) to uruchomien
 
 **1.3 Krok: ekstrakcja słów kluczowych** (5 metod, 1 pytanie: czy kontrast z poprawnymi opisami powinien być już przy ekstrakcji)
 - ✅ 📊 **YAKE** (P1): baseline z pracy, statystyczna ekstrakcja fraz z jednego tekstu.
-- **Noun chunks w spaCy + częstość** (P1): kontrola dla log-odds, te same frazy bez kontrastu; ten sam kod co log-odds.
-- **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
-- ◐ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1): kontrast w wersji LLM; kontrastowy to tylko nowy prompt. Prompt zwykły gotowy i uruchomiony na tych samych przebiegach co captioning gpt-6-luna; brakuje promptu kontrastowego.
-- Opcje: **słownik + scoring bez captioningu** (P2, czy captioning w ogóle jest potrzebny), **KeyBERT + MMR** (P3).
+- ✅ ⏳ **Noun chunks w spaCy + częstość** (P1): kontrola dla log-odds, te same frazy bez kontrastu; ten sam kod co log-odds.
+- ✅ ⏳ **Log-odds z priorem Dirichleta** (P1): kontrast statystyczny; słowa nadreprezentowane w błędnych opisach względem poprawnych.
+- ✅ ▶️ **gpt-6-luna, prompt zwykły vs kontrastowy** (P1): kontrast w wersji LLM. Prompt zwykły uruchomiony na tych samych przebiegach co captioning gpt-6-luna; kontrastowy (`gpt-6-luna-contrast`) jeszcze nieuruchomiony.
+- Opcja: **słownik + scoring bez captioningu** (P3, czy captioning w ogóle jest potrzebny).
 - **Bez post-processingu** (decyzja 26.12.2026): słowa idą do scoringu tak, jak zwróciła je metoda; stały limit top-k = 20 (1.3.4).
 - 5 metod × 2 zestawy captionów (ClipCap i Florence-2 `<MORE_DETAILED_CAPTION>`) = 10 przebiegów.
 
@@ -264,19 +264,25 @@ Zasada: mały zestaw (praca magisterska) skupiony na jednym pytaniu badawczym: *
 | Metoda | Rola | Priorytet | Uwagi |
 |---|---|---|---|
 | ✅ 📊 **YAKE** (n ≤ 3, dedupLim 0.9, top 20) | baseline z pracy | P1 | Ocenia słowa po cechach tekstu (częstość, pozycja, sąsiedztwo). Służy do porównania z pracą. |
-| **spaCy noun chunks + częstość** | kontrola dla log-odds: te same frazy, bez kontrastu | P1 | Ten sam kod co log-odds, tylko bez opisów poprawnych, więc koszt praktycznie zerowy. Sama w sobie niewiele wnosi: praca (Appendix D) pokazuje, że częstość wypada podobnie jak YAKE. |
-| **Log-odds z priorem Dirichleta** („Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | kontrast, wersja statystyczna | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z częstością różni się **wyłącznie** kontrastem. |
+| ✅ ⏳ **spaCy noun chunks + częstość** (`nounchunks-freq`) | kontrola dla log-odds: te same frazy, bez kontrastu | P1 | Ten sam kod co log-odds, tylko bez opisów poprawnych, więc koszt praktycznie zerowy. Sama w sobie niewiele wnosi: praca (Appendix D) pokazuje, że częstość wypada podobnie jak YAKE. |
+| ✅ ⏳ **Log-odds z priorem Dirichleta** (`logodds`; „Fightin' Words”, Monroe i in. 2008), na tych samych noun chunks | kontrast, wersja statystyczna | P1 | Słowa nadreprezentowane w błędnych opisach względem poprawnych tej samej klasy. Prior tłumi przypadkowe rzadkie słowa. Para z częstością różni się **wyłącznie** kontrastem. |
 | ✅ ▶️ **gpt-6-luna, prompt zwykły** | LLM bez kontrastu | P1 | Już w repo (`function/keyword_extraction/gpt_keywords.py`); ten sam model API co w kroku captioningu. |
-| **gpt-6-luna, prompt kontrastowy** | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
+| ✅ ⏳ **gpt-6-luna, prompt kontrastowy** (`gpt-6-luna-contrast`) | kontrast, wersja LLM | P1 | Tylko nowy prompt: dwie grupy opisów (błędne i poprawne) i pytanie „co odróżnia grupę A od B?”. GPT pracuje na samym tekście, więc koszt API jest mały. |
+
+**Szczegóły implementacji** (27.12.2026; `function/keyword_extraction/noun_chunks.py`, `gpt_keywords.py`):
+- **Kandydaci** (wspólni dla częstości i log-odds): noun chunks z błędnych opisów (spaCy 3.8, `en_core_web_sm`), małymi literami, bez początkowego przedimka lub zaimka (*the forest*, *a forest* → *forest*); chunk bez rzeczownika (*it*, *who*) odpada. To definicja kandydata, a nie post-processing: słowa klasy i powtórzenia zostają.
+- **Log-odds**: z-score z priorem informatywnym. Pseudo-liczebność frazy = rozmiar prioru × jej udział w błędnych i poprawnych opisach razem; rozmiar prioru = liczba fraz w błędnych opisach, więc założenie „brak różnicy” waży tyle co same błędne opisy, niezależnie od zbioru. Zawsze top 20, także z z ≤ 0. Remisy: kolejność pierwszego wystąpienia.
+- **Prompt kontrastowy**: wszystkie błędne opisy i losowa próbka poprawnych (seed 0; tyle, ile błędnych, ale co najmniej 100), jeden opis w linii. Zwykły prompt dostaje opisy sklejone w jeden tekst, więc para różni się też układem tekstu (uwaga do pracy).
+- **Ograniczenie do opisania**: przy małej liczbie błędów (Waterbirds waterbird: 60 opisów) koniec listy top 20 to frazy, które wystąpiły raz.
 
 **Opcje, jeśli starczy czasu:**
 
 | Metoda | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
-| **Słownik + scoring** (bez kroku captioningu, 1.3.3) | Czy captioning w ogóle jest potrzebny? | P2 | Tani i dobry argument do pracy, ale wychodzi poza sam krok ekstrakcji. |
-| **KeyBERT + MMR** | Czy metoda oparta na znaczeniu słów pomaga bardziej niż liczenie? | P3 | Nie odpowiada na pytanie o kontrast. MMR ogranicza powtórzenia (bird / birds / small bird). |
+| **Słownik + scoring** (bez kroku captioningu, 1.3.3) | Czy captioning w ogóle jest potrzebny? | P3 | Tani i dobry argument do pracy, ale wychodzi poza sam krok ekstrakcji. Po zmianach w scoringu (1.4), bo korzysta z tego samego kodu. |
 
 Odrzucone, z uzasadnieniem:
+- **KeyBERT + MMR** (decyzja 27.12.2026): wybiera frazy najbliższe znaczeniem całemu tekstowi, czyli streszcza opisy, a nie szuka tego, co odróżnia błędy. Nie widzi poprawnych opisów, więc byłby kolejnym wariantem bez kontrastu (są już trzy: YAKE, noun chunks, zwykły prompt GPT). MMR działa jak deduplikacja, z której zrezygnowano (1.3.4).
 - **KeyBERT z enkoderem tekstu CLIP**: ryzyko zamkniętego koła, CLIP wybiera słowa, które sam potem wysoko oceni.
 - **TF-IDF, χ²**: robią to samo co log-odds, ale gorzej radzą sobie z rzadkimi słowami.
 - **RAKE, TextRank, SingleRank, PositionRank, TopicRank, MultipartiteRank** (`pke`): ta sama rodzina co YAKE, czyli ranking fraz z jednego tekstu.
@@ -295,7 +301,7 @@ Jeśli kontrast pomaga w obu parach, wniosek nie zależy od metody. YAKE służy
 
 ### 1.3.3 Warianty bez osobnego kroku ekstrakcji
 - **Tagi z Tag2Text i RAM++** (sekcja 1.2.1): captioning i ekstrakcja w jednym kroku [P3].
-- **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P2].
+- **Słownik + scoring** (bez kroku captioningu): stały słownik pojęć (np. kilka tysięcy rzeczowników i przymiotników, Broden, słownik ze SpLiCE), oceniony bezpośrednio CLIP score. **Kontrola**, a nie ablacja: pokazuje, czy captioning w ogóle daje coś ponad gotowy słownik [P3].
 
 ### 1.3.4 Elementy wspólne dla wszystkich metod
 - **Bez post-processingu** (decyzja 26.12.2026): bez usuwania słów klasy (*bird*, *hair*), lematyzacji i deduplikacji. Słowa każdej metody idą do scoringu bez zmian.
@@ -425,7 +431,7 @@ Zasada: najpierw kompletna implementacja etapu 1 [P1], równolegle przebiegi, kt
 
 **B. Implementacja etapu 1**
 1. ✅ Poprawki przed długimi opisami: cały plik opisu zamiast pierwszej linii, UTF-8, limit tokenów jako osobna stała (1.2.2).
-2. Ekstrakcja: noun chunks + częstość i log-odds (wspólny kod, nowa zależność spaCy), prompt kontrastowy gpt-6-luna. Ekstraktor musi dostawać też poprawne opisy klasy; dziś dostaje tylko błędne.
+2. ✅ Ekstrakcja: noun chunks + częstość i log-odds (wspólny kod, nowa zależność spaCy), prompt kontrastowy gpt-6-luna (1.3.1).
 3. Scoring: podobieństwa per obraz i AUROC, CLIP ViT-L/14, ensemble szablonów, stała lista kandydatów `union`.
 4. Captioning: Florence-2 (3 tryby), prompt gpt-6-luna ukierunkowany na kontekst.
 5. Po każdym punkcie usunąć gotową opcję z `NOT_IMPLEMENTED` w `experiments.py`.

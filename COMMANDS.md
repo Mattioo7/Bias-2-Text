@@ -51,7 +51,7 @@ Kroki: klasyfikacja zbioru walidacyjnego (cache) → generowanie opisów obrazó
 | `-d`, `--ds`, `--dataset` | `waterbird`, `celeba`, `waterbirds_frame`, `waterbirds_object`, `celeba25_object`, `celeba50_object` | `waterbird` | Zbiór danych. Cztery ostatnie to zbiory z markerem z `data/make_marker_dataset.py` (drugi bias w kolumnie `spurious_marker` w `predictions.csv`, `group` = 4·y + 2·spurious + marker); wymagają własnego checkpointu ERM w `--model` |
 | `-m`, `--model` | nazwa pliku z `model/` | `best_model_Waterbirds_erm.pth` | Checkpoint klasyfikatora |
 | `-c`, `--cap_model`, `--captioning_model` | `clipcap`, `multicap`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `clipcap` | Model do generowania opisów. `multicap` = ClipCap, 10 opisów sklejonych w jeden |
-| `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna` | `yake` | Ekstrakcja słów kluczowych |
+| `-k`, `--kw_ex`, `--keyword_extraction_model` | `yake`, `nounchunks-freq`, `logodds`, `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-luna-contrast` | `yake` | Ekstrakcja słów kluczowych. `nounchunks-freq` = najczęstsze frazy rzeczownikowe (spaCy) z błędnych opisów, `logodds` = te same frazy w rankingu kontrastu z poprawnymi opisami klasy, `gpt-6-luna-contrast` = GPT widzi obie grupy opisów (poprawne: losowa próbka ze stałym seedem) |
 | `-s`, `--sc`, `--score` | `clip`, `vqa` | `clip` | `clip` = score z artykułu, `vqa` = model z `--vqa_model` odpowiada, czy słowo kluczowe widać na obrazie |
 | `-q`, `--vqa_model` | `gpt-4o`, `gpt-4o-mini`, `gpt-5.6-luna`, `gpt-6-luna`, `random` | `gpt-4o-mini` | Model do score VQA (tylko przy `--score vqa`). `random` losuje 0/1 dla każdego słowa bez patrzenia na obraz: darmowy test pipeline'u i punkt odniesienia (różnica poprawne/błędne ≈ 0) |
 | `-n`, `--n_val_img`, `--number_val_images` | liczba całkowita | brak (wszystkie) | Ogranicza zbiór walidacyjny do pierwszych N obrazów (szybciej / taniej) |
@@ -79,6 +79,7 @@ outputs/<dataset>[_<celeba_variant>]/            # np. waterbird, celeba_align
       captions.csv                                # krok 3: image, caption dla obrazów tego eksperymentu
       <keyword_extraction_model>/
         keywords.json                             # krok 4: słowa kluczowe per klasa
+        meta.json                                 # nounchunks-freq, logodds, gpt-6-luna-contrast: parametry i skróty SHA-256 opisów
         usage.jsonl                               # GPT: tokeny i koszt ekstrakcji
         timing.jsonl                              # czas ekstrakcji słów
         score=<score>/[vqa=<vqa_model>/]<data_godzina>/  # krok 5: nowy katalog przy każdym runie
@@ -140,6 +141,17 @@ Opisy i słowa kluczowe z GPT (wymaga `OPENAI_API_KEY`, kosztuje):
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --captioning_model gpt-6-luna --keyword_extraction_model gpt-6-luna --number_val_images 50
 ```
 
+Inne ekstraktory na tych samych opisach ClipCap (lokalne, bez API):
+```bash
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --keyword_extraction_model nounchunks-freq
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --keyword_extraction_model logodds
+```
+
+GPT z promptem kontrastowym (wymaga `OPENAI_API_KEY`, 2 zapytania na przebieg):
+```bash
+uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --keyword_extraction_model gpt-6-luna-contrast
+```
+
 Score VQA zamiast CLIP (wymaga `OPENAI_API_KEY`, jedno zapytanie na obraz):
 ```bash
 uv run python b2t.py --dataset waterbird --model best_model_Waterbirds_erm.pth --score vqa --vqa_model gpt-6-luna --number_val_images 50
@@ -189,7 +201,8 @@ uv run python b2t.py -d waterbird -m best_model_Waterbirds_erm.pth -c clipcap -n
 
 - **Cache predykcji:** jeśli `predictions.csv` już istnieje i ma tyle wierszy, ile obrazów w zbiorze, klasyfikacja jest pomijana. Po podmianie checkpointu o tej samej nazwie usuń katalog `<model>/` ręcznie.
 - **Cache opisów:** opisy generowane są tylko dla obrazów, których nie ma jeszcze w puli `_cache/captions/<captioning_model>/`. Inny klasyfikator albo inne `--number_val_images` dolicza tylko brakujące.
-- **Cache słów kluczowych:** jeśli `keywords.json` istnieje, jest wczytywany, więc słowa z GPT są stałe między runami. Żeby wyciągnąć je od nowa, usuń plik. Pusta lista (błąd parsowania odpowiedzi GPT) nie jest zapisywana.
+- **Cache słów kluczowych:** jeśli `keywords.json` istnieje, jest wczytywany, więc słowa z GPT są stałe między runami. Żeby wyciągnąć je od nowa, usuń plik. Pusta lista (błąd parsowania odpowiedzi GPT) nie jest zapisywana. Dla `nounchunks-freq`, `logodds` i `gpt-6-luna-contrast` parametry, prompt i użyte opisy są w `meta.json`: gdy się zmienią, `b2t.py` zatrzymuje się i pokazuje różnicę (usuń `keywords.json` albo użyj `--force`).
+- **`logodds` i `gpt-6-luna-contrast` z `--score vqa`:** potrzebują opisów wszystkich obrazów, a nie tylko błędnych, więc captioning GPT kosztuje wtedy tyle co przy `--score clip`.
 - Cache nie wykrywa zmian w kodzie ani promptach. Po takiej zmianie usuń odpowiedni plik lub katalog albo uruchom z `--force`.
 - **`--force` na pojedynczym przebiegu:** pula opisów jest wspólna dla klasyfikatorów i podzbiorów. Nowe opisy MultiCap / GPT (losowe) nie pasują wtedy do zapisanych `keywords.json` innych eksperymentów na tych samych obrazach. Żeby wszystko było spójne, przeliczaj całą serię: `run_experiments.py --force`.
 - **Stare katalogi runów zostają:** krok 5 zawsze tworzy nowy katalog z datą, więc po ponownym przebiegu jest ich kilka dla tej samej konfiguracji. `eval_*.py --all` ocenia tylko najnowszy, a `--all_versions` wszystkie.
