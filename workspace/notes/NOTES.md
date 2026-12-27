@@ -1,6 +1,6 @@
 # Notes
 - mogę przyjąć, że na początku człowiek musi sam spojrzeć na listę słów kluczowych i nazwać bias. Natomiast jako kolejne 
-"badanie" sprawdzić czy można to zautomatyzować
+"badanie" sprawdzić, czy można to zautomatyzować
 
   
 - dobra muszę wybrać mniej metod na ablacje
@@ -24,3 +24,7 @@
 - może więcej scoringów potrzebuję?
 
 - wykonać kompleksową analizę czy wszystkie zaimplenetowane/planowane metody są sensowne; czy czegoś nie pominać; czy czegoś lepszego nie dodać
+
+- czy obecnie robię pełny grid ablation studies, czy baseline + najlepsze z poprzedniego etapu?
+
+- dłuższe opisy -> więcej słów kluczowych -> lepsze wyniki w scoringu? (czyli lepsze odkrywanie biasu)

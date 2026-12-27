@@ -50,8 +50,8 @@ Oznaczenia: priorytet, potem znak implementacji i (tylko przy ✅ i 👤) znak u
 **1.2 Krok: captioning** (4 modele, 7 zestawów opisów na zbiór, 3 pytania: liczba opisów, długość, prompt)
 - **[P1]** ✅ 📊 **ClipCap**: baseline z pracy, krótkie opisy z GPT-2 na cechach CLIP (w praktyce greedy).
 - **[P1]** ✅ ▶️ **MultiCap**: ClipCap z 10 próbkami sklejonymi w jeden tekst; czy więcej opisów pomaga. Uruchomione tylko na Waterbirds + obiekt; brakuje Waterbirds i CelebA.
-- **[P1]** ⬜ **Florence-2-large, 3 tryby**: ten sam model, trzy poziomy szczegółowości; czy dłuższy opis pomaga. Tryb najdłuższy to też zestaw długich opisów dla kroku 1.3.
-- **[P1]** ◐ **gpt-6-luna, prompt obecny vs ukierunkowany na kontekst**: górna półka jakości i wpływ promptu. Prompt obecny gotowy i uruchomiony na Waterbirds (100 obrazów) i CelebA (500); brakuje promptu ukierunkowanego i pełnych zbiorów.
+- **[P1]** ✅ ⏳ **Florence-2-large, 3 tryby** (`florence2-caption`, `florence2-detailed`, `florence2-more-detailed`): ten sam model, trzy poziomy szczegółowości; czy dłuższy opis pomaga. Tryb najdłuższy to też zestaw długich opisów dla kroku 1.3.
+- **[P1]** ✅ ▶️ **gpt-6-luna, prompt obecny vs ukierunkowany na kontekst**: górna półka jakości i wpływ promptu. Prompt obecny uruchomiony na Waterbirds (100 obrazów) i CelebA (500), ze starym limitem tokenów; ukierunkowany (`gpt-6-luna-context`) jeszcze nieuruchomiony. Brakuje pełnych zbiorów dla obu.
 - **[P2]** 🔜 **Qwen3-VL-4B**: te same prompty co gpt-6-luna; czy efekt promptu nie zależy od jednego modelu API.
 - **[P3]** 🚫 **BLIP-large(-multi)**: czy efekt MultiCap powtarza się na innym krótkim captionerze.
 - **[P3]** 🚫 **Tag2Text / RAM++**: tagi zamiast zdań, bez osobnego kroku ekstrakcji.
@@ -69,13 +69,14 @@ Oznaczenia: priorytet, potem znak implementacji i (tylko przy ✅ i 👤) znak u
 
 **1.4 Krok: scoring** (4 warianty, 3 pytania: wielkość modelu, szablon promptu, embeddingi vs VLM)
 - **[P1]** ✅ 📊 **CLIP ViT-B/32, „a photo of a {w}”, różnica średnich**: baseline, podobieństwo słowa do obrazów błędnych minus do poprawnych.
-- **[P1]** ⬜ **CLIP ViT-L/14**: większy model; tylko inna nazwa w `clip.load`. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
-- **[P1]** ⬜ **Ensemble szablonów promptu**: uśrednienie kilku szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
+- **[P1]** ✅ ⏳ **CLIP ViT-L/14** (`clip-l14`): większy model, reszta jak w baseline. SigLIP nie jest scorerem, bo służy do oceny (1.1.2).
+- **[P1]** ✅ ⏳ **Ensemble szablonów promptu** (`clip-ens`): uśrednienie 4 szablonów, bo „a photo of a {w}” źle działa z przymiotnikami.
 - **[P1]** ✅ ▶️ **VQA przez GPT**: VLM odpowiada „tak/nie”, czy słowo widać na obrazie. Są wyniki z gpt-4o-mini i gpt-6-luna na CelebA (500 obrazów); brakuje Waterbirds i pełnych zbiorów.
-- **[P1]** ⬜ **AUROC jako druga kolumna przy każdym wariancie CLIP**: łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych modeli (`calc_similarity` musi zwracać podobieństwa per obraz, dziś zwraca same średnie); różnica średnich zostaje do porównania z pracą.
+- **[P1]** ✅ ⏳ **AUROC jako druga kolumna przy każdym wariancie CLIP**: łatwo interpretowalny wynik (0.8 = w 80% par błędne zdjęcie bardziej pasuje do słowa niż poprawne; 0.5 = brak związku), porównywalny między modelami. Te same podobieństwa, bez dodatkowych modeli; stare przebiegi trzeba powtórzyć (tylko scoring); różnica średnich zostaje do porównania z pracą.
 - **[P2]** 🔜 **Score tekstowy z log-odds**: ranking z samych opisów, czy obrazy są potrzebne do scoringu; prawie za darmo z kroku 1.3.
 - **[P3]** 🚫 **VQAScore (CLIP-FlanT5)**: otwarty, lokalny odpowiednik VQA.
-- 📌 Wszystkie warianty oceniają tę samą, stałą listę kandydatów: 4 przebiegi na zbiór.
+- **[P3]** 🚫 **Stała lista kandydatów** (`union`): suma słów ze wszystkich 5 ekstraktorów (do 100 na klasę) jako czulszy test scorerów. Uzasadnienie w 1.4.3.
+- 📌 **Scorery porównywane na liście YAKE, potem na liście najlepszego ekstraktora, bez `union`** (decyzja 27.12.2026, **do oceny po ablacji scoringu**, kryteria w 1.4.3): 4 scorery × 2 listy = 8 przebiegów na zbiór.
 
 **1.5 Projekt eksperymentów**
 - 📌 **One-factor-at-a-time**: od baseline (ClipCap + YAKE + CLIP B/32) zmienia się jeden krok naraz.
@@ -209,8 +210,8 @@ Zasada: mały zestaw (praca magisterska), w którym każdy model odpowiada na je
 |---|---|---|---|
 | ✅ 📊 **ClipCap** (Conceptual Captions, ViT-B/32) | baseline z pracy | P1 | Krótkie opisy z GPT-2. W praktyce **greedy**: gałąź pojedynczego opisu robi `argmax` po filtrze top-p, więc `top_p`/`temperature` w `CLIPCAP_GENERATION` nic nie zmieniają. |
 | ✅ ▶️ **MultiCap** (ClipCap, 10× sampling, T = 0.4, top-p 0.8, sklejone) | Czy więcej opisów pomaga? | P1 | **Brak seeda** (`torch.multinomial`); `--seed` tylko na potrzeby testu stabilności [P3] (1.5.2). |
-| ⬜ **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 2 GB VRAM w fp16; cały CelebA val to kilka godzin. `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
-| ◐ **gpt-6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Prompt obecny już jest, ukierunkowany do dodania. `reasoning_effort: "none"`, obrazy z `detail="low"`, koszt na obraz z `usage`. Oba zbiory w całości (1.5.2). Model zmieniony z gpt-5.6-luna (06.12.2026): gpt-6-luna to nowsza generacja i ok. 2× niższa cena (0.10 / 0.50 USD za 1M tokenów wejścia / wyjścia); wstępny test na 200 obrazach Waterbirds był jeszcze na gpt-5.6-luna. |
+| ✅ ⏳ **Florence-2-large** (0.77B; `<CAPTION>`, `<DETAILED_CAPTION>`, `<MORE_DETAILED_CAPTION>`) | Czy dłuższy opis pomaga? | P1 | Bez promptu, więc długość zmienia się bez zmiany modelu i promptu. Ok. 4 GB VRAM (fp16, paczki po 8). Szacunek z 48 obrazów na zbiór: Waterbirds val 3 / 5 / 7 min, CelebA val 45 / 80 / 110 min (kolejne tryby); średnio ok. 10 / 35 / 85 słów na opis (ClipCap 6–9). `<MORE_DETAILED_CAPTION>` to też zestaw długich opisów do porównania ekstraktorów (1.3.5). |
+| ✅ ▶️ **gpt-6-luna**, 2 prompty (1.2.2) | Czy prompt nastawiony na kontekst pomaga? Górna półka jakości. | P1 | Oba prompty gotowe (`gpt-6-luna`, `gpt-6-luna-context`). `reasoning_effort: "none"`, obrazy bez ustawionego `detail` (wartość domyślna API), koszt na obraz z `usage`. Oba zbiory w całości (1.5.2). Model zmieniony z gpt-5.6-luna (06.12.2026): gpt-6-luna to nowsza generacja i ok. 2× niższa cena (0.10 / 0.50 USD za 1M tokenów wejścia / wyjścia); wstępny test na 200 obrazach Waterbirds był jeszcze na gpt-5.6-luna. |
 
 Pytania badawcze i porównania:
 1. **Liczba opisów**: ClipCap vs MultiCap.
@@ -240,11 +241,14 @@ Odrzucone, z uzasadnieniem:
 ### 1.2.2 Czynniki poza samym modelem
 - **Prompt** (gpt-6-luna; Qwen tylko w opcji P2) [P1]:
   - **obecny** (`CAPTION_PROMPT = default_prompt_2` w `function/captioning/gpt_captioning.py`): każe skupić się na kluczowych elementach i pomijać „niepotrzebne szczegóły”, więc raczej zniechęca do opisu tła. Jest punktem odniesienia,
-  - **ukierunkowany na kontekst**: „Describe the image in detail, including background, setting, other objects, people, lighting and image quality”,
+  - ✅ **ukierunkowany na kontekst** (`gpt-6-luna-context`, `CONTEXT_CAPTION_PROMPT`): „Describe the image in detail, including the background, setting, other objects, people, lighting and image quality. Please respond only with the caption!”. Ostatnie zdanie jak w obecnym prompcie; model, limit tokenów i pozostałe parametry te same, więc para różni się tylko treścią promptu,
   - nowy prompt tworzy osobną pulę captionów (prompt jest częścią `meta.json` puli),
   - ✅ długie opisy (dotyczy też Florence-2): `b2t.py` czyta cały plik opisu jako jedną linię i zapisuje UTF-8; limit tokenów opisu to osobna stała `CAPTION_MAX_TOKENS` = 1000, wspólna dla obu promptów, żeby różniły się tylko treścią. Limit jest częścią `meta.json`, więc stare pule opisów GPT (limit 300) są nieważne,
   - „opisz wszystko oprócz obiektu głównego” [P3; ryzyko: wymaga znajomości klasy, więc wprowadza wiedzę domenową — zaznaczyć w pracy].
 - **Długość / szczegółowość** (Florence-2, 3 tryby) [P1]. Długość opisu silnie wpływa na YAKE, więc to osobna oś ablacji.
+  - Implementacja (27.12.2026): `function/captioning/florence_captioning.py`. Beam search (3 wiązki) jak w karcie modelu, limit 1024 tokenów. Parametry i rewizja są w `meta.json` puli.
+  - Rewizja `f0acedbf`: ostatnia z oryginalnymi wagami. Nowsze wagi na Hugging Face są dotrenowane pod kontekst 4k i według autorów mogą być „not trained well”.
+  - Powtórzony przebieg daje te same opisy, ale w fp16 inny rozmiar paczki zmienia część długich opisów (paczki po 3 zamiast 8: 7 z 96 w najdłuższym trybie), więc rozmiar paczki jest częścią `meta.json`.
 - **Liczba opisów i sampling** (ClipCap vs MultiCap) [P1]:
   - Ma sens tylko dla krótkich captionerów. Szczegółowe opisy VLM-ów już wymieniają tło.
   - Sklejanie zawyża częstości powtarzanych słów, z których korzysta YAKE. Wynik MultiCap łączy więc efekt pokrycia i efekt zmiany statystyk dla YAKE.
@@ -348,8 +352,8 @@ Ograniczenie: **SigLIP jest modelem oceniającym** w 1.1.2 (niezależnym od scor
 | Wariant | Pytanie badawcze | Priorytet | Uwagi |
 |---|---|---|---|
 | ✅ 📊 **CLIP ViT-B/32**, „a photo of a {w}”, różnica średnich | baseline z pracy | P1 | |
-| ⬜ **CLIP ViT-L/14** | Czy większy model lepiej ocenia słowa? | P1 | Tylko inna nazwa w `clip.load`; reszta bez zmian. |
-| ⬜ **Ensemble szablonów** („a photo of {w}”, „a photo with {w}”, „{w}”…) | Czy szablon promptu ma znaczenie? | P1 | Uśrednienie embeddingów tekstu z kilku szablonów. „a photo of a {w}” źle działa z przymiotnikami (blurry, dark). |
+| ✅ ⏳ **CLIP ViT-L/14** (`clip-l14`) | Czy większy model lepiej ocenia słowa? | P1 | Paczki po 256 obrazów (B/32: 2000), żeby zmieścić się w 8 GB; reszta bez zmian. |
+| ✅ ⏳ **Ensemble szablonów** (`clip-ens`; „a photo of a {w}”, „a photo of {w}”, „a photo with {w}”, „{w}”) | Czy szablon promptu ma znaczenie? | P1 | Uśrednienie embeddingów tekstu z kilku szablonów. „a photo of a {w}” źle działa z przymiotnikami (blurry, dark). |
 | ✅ ▶️ **VQA przez GPT** | Czy odpowiedź VLM „tak/nie” daje lepszy ranking niż podobieństwo embeddingów? | P1 | Są wyniki z gpt-4o-mini; nowe przebiegi gpt-6-luna (ten sam model co w captioningu i ekstrakcji). Tylko błędne + poprawne obrazy danej klasy; oba zbiory w całości. |
 
 Pytania badawcze:
@@ -358,7 +362,8 @@ Pytania badawcze:
 3. **Rodzaj scoringu**: podobieństwo embeddingów (CLIP) vs odpowiedź VLM (VQA).
 
 **Statystyka: AUROC obok różnicy średnich** (P1, przy każdym wariancie CLIP):
-- Liczona z tych samych podobieństw CLIP co różnica średnich. Wymaga zmiany `calc_similarity`: dziś zwraca tylko średnie, a potrzebne są podobieństwa per obraz. Gotowe przebiegi CLIP trzeba potem powtórzyć, ale tylko sam scoring (reszta z cache; CelebA ok. 1 min).
+- ✅ Liczona z tych samych podobieństw CLIP co różnica średnich; kolumna `AUROC` w `diff_<klasa>.csv`. Podobieństwa per obraz są zapisywane w `similarities_<klasa>.csv.gz`, więc inne statystyki nie wymagają ponownego scoringu. Gotowe przebiegi CLIP trzeba powtórzyć, ale tylko sam scoring (reszta z cache; CelebA ok. 1 min).
+- Kolejność słów ustala różnica średnich, jak w pracy (`RANK_BY` w `function/scoring/clip_scorers.py`). Reguła z pracy (CLIP score > 1.0) tylko dla `clip`: próg ustalono na skali B/32 z jednym szablonem.
 - **AUROC** = prawdopodobieństwo, że losowe błędne zdjęcie bardziej pasuje do słowa niż losowe poprawne zdjęcie tej samej klasy. 0.5 = brak związku z błędami, 1.0 = słowo idealnie odróżnia błędy od sukcesów, < 0.5 = słowo częściej pasuje do poprawnych.
 - Dlaczego: różnica średnich (np. „ocean: 2.85”) nie ma jednostki ani skali i zależy od modelu. AUROC ma stałą skalę, więc jest **głównym, interpretowalnym wynikiem** i da się go porównywać między B/32 i L/14. Różnica średnich zostaje do porównania z pracą.
 - VQA ma własną, równie czytelną interpretację: odsetek błędnych vs poprawnych zdjęć, na których VLM widzi słowo.
@@ -381,9 +386,23 @@ Odrzucone, z uzasadnieniem:
 - **Edycja kontrfaktyczna (InstructPix2Pix)**: podobny test przyczynowy jest już opcją P3 w 1.1.8 (Stable Diffusion).
 
 ### 1.4.3 Ocena scoringu
-- **Na stałej liście kandydatów** (suma słów ze wszystkich ekstraktorów), żeby oceniać tylko ranking, nie krok ekstrakcji. 4 przebiegi na zbiór.
+- 4 scorery na dwóch listach słów z opisów ClipCap: **YAKE**, potem **najlepszy ekstraktor** (decyzja niżej). Słowa są w cache, więc wszystkie scorery oceniają te same 20 słów na klasę. 8 przebiegów na zbiór.
 - Miary: P@10 (1.1.2); pseudo-etykiety (1.1.1) zależą od tego, które słowa są na górze rankingu, więc też reagują na scorer.
 - Rozdział klas (dodatni w jednej klasie = S, w obu = M): czy scorer poprawnie daje S dla słów biasowych.
+
+**📌 Decyzja (27.12.2026): bez `union`, porównanie na YAKE i na najlepszym ekstraktorze.** Status: ⏳ do oceny po ablacji scoringu.
+- **Co odrzucono**: `union`, czyli jedną listę ze słów wszystkich 5 ekstraktorów (do 100 na klasę), ocenianą przez każdy scorer. Teraz [P3].
+- **Dlaczego**:
+  - uczciwość porównania daje już zwykła lista: słowa są w cache, więc scorery i tak oceniają te same słowa,
+  - lista YAKE to zmiana jednego kroku względem baseline'u (1.5.1); w `union` zmieniałyby się naraz lista i scorer,
+  - każdy wynik dotyczy konfiguracji, której da się naprawdę użyć; lista najlepszego ekstraktora daje od razu wyniki do kombinacji,
+  - brak dodatkowego kodu, czekania na wszystkie ekstraktory i droższego VQA.
+- **Co tracimy**: czulszy test (z 20 słów połowa trafia do top 10, więc scorery mogą wypaść podobnie) i wniosek oparty na słowach ze wszystkich ekstraktorów naraz.
+- **Najlepszy ekstraktor**: jeden dla obu zbiorów, według głównej miary (AUROC z 1.1.1, średnia z obu zbiorów) na opisach ClipCap; jeśli wygra YAKE, to drugi w kolejności. Wpisać w `BEST_EXTRACTOR` w `experiments.py`.
+- **Jak ocenić decyzję**:
+  - **dobra**, jeśli scorery wyraźnie się różnią i ich kolejność jest podobna na obu listach,
+  - **do zmiany** (dorobić `union`), jeśli P@10 scorerów różni się najwyżej o 1 słowo na klasę albo ich kolejność jest inna na każdej liście.
+- **Ocena** (uzupełnić): …
 
 ---
 
@@ -412,7 +431,7 @@ Struktura `outputs/` już to wspiera (captiony i słowa są cache'owane per konf
   |---|---|---|---|---|
   | Captioning | CelebA | 101 / 19 | 0.020 USD | ~0.39 USD (19 867 obr.) |
   | Captioning | Waterbirds | 264 / 22 | 0.037 USD | ~0.045 USD (1199 obr.) |
-  | VQA (20 słów na klasę) | CelebA | 196 / 18 | 0.029 USD | ~0.57 USD (z listą `union` ok. 1 USD) |
+  | VQA (20 słów na klasę) | CelebA | 196 / 18 | 0.029 USD | ~0.57 USD |
   | VQA (20 słów na klasę) | Waterbirds | ~360 / ~18 (szacunek) | ~0.045 USD | ~0.05 USD |
   | Ekstrakcja słów | oba | 170–290 / 66–76 (przy 14–29 błędach) | — | < 0.01 USD |
 
@@ -439,15 +458,15 @@ Zasada: najpierw kompletna implementacja etapu 1 [P1], równolegle przebiegi, kt
 **B. Implementacja etapu 1**
 1. ✅ Poprawki przed długimi opisami: cały plik opisu zamiast pierwszej linii, UTF-8, limit tokenów jako osobna stała (1.2.2).
 2. ✅ Ekstrakcja: noun chunks + częstość i log-odds (wspólny kod, nowa zależność spaCy), prompt kontrastowy gpt-6-luna (1.3.1).
-3. Scoring: podobieństwa per obraz i AUROC, CLIP ViT-L/14, ensemble szablonów, stała lista kandydatów `union`.
-4. Captioning: Florence-2 (3 tryby), prompt gpt-6-luna ukierunkowany na kontekst.
+3. Scoring: ✅ podobieństwa per obraz i AUROC, CLIP ViT-L/14, ensemble szablonów. Lista `union` odrzucona (1.4.3).
+4. Captioning: ✅ Florence-2 (3 tryby); ✅ prompt gpt-6-luna ukierunkowany na kontekst.
 5. Po każdym punkcie usunąć gotową opcję z `NOT_IMPLEMENTED` w `experiments.py`.
 
 **C. Ablacje** (kolejność z zależności między krokami)
 1. Ekstrakcja na opisach ClipCap (opisy już są).
 2. Captioning: Florence-2, gpt-6-luna z oboma promptami.
 3. Ekstrakcja na `<MORE_DETAILED_CAPTION>`.
-4. Scoring na `union`: na końcu, bo lista wymaga wyników wszystkich ekstraktorów.
+4. Scoring na liście YAKE (można od razu), potem na liście najlepszego ekstraktora (po ocenie punktu 1; `BEST_EXTRACTOR` w `experiments.py`). Na koniec **ocenić decyzję o rezygnacji z `union`** (1.4.3).
 5. Dwa biasy naraz: GPT i Florence-2 jako captioner na zbiorach z obiektem.
 
 **D. Po ablacjach**
