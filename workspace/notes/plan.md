@@ -96,7 +96,11 @@ Oznaczenia: priorytet, potem znak implementacji i (tylko przy ✅ i 👤) znak u
 - **[P1]** ✅ ▶️ **Krok: pseudo-etykiety grup**: `infer_group_label.py` (zero-shot CLIP) przypisuje obrazom treningowym atrybut biasu na podstawie `class_keywords_all`. Uruchomione dla Waterbirds i CelebA ze słowami wybranymi ręcznie; brakuje przebiegów ze słowami z konfiguracji etapu 1. Zbiory z markerem (8 grup) wymagają zmian, opisanych w 1.5.6.
 - **[P2]** ✅ ⏳ **Krok: trening debiased**: `gdro/group_dro.py` (GroupDRO, z `--patience`). Brak przebiegów dla konfiguracji z etapu 1.
 - **[P2]** 🔜 **Referencje**: ERM, GDRO z prawdziwymi etykietami (górna granica), GDRO z etykietami z baseline B2T.
-- **[P3]** 🚫 **Alternatywy dla GroupDRO**: reweighting bez DRO, DFR, JTT (opisane w `summaries/04-teoria-debiasing.md`).
+- **[P2]** 🔜 **DFR ze słowami B2T**: douczenie tylko ostatniej warstwy gotowego ERM na zrównoważonych pseudo-grupach. Tańsze niż GroupDRO, więc pozwala porównać wiele list słów. Warianty i kontrole w 2.3.
+- **[P2]** 🔜 **AFR jako kontrola**: też ostatnia warstwa, ale bez grup i bez słów; czy słowa B2T w ogóle pomagają naprawić model. Szczegóły w 2.3.
+- **[P3]** 🚫 **Fine-tuning ERM z GroupDRO**: douczenie całej sieci od checkpointu ERM (obecny `group_dro.py` startuje z ImageNet).
+- **[P3]** 🚫 **Usuwanie pojęcia** (np. LEACE): usunięcie z cech ERM kierunku opisanego słowami B2T.
+- **[P3]** 🚫 **Pozostałe alternatywy**: reweighting bez DRO, JTT (opisane w `summaries/04-teoria-debiasing.md`).
 
 ---
 
@@ -728,7 +732,30 @@ Zasada: najpierw kompletna implementacja etapu 1 [P1], równolegle przebiegi, kt
   - Reguła z pracy (CLIP score > 1.0) wypada średnio nieco lepiej niż top-5 (0.903 vs 0.889 na 34 konfiguracjach ze scorerem `clip`), ale jej próg pasuje tylko do skali B/32.
   - Ograniczenie: działa, gdy bias ma dwie wartości, po jednej typowej na klasę. Na CelebA klasa not blond nie ma jednej typowej płci (kobiet jest ok. połowa), a w repo wzorzec dla jednej z wartości jest pusty (`""`), więc automat trzeba tam sprawdzić osobno. Przy dwóch biasach (zbiory z markerem) słowa trzeba najpierw pogrupować.
 - Referencje: ERM, GDRO z prawdziwymi etykietami (górna granica), GDRO z etykietami z baseline B2T.
-- Alternatywy dla GroupDRO na tych samych pseudo-grupach [P3]: reweighting bez DRO, DFR, JTT (`summaries/04-teoria-debiasing.md`).
+- Pozostałe alternatywy [P3]: reweighting bez DRO, JTT (`summaries/04-teoria-debiasing.md`).
+
+## 2.3 Douczanie gotowego ERM zamiast treningu od nowa [P2]
+Pomysł: model z biasem często widzi właściwe cechy, tylko źle je waży, więc wystarczy poprawić ostatnią warstwę. Backbone ERM zostaje zamrożony, cechy liczy się raz, więc każda kolejna lista słów to tylko trening warstwy liniowej.
+
+| Wariant | Co pokazuje | Priorytet |
+|---|---|---|
+| ERM | punkt wyjścia | P2 |
+| Ostatnia warstwa bez grup | ile daje samo douczanie na tych samych danych | P2 |
+| **AFR** (większa waga zdjęć, z którymi ERM słabo sobie radzi; bez grup i słów) | czy słowa B2T coś wnoszą; jeśli wypadnie jak DFR ze słowami, wnoszą niewiele | P2 |
+| **DFR + słowa B2T wybrane automatycznie** | główny wynik | P2 |
+| DFR + słowa wybrane ręcznie | ile wnosi człowiek | P2 |
+| DFR + prawdziwe grupy | górna granica | P2 |
+| GroupDRO dla 2–3 najlepszych list (2.2) | porównanie z pracą B2T | P2 |
+| Fine-tuning całego ERM z GroupDRO | czy trzeba ruszać całą sieć | P3 |
+| Usuwanie pojęcia (np. LEACE) | czy da się użyć słów bezpośrednio, bez 4 grup | P3 |
+
+- **DFR ze słowami**: słowa B2T → pseudo-etykiety (CLIP, jak w 2.1) → po tyle samo zdjęć z każdej z 4 pseudo-grup → nowa ostatnia warstwa.
+- **Dane do douczania**: najlepiej zdjęcia, których ERM nie widział w treningu. Waterbirds val ma 133 waterbirdy na lądzie, train tylko 56. Trzeba więc policzyć pseudo-etykiety także dla val. Na val wybrano też słowa, co trzeba opisać jako ograniczenie; ostateczna ocena tylko na teście.
+- **Dlaczego kontrola „bez grup” jest konieczna**: w val Waterbirds każda klasa ma tyle samo zdjęć na lądzie i na wodzie, więc samo douczenie na val może pomóc nawet bez słów.
+- **Wybór hiperparametrów** (regularyzacja, liczba epok): na wydzielonej części val, w wariantach automatycznych według pseudo-grup, a nie prawdziwych.
+- **Miara**: worst-group accuracy i average accuracy na teście.
+- **Ryzyko przy usuwaniu pojęcia**: razem z tłem można usunąć przydatne cechy ptaków wodnych.
+- Przed implementacją i cytowaniem sprawdzić w artykułach szczegóły DFR, AFR i LEACE (opis powstał z wiedzy ogólnej).
 
 ---
 
