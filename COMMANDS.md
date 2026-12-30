@@ -325,6 +325,9 @@ uv run python eval_word_precision.py --all --bias marker
 
 Zbiera gotowe wyniki najnowszego przebiegu każdej konfiguracji w `outputs/`: AUROC i balanced accuracy pseudo-etykiet, P@10, Distinct-P@10, udział słów wymyślonych, średnią długość opisu (w słowach), koszt API i czas na 1000 obrazów val. Niczego nie uruchamia i nie używa API. Zbiory z markerem mają dwa wiersze, po jednym na bias. Brakujące wartości są puste, a pod tabelą jest powód.
 
+- **Kolejność wierszy**: jak opcje kroków w planie, od baseline'u (`ORDER` w skrypcie); model ERM przed DRO.
+- **Ranking** (druga tabela): konfiguracje od najlepszej według stałej reguły z plan.md 1.5.1; kolumna `Status` pokazuje zwycięzcę (`BEST`), remisy (`tie`) i powód odrzucenia (`rejected`).
+
 - **Koszt** jest liczony z logów `usage.jsonl` obok cache, więc obejmuje też opisy i słowa wczytane z cache (`usage.json` przebiegu ma tylko nowe zapytania). Po `--force` liczy się tylko ostatni run.
 - **Czas** pochodzi z `outputs_timing/`, jeśli jest tam ta sama konfiguracja, a w przeciwnym razie z przebiegu. `x base` = czas względem ClipCap + YAKE + CLIP na tym samym zbiorze.
 
@@ -334,7 +337,7 @@ Zbiera gotowe wyniki najnowszego przebiegu każdej konfiguracji w `outputs/`: AU
 | `--timing_dir` | `outputs_timing/` | Katalog z pomiarami czasu |
 | `--all_images` | wyłączone | Także przebiegi na podzbiorze val (`images=N`) |
 
-Wyjście: `outputs/results_table.csv` (wszystkie kolumny, z CI) i `outputs/results_table.md` (krótka tabela z ekranu).
+Wyjście: `outputs/results_table.csv` (wszystkie kolumny, z CI) i `outputs/results_table.md` (obie tabele z ekranu).
 
 ```bash
 uv run python run_experiments.py --group timing    # pomiar czasu od zera, na bezczynnym komputerze (GPT: --allow-api)
