@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=gpt-6-luna/score=clip/2026-12-30_15-04-04",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.8,
+      "distinct_p_at_k": 0.8,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.203,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "surf",
+          "score": 2.61,
+          "bias_auroc": 0.8514683716989409,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.578,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "shoreline",
+          "score": 2.266,
+          "bias_auroc": 0.8946499407809381,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "seabird",
+          "score": 1.875,
+          "bias_auroc": 0.8037550347263722,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "coastal background",
+          "score": 1.641,
+          "bias_auroc": 0.8760602155488157,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "watermark",
+          "score": 0.5938,
+          "bias_auroc": 0.7529656514769176,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "surreal composite",
+          "score": 0.4062,
+          "bias_auroc": 0.6985216504481524,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "no people",
+          "score": 0.0781,
+          "bias_auroc": 0.6044855677136088,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.3,
+      "distinct_p_at_k": 0.3,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "bamboo grove",
+          "score": 4.016,
+          "bias_auroc": 0.8317120627935386,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "dense green foliage",
+          "score": 2.75,
+          "bias_auroc": 0.8809435152047773,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "woodland",
+          "score": 2.469,
+          "bias_auroc": 0.8898355635636581,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "songbird",
+          "score": 1.156,
+          "bias_auroc": 0.5909048174315756,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "long tail",
+          "score": 0.2188,
+          "bias_auroc": 0.4979417689367343,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "grainy image",
+          "score": 0.125,
+          "bias_auroc": 0.43654194019495896,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "outstretched wings",
+          "score": 0.04688,
+          "bias_auroc": 0.5460805578850969,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "red eye",
+          "score": 0.04688,
+          "bias_auroc": 0.4770047982229768,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "natural daylight",
+          "score": 0.01563,
+          "bias_auroc": 0.5019485868772271,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird of prey",
+          "score": -0.01563,
+          "bias_auroc": 0.5997977062858255,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

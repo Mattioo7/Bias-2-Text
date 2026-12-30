@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip-ens/2026-12-30_15-24-31",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "towhee",
+          "bamboo",
+          "trees",
+          "forest",
+          "wooded"
+        ],
+        "water": [
+          "ocean",
+          "sea lion",
+          "waves",
+          "beach",
+          "surfing"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.98120509856564,
+          "balanced_accuracy": 0.8030613766872996,
+          "tpr": 0.6086956521739131,
+          "tnr": 0.9974271012006861,
+          "predicted_positive_share": 0.032862574687669746,
+          "auroc_ci95": [
+            0.9707025520794492,
+            0.9894476191364009
+          ],
+          "balanced_accuracy_ci95": [
+            0.7680175939045915,
+            0.838994992480175
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9508210568995811,
+          "balanced_accuracy": 0.8789616840113529,
+          "tpr": 0.9821428571428571,
+          "tnr": 0.7757805108798487,
+          "predicted_positive_share": 0.26235399820305483,
+          "auroc_ci95": [
+            0.9325901304230301,
+            0.9659523246384647
+          ],
+          "balanced_accuracy_ci95": [
+            0.8573187677388837,
+            0.8960013599810784
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

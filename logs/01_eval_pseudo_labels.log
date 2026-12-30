@@ -1,0 +1,86 @@
+Pseudo-label evaluation started. Loading libraries (torch, CLIP)...
+-------------------- CONFIG --------------------
+device                     cuda
+split                      train
+clip_model                 RN50
+all                        True
+all_versions               False
+bias                       place
+rules                      top_k paper
+top_k                      5
+drop_class_words           False (class words like 'bird' stay)
+n_boot                     1000
+seed                       0
+batch_size                 256
+num_workers                4
+------------------------------------------------
+Runs to evaluate (newest finished run of each configuration under outputs/):
+  [1/2] waterbird | clipcap | yake | clip | val images: all
+  [2/2] waterbird | clipcap | yake | clip | val images: all
+------------------------------------------------
+
+============================================================
+STEP 1/2: Load CLIP RN50
+============================================================
+  Loaded on cuda in 1.5s
+
+============================================================
+STEP 2/2: Evaluate 2 run(s) on train
+============================================================
+
+[1/2] waterbird | clipcap | yake | clip | val images: all
+  outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-14-56
+    B2T ranking: landbird 20 keywords, waterbird 20 keywords
+    No cached image embeddings for waterbird train yet: computing them once (later runs load them from the cache)
+    4795 images, batch size 256, 4 DataLoader workers (the first batch takes a while: workers start up)
+    CLIP image embeddings:   0%|          | 0/19 [00:00<?, ?batch/s]    CLIP image embeddings:   5%|▌         | 1/19 [00:17<05:23, 17.99s/batch]    CLIP image embeddings:  11%|█         | 2/19 [00:18<02:10,  7.69s/batch]    CLIP image embeddings:  16%|█▌        | 3/19 [00:18<01:10,  4.42s/batch]    CLIP image embeddings:  21%|██        | 4/19 [00:19<00:42,  2.83s/batch]    CLIP image embeddings:  26%|██▋       | 5/19 [00:19<00:27,  1.94s/batch]    CLIP image embeddings:  32%|███▏      | 6/19 [00:20<00:18,  1.41s/batch]    CLIP image embeddings:  37%|███▋      | 7/19 [00:20<00:12,  1.07s/batch]    CLIP image embeddings:  42%|████▏     | 8/19 [00:20<00:09,  1.17batch/s]    CLIP image embeddings:  47%|████▋     | 9/19 [00:21<00:07,  1.42batch/s]    CLIP image embeddings:  53%|█████▎    | 10/19 [00:21<00:05,  1.65batch/s]    CLIP image embeddings:  58%|█████▊    | 11/19 [00:22<00:04,  1.87batch/s]    CLIP image embeddings:  63%|██████▎   | 12/19 [00:22<00:03,  2.06batch/s]    CLIP image embeddings:  68%|██████▊   | 13/19 [00:22<00:02,  2.22batch/s]    CLIP image embeddings:  74%|███████▎  | 14/19 [00:23<00:02,  2.35batch/s]    CLIP image embeddings:  79%|███████▉  | 15/19 [00:23<00:01,  2.44batch/s]    CLIP image embeddings:  84%|████████▍ | 16/19 [00:23<00:01,  2.51batch/s]    CLIP image embeddings:  89%|████████▉ | 17/19 [00:24<00:00,  2.57batch/s]    CLIP image embeddings:  95%|█████████▍| 18/19 [00:24<00:00,  2.62batch/s]    CLIP image embeddings: 100%|██████████| 19/19 [00:24<00:00,  2.90batch/s]    CLIP image embeddings: 100%|██████████| 19/19 [00:25<00:00,  1.36s/batch]
+    Done in 25.9s; saved to outputs/dataset=waterbird/_cache/image_embeddings/clip=RN50/split=train.pt
+  Rule 'top_k' (top 5, score > 0)
+    words from landbird errors -> 'water' (5): beach, seagull, water, tail, dog
+    words from waterbird errors -> 'land' (5): forest, woods, garden, trees, tree
+    word patterns embedded ('land': 2800 prompts, 'water': 2800 prompts); scoring every image
+    bootstrap landbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap landbird:   7%|▋         | 67/1000 [00:00<00:01, 667.49it/s]    bootstrap landbird:  14%|█▍        | 138/1000 [00:00<00:01, 692.25it/s]    bootstrap landbird:  21%|██        | 212/1000 [00:00<00:01, 714.02it/s]    bootstrap landbird:  29%|██▊       | 286/1000 [00:00<00:00, 724.18it/s]    bootstrap landbird:  36%|███▌      | 359/1000 [00:00<00:00, 714.59it/s]    bootstrap landbird:  43%|████▎     | 431/1000 [00:00<00:00, 707.98it/s]    bootstrap landbird:  51%|█████     | 506/1000 [00:00<00:00, 719.24it/s]    bootstrap landbird:  58%|█████▊    | 579/1000 [00:00<00:00, 718.19it/s]    bootstrap landbird:  65%|██████▌   | 652/1000 [00:00<00:00, 718.57it/s]    bootstrap landbird:  72%|███████▏  | 724/1000 [00:01<00:00, 716.77it/s]    bootstrap landbird:  80%|███████▉  | 796/1000 [00:01<00:00, 708.05it/s]    bootstrap landbird:  87%|████████▋ | 867/1000 [00:01<00:00, 706.52it/s]    bootstrap landbird:  94%|█████████▍| 938/1000 [00:01<00:00, 703.93it/s]                                                                               bootstrap waterbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap waterbird:   9%|▉         | 94/1000 [00:00<00:00, 931.63it/s]    bootstrap waterbird:  19%|█▉        | 188/1000 [00:00<00:00, 920.21it/s]    bootstrap waterbird:  29%|██▊       | 286/1000 [00:00<00:00, 942.95it/s]    bootstrap waterbird:  38%|███▊      | 384/1000 [00:00<00:00, 957.42it/s]    bootstrap waterbird:  48%|████▊     | 481/1000 [00:00<00:00, 961.51it/s]    bootstrap waterbird:  58%|█████▊    | 579/1000 [00:00<00:00, 966.09it/s]    bootstrap waterbird:  68%|██████▊   | 676/1000 [00:00<00:00, 955.73it/s]    bootstrap waterbird:  77%|███████▋  | 773/1000 [00:00<00:00, 957.22it/s]    bootstrap waterbird:  87%|████████▋ | 871/1000 [00:00<00:00, 964.25it/s]    bootstrap waterbird:  97%|█████████▋| 968/1000 [00:01<00:00, 965.94it/s]                                                                                positive group (train)              n pos / n  AUROC [95% CI]           bal. acc. [95% CI]       TPR    TNR
+    landbird / water (minority)        184 / 3682  0.976 [0.965, 0.986]     0.920 [0.893, 0.945]     0.864  0.977
+    waterbird / land (minority)         56 / 1113  0.958 [0.940, 0.973]     0.851 [0.789, 0.906]     0.750  0.952
+  Rule 'paper' (score > 1.0, as in the paper)
+    words from landbird errors -> 'water' (1): beach
+    words from waterbird errors -> 'land' (3): forest, woods, garden
+    word patterns embedded ('land': 1680 prompts, 'water': 560 prompts); scoring every image
+    bootstrap landbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap landbird:   7%|▋         | 70/1000 [00:00<00:01, 696.41it/s]    bootstrap landbird:  14%|█▍        | 142/1000 [00:00<00:01, 706.10it/s]    bootstrap landbird:  21%|██▏       | 214/1000 [00:00<00:01, 710.53it/s]    bootstrap landbird:  29%|██▊       | 286/1000 [00:00<00:01, 713.10it/s]    bootstrap landbird:  36%|███▌      | 362/1000 [00:00<00:00, 725.66it/s]    bootstrap landbird:  44%|████▎     | 435/1000 [00:00<00:00, 718.03it/s]    bootstrap landbird:  51%|█████     | 507/1000 [00:00<00:00, 718.66it/s]    bootstrap landbird:  58%|█████▊    | 580/1000 [00:00<00:00, 717.72it/s]    bootstrap landbird:  65%|██████▌   | 652/1000 [00:00<00:00, 717.29it/s]    bootstrap landbird:  72%|███████▏  | 724/1000 [00:01<00:00, 715.93it/s]    bootstrap landbird:  80%|███████▉  | 796/1000 [00:01<00:00, 717.01it/s]    bootstrap landbird:  87%|████████▋ | 868/1000 [00:01<00:00, 711.45it/s]    bootstrap landbird:  94%|█████████▍| 941/1000 [00:01<00:00, 715.68it/s]                                                                               bootstrap waterbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap waterbird:  10%|▉         | 96/1000 [00:00<00:00, 955.04it/s]    bootstrap waterbird:  19%|█▉        | 192/1000 [00:00<00:00, 932.84it/s]    bootstrap waterbird:  29%|██▊       | 286/1000 [00:00<00:00, 931.82it/s]    bootstrap waterbird:  38%|███▊      | 383/1000 [00:00<00:00, 943.04it/s]    bootstrap waterbird:  48%|████▊     | 478/1000 [00:00<00:00, 945.33it/s]    bootstrap waterbird:  57%|█████▋    | 574/1000 [00:00<00:00, 947.90it/s]    bootstrap waterbird:  67%|██████▋   | 670/1000 [00:00<00:00, 949.87it/s]    bootstrap waterbird:  77%|███████▋  | 766/1000 [00:00<00:00, 953.08it/s]    bootstrap waterbird:  86%|████████▋ | 865/1000 [00:00<00:00, 963.95it/s]    bootstrap waterbird:  96%|█████████▌| 962/1000 [00:01<00:00, 957.55it/s]                                                                                positive group (train)              n pos / n  AUROC [95% CI]           bal. acc. [95% CI]       TPR    TNR
+    landbird / water (minority)        184 / 3682  0.973 [0.961, 0.984]     0.825 [0.790, 0.860]     0.652  0.998
+    waterbird / land (minority)         56 / 1113  0.942 [0.919, 0.960]     0.856 [0.842, 0.869]     1.000  0.711
+  Saved outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-14-56/pseudo_labels_train.json (35.3s)
+
+[2/2] waterbird | clipcap | yake | clip | val images: all
+  outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-12-42
+    B2T ranking: landbird 20 keywords, waterbird 20 keywords
+    Image embeddings of waterbird train: already in memory (4795 images)
+  Rule 'top_k' (top 5, score > 0)
+    words from landbird errors -> 'water' (5): seagull flies, beach, seagull, water, lake
+    words from waterbird errors -> 'land' (5): bamboo forest, bamboo, forest, woods, rainforest
+    word patterns embedded ('land': 2800 prompts, 'water': 2800 prompts); scoring every image
+    bootstrap landbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap landbird:   7%|▋         | 74/1000 [00:00<00:01, 737.92it/s]    bootstrap landbird:  15%|█▍        | 148/1000 [00:00<00:01, 717.80it/s]    bootstrap landbird:  22%|██▏       | 221/1000 [00:00<00:01, 720.04it/s]    bootstrap landbird:  29%|██▉       | 294/1000 [00:00<00:00, 713.84it/s]    bootstrap landbird:  37%|███▋      | 368/1000 [00:00<00:00, 722.99it/s]    bootstrap landbird:  44%|████▍     | 442/1000 [00:00<00:00, 726.78it/s]    bootstrap landbird:  52%|█████▏    | 515/1000 [00:00<00:00, 722.98it/s]    bootstrap landbird:  59%|█████▉    | 591/1000 [00:00<00:00, 732.26it/s]    bootstrap landbird:  66%|██████▋   | 665/1000 [00:00<00:00, 733.58it/s]    bootstrap landbird:  74%|███████▍  | 739/1000 [00:01<00:00, 731.05it/s]    bootstrap landbird:  81%|████████▏ | 813/1000 [00:01<00:00, 729.32it/s]    bootstrap landbird:  89%|████████▊ | 886/1000 [00:01<00:00, 721.91it/s]    bootstrap landbird:  96%|█████████▌| 959/1000 [00:01<00:00, 724.31it/s]                                                                               bootstrap waterbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap waterbird:   9%|▉         | 93/1000 [00:00<00:00, 929.82it/s]    bootstrap waterbird:  19%|█▉        | 188/1000 [00:00<00:00, 938.85it/s]    bootstrap waterbird:  28%|██▊       | 282/1000 [00:00<00:00, 926.69it/s]    bootstrap waterbird:  38%|███▊      | 379/1000 [00:00<00:00, 941.64it/s]    bootstrap waterbird:  48%|████▊     | 475/1000 [00:00<00:00, 946.49it/s]    bootstrap waterbird:  57%|█████▋    | 574/1000 [00:00<00:00, 958.67it/s]    bootstrap waterbird:  67%|██████▋   | 671/1000 [00:00<00:00, 960.74it/s]    bootstrap waterbird:  77%|███████▋  | 768/1000 [00:00<00:00, 936.96it/s]    bootstrap waterbird:  86%|████████▋ | 865/1000 [00:00<00:00, 945.68it/s]    bootstrap waterbird:  96%|█████████▋| 964/1000 [00:01<00:00, 957.62it/s]                                                                                positive group (train)              n pos / n  AUROC [95% CI]           bal. acc. [95% CI]       TPR    TNR
+    landbird / water (minority)        184 / 3682  0.982 [0.972, 0.989]     0.922 [0.898, 0.948]     0.864  0.981
+    waterbird / land (minority)         56 / 1113  0.973 [0.961, 0.984]     0.862 [0.806, 0.914]     0.768  0.956
+  Rule 'paper' (score > 1.0, as in the paper)
+    words from landbird errors -> 'water' (6): seagull flies, beach, seagull, water, lake, rocks
+    words from waterbird errors -> 'land' (9): bamboo forest, bamboo, forest, woods, rainforest, trees, garden, tree, bird of paradise
+    word patterns embedded ('land': 5040 prompts, 'water': 3360 prompts); scoring every image
+    bootstrap landbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap landbird:   7%|▋         | 74/1000 [00:00<00:01, 727.05it/s]    bootstrap landbird:  15%|█▍        | 147/1000 [00:00<00:01, 716.12it/s]    bootstrap landbird:  22%|██▏       | 223/1000 [00:00<00:01, 729.31it/s]    bootstrap landbird:  30%|██▉       | 296/1000 [00:00<00:00, 728.86it/s]    bootstrap landbird:  37%|███▋      | 370/1000 [00:00<00:00, 730.48it/s]    bootstrap landbird:  44%|████▍     | 444/1000 [00:00<00:00, 729.16it/s]    bootstrap landbird:  52%|█████▏    | 517/1000 [00:00<00:00, 728.80it/s]    bootstrap landbird:  59%|█████▉    | 590/1000 [00:00<00:00, 727.88it/s]    bootstrap landbird:  66%|██████▋   | 663/1000 [00:00<00:00, 717.41it/s]    bootstrap landbird:  74%|███████▎  | 735/1000 [00:01<00:00, 715.88it/s]    bootstrap landbird:  81%|████████  | 807/1000 [00:01<00:00, 706.46it/s]    bootstrap landbird:  88%|████████▊ | 880/1000 [00:01<00:00, 710.26it/s]    bootstrap landbird:  95%|█████████▌| 954/1000 [00:01<00:00, 715.90it/s]                                                                               bootstrap waterbird:   0%|          | 0/1000 [00:00<?, ?it/s]    bootstrap waterbird:  10%|▉         | 97/1000 [00:00<00:00, 969.38it/s]    bootstrap waterbird:  19%|█▉        | 194/1000 [00:00<00:00, 966.11it/s]    bootstrap waterbird:  29%|██▉       | 291/1000 [00:00<00:00, 962.23it/s]    bootstrap waterbird:  39%|███▉      | 388/1000 [00:00<00:00, 957.75it/s]    bootstrap waterbird:  48%|████▊     | 484/1000 [00:00<00:00, 956.81it/s]    bootstrap waterbird:  58%|█████▊    | 580/1000 [00:00<00:00, 946.55it/s]    bootstrap waterbird:  68%|██████▊   | 675/1000 [00:00<00:00, 934.89it/s]    bootstrap waterbird:  77%|███████▋  | 771/1000 [00:00<00:00, 939.81it/s]    bootstrap waterbird:  87%|████████▋ | 870/1000 [00:00<00:00, 955.27it/s]    bootstrap waterbird:  97%|█████████▋| 968/1000 [00:01<00:00, 962.77it/s]                                                                                positive group (train)              n pos / n  AUROC [95% CI]           bal. acc. [95% CI]       TPR    TNR
+    landbird / water (minority)        184 / 3682  0.984 [0.976, 0.991]     0.916 [0.890, 0.942]     0.848  0.985
+    waterbird / land (minority)         56 / 1113  0.973 [0.961, 0.984]     0.882 [0.831, 0.930]     0.821  0.943
+  Saved outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-12-42/pseudo_labels_train.json (12.6s)
+
+============================================================
+SUMMARY
+============================================================
+
+waterbird | clipcap | yake | clip | val images: all
+  top_k  landbird / water: AUROC 0.976, bal. acc. 0.920 | waterbird / land: AUROC 0.958, bal. acc. 0.851
+  paper  landbird / water: AUROC 0.973, bal. acc. 0.825 | waterbird / land: AUROC 0.942, bal. acc. 0.856
+
+waterbird | clipcap | yake | clip | val images: all
+  top_k  landbird / water: AUROC 0.982, bal. acc. 0.922 | waterbird / land: AUROC 0.973, bal. acc. 0.862
+  paper  landbird / water: AUROC 0.984, bal. acc. 0.916 | waterbird / land: AUROC 0.973, bal. acc. 0.882
+
+Pseudo-label evaluation finished in 0h 0m 53s

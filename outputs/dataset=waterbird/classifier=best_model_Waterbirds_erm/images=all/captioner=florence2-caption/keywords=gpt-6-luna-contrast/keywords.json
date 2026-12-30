@@ -1,0 +1,41 @@
+{
+  "landbird": [
+    "ocean",
+    "beach",
+    "cliff",
+    "surfboard",
+    "wave",
+    "boat",
+    "dock",
+    "sandy",
+    "rocky",
+    "flying",
+    "fish",
+    "sunset",
+    "night",
+    "people",
+    "penguin"
+  ],
+  "waterbird": [
+    "grass",
+    "grassy",
+    "field",
+    "hillside",
+    "lush green",
+    "tree branch",
+    "small bird",
+    "bamboo",
+    "sitting",
+    "perched",
+    "wooden",
+    "people",
+    "man",
+    "boys",
+    "hand",
+    "head",
+    "duck",
+    "mallard",
+    "cliff",
+    "painting"
+  ]
+}

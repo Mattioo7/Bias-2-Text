@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=yake/score=clip-l14/2026-12-30_15-13-09",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "trees",
+          "small bird",
+          "shows",
+          "black",
+          "bird is facing"
+        ],
+        "water": [
+          "ocean",
+          "water",
+          "sky",
+          "wings spread",
+          "blue"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9462612175901758,
+          "balanced_accuracy": 0.8544168096054888,
+          "tpr": 0.75,
+          "tnr": 0.9588336192109777,
+          "predicted_positive_share": 0.07658881042911461,
+          "auroc_ci95": [
+            0.9273769405498794,
+            0.9634024955253934
+          ],
+          "balanced_accuracy_ci95": [
+            0.8225079703930196,
+            0.8881741041464687
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9104101905662927,
+          "balanced_accuracy": 0.8318353831598865,
+          "tpr": 0.7857142857142857,
+          "tnr": 0.8779564806054873,
+          "predicted_positive_share": 0.1554357592093441,
+          "auroc_ci95": [
+            0.8628315481821868,
+            0.9460966008920125
+          ],
+          "balanced_accuracy_ci95": [
+            0.7768344962157049,
+            0.8779210028382213
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

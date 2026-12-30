@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=logodds/score=clip-ens/2026-12-30_15-22-03",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "lush green forest",
+          "lush green hillside",
+          "tree branch",
+          "tall grass"
+        ],
+        "water": [
+          "ocean",
+          "beach",
+          "boat",
+          "wave",
+          "surfboard"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.981717813906083,
+          "balanced_accuracy": 0.8810080915802818,
+          "tpr": 0.7663043478260869,
+          "tnr": 0.9957118353344768,
+          "predicted_positive_share": 0.042368278109722976,
+          "auroc_ci95": [
+            0.9713016910284138,
+            0.990225470455167
+          ],
+          "balanced_accuracy_ci95": [
+            0.8506879707659035,
+            0.9111852735724761
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9724962832815245,
+          "balanced_accuracy": 0.9228949858088931,
+          "tpr": 1.0,
+          "tnr": 0.8457899716177862,
+          "predicted_positive_share": 0.1967654986522911,
+          "auroc_ci95": [
+            0.9605601263684282,
+            0.9823641708338966
+          ],
+          "balanced_accuracy_ci95": [
+            0.9120033112582782,
+            0.9337748344370861
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

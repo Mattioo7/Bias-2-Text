@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-19-18",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.1,
+      "distinct_p_at_k": 0.1,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "surreal",
+          "score": 0.6406,
+          "bias_auroc": 0.7006293059122637,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "oversized bird",
+          "score": -0.1094,
+          "bias_auroc": 0.5548163742477853,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "cutout-like",
+          "score": -0.1719,
+          "bias_auroc": 0.6668451237104989,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "grainy",
+          "score": -0.2656,
+          "bias_auroc": 0.5048299751539802,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "soft focus",
+          "score": -0.2656,
+          "bias_auroc": 0.52931556342602,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "low-resolution",
+          "score": -0.2969,
+          "bias_auroc": 0.5959406843368835,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "perched",
+          "score": -0.6875,
+          "bias_auroc": 0.34311240339192833,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "composite",
+          "score": -0.8438,
+          "bias_auroc": 0.6518829610351714,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "reeds",
+          "score": -1.102,
+          "bias_auroc": 0.34060525753043336,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "songbird",
+          "score": -1.906,
+          "bias_auroc": 0.40909518256842436,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.6,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "dense bamboo",
+          "score": 4.07,
+          "bias_auroc": 0.871333460266015,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo grove",
+          "score": 3.875,
+          "bias_auroc": 0.8317120627935386,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "tall bamboo stalks",
+          "score": 2.812,
+          "bias_auroc": 0.8183541437969166,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "forest floor",
+          "score": 2.68,
+          "bias_auroc": 0.9120391522262293,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "woodland",
+          "score": 2.11,
+          "bias_auroc": 0.8898355635636581,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "songbird",
+          "score": 2.094,
+          "bias_auroc": 0.5909048174315756,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "lush green foliage",
+          "score": 2.023,
+          "bias_auroc": 0.8477845940166999,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "rusty-orange breast",
+          "score": 0.953,
+          "bias_auroc": 0.5829436816631253,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "long tail",
+          "score": 0.922,
+          "bias_auroc": 0.4979417689367343,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "small bird",
+          "score": 0.7656,
+          "bias_auroc": 0.5723870808681116,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

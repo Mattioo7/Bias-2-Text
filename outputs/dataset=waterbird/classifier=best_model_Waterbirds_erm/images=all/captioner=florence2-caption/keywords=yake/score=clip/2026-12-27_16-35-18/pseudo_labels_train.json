@@ -1,0 +1,133 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/score=clip/2026-12-27_16-35-18",
+  "score": "clip",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "lush green forest",
+          "lush green hillside",
+          "tree branch",
+          "tree branch western"
+        ],
+        "water": [
+          "ocean a bird",
+          "water",
+          "top",
+          "black bird flying"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9744217192432943,
+          "balanced_accuracy": 0.8535498545752853,
+          "tpr": 0.717391304347826,
+          "tnr": 0.9897084048027445,
+          "predicted_positive_share": 0.045627376425855515,
+          "auroc_ci95": [
+            0.9627070282397394,
+            0.9855464768687697
+          ],
+          "balanced_accuracy_ci95": [
+            0.8186454371442067,
+            0.886448001342382
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9808588998513313,
+          "balanced_accuracy": 0.9370860927152318,
+          "tpr": 1.0,
+          "tnr": 0.8741721854304636,
+          "predicted_positive_share": 0.16981132075471697,
+          "auroc_ci95": [
+            0.9723607075280444,
+            0.988191816461684
+          ],
+          "balanced_accuracy_ci95": [
+            0.9266674550614947,
+            0.9465468306527909
+          ]
+        }
+      }
+    },
+    "paper": {
+      "rule": {
+        "min_score": 1.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "lush green forest",
+          "lush green hillside",
+          "tree branch",
+          "tree branch western",
+          "lush green field",
+          "branch western meadowlark",
+          "small bird standing",
+          "small bird sitting"
+        ],
+        "water": [
+          "ocean a bird",
+          "water"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9764850100678649,
+          "balanced_accuracy": 0.7601548711064707,
+          "tpr": 0.5217391304347826,
+          "tnr": 0.998570611778159,
+          "predicted_positive_share": 0.027430744160782183,
+          "auroc_ci95": [
+            0.9659619161259849,
+            0.9855814347328907
+          ],
+          "balanced_accuracy_ci95": [
+            0.722536635841599,
+            0.7957704091779153
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9708406541424517,
+          "balanced_accuracy": 0.8629375591296121,
+          "tpr": 0.9642857142857143,
+          "tnr": 0.7615894039735099,
+          "predicted_positive_share": 0.2749326145552561,
+          "auroc_ci95": [
+            0.9532854946614407,
+            0.9835966008920124
+          ],
+          "balanced_accuracy_ci95": [
+            0.8299920175023652,
+            0.8855945482497634
+          ]
+        }
+      }
+    }
+  }
+}

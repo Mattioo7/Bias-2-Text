@@ -1,0 +1,32 @@
+{
+  "dataset": "waterbird",
+  "model": "best_model_Waterbirds_erm.pth",
+  "captioning_model": "clipcap",
+  "keyword_extraction_model": "logodds",
+  "score": "clip",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "api_workers": 8,
+  "save_result": true,
+  "outputs_dir": "outputs/",
+  "force": false,
+  "force_since": null,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=waterbird/_cache/captions/captioner=clipcap/",
+    "predictions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/captions.csv",
+    "keywords": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=logodds/keywords.json",
+    "keywords_meta": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=logodds/meta.json",
+    "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=logodds/score=clip/2026-12-27_16-21-01/"
+  },
+  "clip_scorer": {
+    "model": "ViT-B/32",
+    "batch_size": 2000,
+    "templates": [
+      "a photo of a {}"
+    ]
+  }
+}

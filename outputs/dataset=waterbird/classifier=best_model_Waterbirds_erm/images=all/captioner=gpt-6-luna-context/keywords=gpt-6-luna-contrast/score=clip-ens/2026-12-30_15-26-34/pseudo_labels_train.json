@@ -1,0 +1,72 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=gpt-6-luna-contrast/score=clip-ens/2026-12-30_15-26-34",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo grove",
+          "tall bamboo stalks",
+          "dense bamboo",
+          "forest floor",
+          "lush green foliage"
+        ],
+        "water": [
+          "surreal",
+          "composite"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.949766326099386,
+          "balanced_accuracy": 0.8357493101648147,
+          "tpr": 0.9510869565217391,
+          "tnr": 0.7204116638078902,
+          "predicted_positive_share": 0.31314502987506787,
+          "auroc_ci95": [
+            0.9349471825515201,
+            0.9639254263305741
+          ],
+          "balanced_accuracy_ci95": [
+            0.8190156797673205,
+            0.8506246970318443
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.939873631571834,
+          "balanced_accuracy": 0.7597563859981078,
+          "tpr": 0.5535714285714286,
+          "tnr": 0.9659413434247871,
+          "predicted_positive_share": 0.06019766397124888,
+          "auroc_ci95": [
+            0.9149543012569266,
+            0.9624974658737666
+          ],
+          "balanced_accuracy_ci95": [
+            0.6967715231788079,
+            0.8218070009460737
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

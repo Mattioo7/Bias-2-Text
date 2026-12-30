@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=logodds/score=clip-l14/2026-12-30_15-11-49",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.8,
+      "distinct_p_at_k": 0.8,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "wave",
+          "score": 2.078,
+          "bias_auroc": 0.8544406820656887,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "surfboard",
+          "score": 1.914,
+          "bias_auroc": 0.7975621648338329,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.508,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "fish",
+          "score": 1.4375,
+          "bias_auroc": 0.7755431231588752,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "rocks",
+          "score": 0.9375,
+          "bias_auroc": 0.6240706679331207,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sunset",
+          "score": 0.9375,
+          "bias_auroc": 0.7372534788441034,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "cliff",
+          "score": 0.8906,
+          "bias_auroc": 0.6693820053915469,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.7,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "spotted flycatcher",
+          "score": 4.273,
+          "bias_auroc": 0.611086337763023,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "many bamboo trees",
+          "score": 3.734,
+          "bias_auroc": 0.8794644579275136,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "lush green plants",
+          "score": 2.258,
+          "bias_auroc": 0.8587828185626467,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "tree branch",
+          "score": 2.234,
+          "bias_auroc": 0.8812193258838104,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "lush green leaves",
+          "score": 1.992,
+          "bias_auroc": 0.8377804568935321,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "lush green field",
+          "score": 1.07,
+          "bias_auroc": 0.7296258119188513,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "western meadowlark",
+          "score": 1.055,
+          "bias_auroc": 0.48533459050901173,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "stem",
+          "score": 0.8125,
+          "bias_auroc": 0.7684856253800858,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "small bird",
+          "score": 0.7656,
+          "bias_auroc": 0.5723870808681116,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

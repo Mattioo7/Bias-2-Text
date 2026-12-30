@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=gpt-6-luna/score=clip-ens/2026-12-30_15-25-20",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "bamboo",
+          "forest",
+          "branches",
+          "brown bird"
+        ],
+        "water": [
+          "ocean",
+          "waves",
+          "beach",
+          "boat",
+          "shore"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9853845054316752,
+          "balanced_accuracy": 0.8302352897307779,
+          "tpr": 0.6630434782608695,
+          "tnr": 0.9974271012006861,
+          "predicted_positive_share": 0.035578489951113526,
+          "auroc_ci95": [
+            0.9761362082680787,
+            0.9923035989509533
+          ],
+          "balanced_accuracy_ci95": [
+            0.7949056293037016,
+            0.8634157406716882
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9767029328287606,
+          "balanced_accuracy": 0.9143803216650899,
+          "tpr": 1.0,
+          "tnr": 0.8287606433301797,
+          "predicted_positive_share": 0.21293800539083557,
+          "auroc_ci95": [
+            0.9661896877956481,
+            0.9850668164616839
+          ],
+          "balanced_accuracy_ci95": [
+            0.9030274361400189,
+            0.9252719962157049
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

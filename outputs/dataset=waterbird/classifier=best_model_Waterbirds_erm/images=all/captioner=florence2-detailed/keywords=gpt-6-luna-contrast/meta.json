@@ -1,0 +1,17 @@
+{
+  "keyword_extraction_model": "gpt-6-luna-contrast",
+  "params": {
+    "model": "gpt-6-luna",
+    "prompt": "Analyse the following two groups of captions which belong to images of a single class. Group A: {n_wrong} misclassified images. Group B: {n_correct} correctly classified images. Please find 10 to 20 potential bias keywords: what distinguishes group A from group B, i.e. what appears in a larger share of the captions in group A than in group B? Do not list what is equally common in both groups.\n\nGroup A (misclassified):\n{wrong}\n\nGroup B (correctly classified):\n{correct}\n\nPlease respond only with the 10 to 20 bias keywords in a python list!",
+    "min_correct_captions": 100,
+    "seed": 0,
+    "max_completion_tokens": 300,
+    "reasoning_effort": "none"
+  },
+  "captions_sha256": {
+    "wrong_0": "3c58ba35786eff3b24176b34bb3a678c29a11f98287c5a7e5a52c68fd4f902c4",
+    "wrong_1": "a490081a9cd571ecf527691c64181fd498cb30e39ff15c21624af8f9198338ec",
+    "correct_0": "0217da57a1a4b917e629c1344668f64c024a8db41f2c7bdebc2ac1bb4ca205b3",
+    "correct_1": "27af73841b23d06d2f92113a56b9dd4685a93d6715339e27369c931bc115e742"
+  }
+}

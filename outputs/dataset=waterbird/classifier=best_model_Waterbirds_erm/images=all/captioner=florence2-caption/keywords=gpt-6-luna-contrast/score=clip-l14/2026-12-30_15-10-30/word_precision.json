@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-10-30",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.8,
+      "distinct_p_at_k": 0.8,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "wave",
+          "score": 2.078,
+          "bias_auroc": 0.8544406820656887,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "surfboard",
+          "score": 1.914,
+          "bias_auroc": 0.7975621648338329,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "dock",
+          "score": 1.609,
+          "bias_auroc": 0.8387535194629807,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "fish",
+          "score": 1.4375,
+          "bias_auroc": 0.7755431231588752,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "penguin",
+          "score": 1.328,
+          "bias_auroc": 0.6141047954948933,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sunset",
+          "score": 0.9375,
+          "bias_auroc": 0.7372534788441034,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "cliff",
+          "score": 0.8906,
+          "bias_auroc": 0.6693820053915469,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.6,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "bamboo",
+          "score": 2.844,
+          "bias_auroc": 0.7847684930696934,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "tree branch",
+          "score": 2.234,
+          "bias_auroc": 0.8812193258838104,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "lush green",
+          "score": 1.242,
+          "bias_auroc": 0.7868853435869139,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "hillside",
+          "score": 0.8203,
+          "bias_auroc": 0.6584611929239539,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "small bird",
+          "score": 0.7656,
+          "bias_auroc": 0.5723870808681116,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "wooden",
+          "score": 0.6875,
+          "bias_auroc": 0.7714882389105024,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "grass",
+          "score": 0.461,
+          "bias_auroc": 0.7534701150829846,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "field",
+          "score": 0.1719,
+          "bias_auroc": 0.6618445159171377,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "grassy",
+          "score": 0.1562,
+          "bias_auroc": 0.7292165387320666,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "hand",
+          "score": 0.03906,
+          "bias_auroc": 0.5365718462177469,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

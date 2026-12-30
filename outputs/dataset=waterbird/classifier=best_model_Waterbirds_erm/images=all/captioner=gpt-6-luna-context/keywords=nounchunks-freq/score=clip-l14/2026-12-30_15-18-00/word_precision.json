@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=nounchunks-freq/score=clip-l14/2026-12-30_15-18-00",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.6,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "waves",
+          "score": 2.602,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "shore",
+          "score": 2.586,
+          "bias_auroc": 0.9121584555497464,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.508,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "horizon",
+          "score": 1.18,
+          "bias_auroc": 0.7942244832979579,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.3906,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "scene",
+          "score": 0.1406,
+          "bias_auroc": 0.630299758487169,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "foreground",
+          "score": -0.09375,
+          "bias_auroc": 0.6646367711601804,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "left",
+          "score": -0.125,
+          "bias_auroc": 0.6783456297697601,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "people",
+          "score": -0.1328,
+          "bias_auroc": 0.6412834089914854,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "other objects",
+          "score": -0.1875,
+          "bias_auroc": 0.7099965565329454,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.5,
+      "distinct_p_at_k": 0.5,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "dense bamboo grove",
+          "score": 4.508,
+          "bias_auroc": 0.8832252594574395,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "trees",
+          "score": 1.977,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "foliage",
+          "score": 1.75,
+          "bias_auroc": 0.8352552103128816,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "branches",
+          "score": 1.672,
+          "bias_auroc": 0.8939585493682007,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "shrubs",
+          "score": 1.273,
+          "bias_auroc": 0.8194461762713053,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "long tail",
+          "score": 0.922,
+          "bias_auroc": 0.4979417689367343,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "body",
+          "score": 0.1094,
+          "bias_auroc": 0.4162413200720983,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "wings",
+          "score": 0.09375,
+          "bias_auroc": 0.4846710351962682,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "scene",
+          "score": 0.09375,
+          "bias_auroc": 0.3697002415128309,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "background",
+          "score": 0.09375,
+          "bias_auroc": 0.4508786893698794,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

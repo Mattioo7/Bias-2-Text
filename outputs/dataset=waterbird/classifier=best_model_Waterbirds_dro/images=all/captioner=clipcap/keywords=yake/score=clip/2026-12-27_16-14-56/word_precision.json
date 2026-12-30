@@ -1,0 +1,204 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-14-56",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.3,
+      "distinct_p_at_k": 0.3,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "beach",
+          "score": 1.156,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "seagull",
+          "score": 0.8906,
+          "bias_auroc": 0.7652041437729397,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 0.672,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "tail",
+          "score": 0.09375,
+          "bias_auroc": 0.5044885133569839,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dog",
+          "score": 0.0625,
+          "bias_auroc": 0.570271451283741,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "person",
+          "score": 0.03125,
+          "bias_auroc": 0.5546214108845537,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "biological species",
+          "score": -0.1406,
+          "bias_auroc": 0.3468433762334726,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "flight",
+          "score": -0.1406,
+          "bias_auroc": 0.6901367829203615,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "biological",
+          "score": -0.2812,
+          "bias_auroc": 0.38800363123509685,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "biological genus",
+          "score": -0.4375,
+          "bias_auroc": 0.3313413727733271,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.5,
+      "distinct_p_at_k": 0.4,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "tree",
+          "head": "trees"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "forest",
+          "score": 1.297,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "woods",
+          "score": 1.234,
+          "bias_auroc": 0.9069127166520209,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "garden",
+          "score": 1.0625,
+          "bias_auroc": 0.7850097270603108,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "trees",
+          "score": 0.9844,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 0.7656,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "prey",
+          "score": 0.2344,
+          "bias_auroc": 0.507288378908274,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird",
+          "score": 0.125,
+          "bias_auroc": 0.47800074613960036,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird of prey",
+          "score": 0.0781,
+          "bias_auroc": 0.5997977062858255,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "wild",
+          "score": 0.03125,
+          "bias_auroc": 0.6177901757164428,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "species",
+          "score": -0.2344,
+          "bias_auroc": 0.6776901488496335,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=gpt-6-luna-contrast/score=clip/2026-12-30_15-04-20",
+  "score": "clip",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo grove",
+          "tall bamboo stalks",
+          "dense bamboo",
+          "forest floor",
+          "woodland"
+        ],
+        "water": [
+          "surreal",
+          "composite"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9609124468640465,
+          "balanced_accuracy": 0.8607667114127328,
+          "tpr": 0.9619565217391305,
+          "tnr": 0.759576901086335,
+          "predicted_positive_share": 0.27648017381857687,
+          "auroc_ci95": [
+            0.9477287875680513,
+            0.9722041865538071
+          ],
+          "balanced_accuracy_ci95": [
+            0.8446098469311656,
+            0.8752081935018768
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9491823219353968,
+          "balanced_accuracy": 0.7447374645222328,
+          "tpr": 0.5178571428571429,
+          "tnr": 0.9716177861873226,
+          "predicted_positive_share": 0.053009883198562445,
+          "auroc_ci95": [
+            0.9282491721854305,
+            0.9681916475199351
+          ],
+          "balanced_accuracy_ci95": [
+            0.6817644276253547,
+            0.8091414380321666
+          ]
+        }
+      }
+    },
+    "paper": {
+      "rule": {
+        "min_score": 1.0
+      },
+      "words": {
+        "land": [
+          "bamboo grove",
+          "tall bamboo stalks",
+          "dense bamboo",
+          "forest floor",
+          "woodland",
+          "lush green foliage",
+          "songbird"
+        ],
+        "water": []
+      },
+      "classes": {},
+      "error": "the rule found no words for: water"
+    }
+  }
+}

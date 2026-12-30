@@ -1,0 +1,73 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=yake/score=clip-l14/2026-12-30_15-15-23",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo",
+          "forest",
+          "gray bird perches",
+          "dark bird flies",
+          "green"
+        ],
+        "water": [
+          "shallow water",
+          "water",
+          "large bird flies"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.978246886419569,
+          "balanced_accuracy": 0.8298095806299252,
+          "tpr": 0.6739130434782609,
+          "tnr": 0.9857061177815895,
+          "predicted_positive_share": 0.047256925583921784,
+          "auroc_ci95": [
+            0.9717636009396675,
+            0.9844369142615657
+          ],
+          "balanced_accuracy_ci95": [
+            0.7940546772068511,
+            0.863561786859572
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9445871063657251,
+          "balanced_accuracy": 0.9001300851466414,
+          "tpr": 0.875,
+          "tnr": 0.9252601702932829,
+          "predicted_positive_share": 0.11500449236298294,
+          "auroc_ci95": [
+            0.9038704554669549,
+            0.9751338863359913
+          ],
+          "balanced_accuracy_ci95": [
+            0.8544731551561022,
+            0.9382095553453169
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

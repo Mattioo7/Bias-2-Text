@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/score=clip-l14/2026-12-30_15-08-44",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "branch western meadowlark",
+          "tree branch western",
+          "lush green forest",
+          "tree branch"
+        ],
+        "water": [
+          "ocean a bird",
+          "water",
+          "water a bird",
+          "white bird flying",
+          "black bird flying"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9649566833221469,
+          "balanced_accuracy": 0.8013461108210903,
+          "tpr": 0.6086956521739131,
+          "tnr": 0.9939965694682675,
+          "predicted_positive_share": 0.03612167300380228,
+          "auroc_ci95": [
+            0.9492659625375992,
+            0.9784283177343575
+          ],
+          "balanced_accuracy_ci95": [
+            0.7654446951052776,
+            0.8365364058965371
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9726990133801865,
+          "balanced_accuracy": 0.9418164616840113,
+          "tpr": 1.0,
+          "tnr": 0.8836329233680227,
+          "predicted_positive_share": 0.16082659478885894,
+          "auroc_ci95": [
+            0.9621393093661307,
+            0.9817048756588729
+          ],
+          "balanced_accuracy_ci95": [
+            0.9318826868495742,
+            0.9508041627246926
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

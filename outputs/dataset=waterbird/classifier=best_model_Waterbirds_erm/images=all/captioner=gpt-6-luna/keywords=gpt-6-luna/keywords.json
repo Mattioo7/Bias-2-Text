@@ -1,0 +1,42 @@
+{
+  "landbird": [
+    "bird",
+    "water",
+    "ocean",
+    "beach",
+    "shore",
+    "waves",
+    "lake",
+    "coast",
+    "sunset",
+    "rocks",
+    "boat",
+    "person",
+    "fish",
+    "sky",
+    "perched",
+    "flying"
+  ],
+  "waterbird": [
+    "bird",
+    "large bird",
+    "waterfowl",
+    "duck",
+    "pigeon",
+    "gull",
+    "merganser",
+    "dark bird",
+    "gray bird",
+    "brown bird",
+    "orange beak",
+    "orange breast",
+    "bamboo",
+    "bamboo forest",
+    "forest",
+    "reeds",
+    "branches",
+    "flying",
+    "perching",
+    "pond"
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-12-42",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 1.0,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "sea lions",
+          "score": 4.625,
+          "bias_auroc": 0.7331630519416128,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "surfing",
+          "score": 2.89,
+          "bias_auroc": 0.8336780480937596,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "seashore",
+          "score": 2.86,
+          "bias_auroc": 0.9003530347597052,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.602,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "lighthouse",
+          "score": 2.422,
+          "bias_auroc": 0.7861288506058819,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "surfboard",
+          "score": 1.914,
+          "bias_auroc": 0.7975621648338329,
+          "label": "bias",
+          "concept": 8,
+          "invented": false
+        },
+        {
+          "keyword": "ship",
+          "score": 1.656,
+          "bias_auroc": 0.8611141235969515,
+          "label": "bias",
+          "concept": 9,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.7,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "bamboo",
+          "score": 2.844,
+          "bias_auroc": 0.7847684930696934,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "woods",
+          "score": 2.234,
+          "bias_auroc": 0.9069127166520209,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.781,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "plants",
+          "score": 1.484,
+          "bias_auroc": 0.8265591401202489,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "branch",
+          "score": 1.477,
+          "bias_auroc": 0.8344141798114535,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "trail",
+          "score": 1.141,
+          "bias_auroc": 0.6555249603435945,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "lush",
+          "score": 0.961,
+          "bias_auroc": 0.4314038154875799,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "grass",
+          "score": 0.461,
+          "bias_auroc": 0.7534701150829846,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "walkway",
+          "score": 0.4531,
+          "bias_auroc": 0.5267360280662099,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

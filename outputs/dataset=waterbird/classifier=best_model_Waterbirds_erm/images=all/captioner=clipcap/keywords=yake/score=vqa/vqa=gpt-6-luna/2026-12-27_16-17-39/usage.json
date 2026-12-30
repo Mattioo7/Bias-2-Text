@@ -1,0 +1,37 @@
+{
+  "steps": {
+    "vqa": {
+      "model": "gpt-6-luna",
+      "requests": 1199,
+      "input_tokens": 435754,
+      "cached_input_tokens": 0,
+      "output_tokens": 36336,
+      "reasoning_tokens": 0,
+      "cost_usd": 0.06174339999999999,
+      "cost_usd_per_1000_requests": 0.05149574645537948
+    }
+  },
+  "total_cost_usd": 0.06174339999999999,
+  "prices_usd_per_1m_tokens": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "gpt-5.6-luna": {
+      "input": 0.2,
+      "cached_input": 0.02,
+      "output": 1.2
+    },
+    "gpt-4o": {
+      "input": 2.5,
+      "cached_input": 1.25,
+      "output": 10.0
+    },
+    "gpt-4o-mini": {
+      "input": 0.15,
+      "cached_input": 0.075,
+      "output": 0.6
+    }
+  }
+}

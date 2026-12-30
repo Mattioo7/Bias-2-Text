@@ -1,0 +1,35 @@
+{
+  "dataset": "waterbird",
+  "model": "best_model_Waterbirds_erm.pth",
+  "captioning_model": "gpt-6-luna",
+  "keyword_extraction_model": "yake",
+  "score": "clip-ens",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "api_workers": 8,
+  "save_result": true,
+  "outputs_dir": "outputs/",
+  "force": false,
+  "force_since": null,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=waterbird/_cache/captions/captioner=gpt-6-luna/",
+    "predictions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/captions.csv",
+    "keywords": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=yake/keywords.json",
+    "keywords_meta": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=yake/meta.json",
+    "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=yake/score=clip-ens/2026-12-30_15-24-43/"
+  },
+  "clip_scorer": {
+    "model": "ViT-B/32",
+    "batch_size": 2000,
+    "templates": [
+      "a photo of a {}",
+      "a photo of {}",
+      "a photo with {}",
+      "{}"
+    ]
+  }
+}

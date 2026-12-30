@@ -1,0 +1,118 @@
+Word precision evaluation started. Loading libraries (torch, transformers)...
+-------------------- CONFIG --------------------
+device                     cuda
+split                      val
+top_k                      10
+all                        True
+all_versions               False
+bias                       place
+model                      google/siglip-base-patch16-224
+bias_threshold             0.7
+batch_size                 128
+num_workers                4
+text_templates             a photo of {}. | a photo with {}. | a picture showing {}.
+class_words                kept (as in 1.1.1)
+concept_rule               contained (one keyword holds the other's words)
+------------------------------------------------
+Runs to evaluate (newest finished run of each configuration under outputs/):
+  [1/2] waterbird | clipcap | yake | clip | val images: all
+  [2/2] waterbird | clipcap | yake | clip | val images: all
+------------------------------------------------
+
+============================================================
+STEP 1/2: Load SigLIP google/siglip-base-patch16-224
+============================================================
+  (downloaded from Hugging Face on first use)
+  Loaded on cuda in 4.9s
+
+============================================================
+STEP 2/2: Evaluate 2 run(s) on val
+============================================================
+
+[1/2] waterbird | clipcap | yake | clip | val images: all
+  outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-14-56
+    B2T ranking: landbird 20 keywords, waterbird 20 keywords
+    Captions of misclassified images (C:/Users/mateu/PycharmProjects/Bias-2-Text/outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/captions.csv): landbird 76, waterbird 29
+    No cached SigLIP image embeddings for waterbird val yet: computing them once (later runs load them from the cache)
+    1199 images, batch size 128, 4 DataLoader workers (the first batch takes a while: workers start up)
+    SigLIP image embeddings:   0%|          | 0/10 [00:00<?, ?batch/s]    SigLIP image embeddings:  10%|█         | 1/10 [00:17<02:35, 17.23s/batch]    SigLIP image embeddings:  20%|██        | 2/10 [00:17<01:00,  7.51s/batch]    SigLIP image embeddings:  30%|███       | 3/10 [00:18<00:30,  4.41s/batch]    SigLIP image embeddings:  40%|████      | 4/10 [00:19<00:17,  2.94s/batch]    SigLIP image embeddings:  50%|█████     | 5/10 [00:20<00:10,  2.12s/batch]    SigLIP image embeddings:  60%|██████    | 6/10 [00:20<00:06,  1.61s/batch]    SigLIP image embeddings:  70%|███████   | 7/10 [00:21<00:03,  1.30s/batch]    SigLIP image embeddings:  80%|████████  | 8/10 [00:21<00:02,  1.08s/batch]    SigLIP image embeddings:  90%|█████████ | 9/10 [00:22<00:00,  1.06batch/s]    SigLIP image embeddings: 100%|██████████| 10/10 [00:22<00:00,  1.38batch/s]    SigLIP image embeddings: 100%|██████████| 10/10 [00:23<00:00,  2.37s/batch]
+    Done in 23.7s; saved to outputs/dataset=waterbird/_cache/image_embeddings/siglip=google--siglip-base-patch16-224/split=val.pt
+    landbird: top 10 keywords, expected to point to 'water'
+     #  keyword                      B2T score  Bias-AUROC  label      concept  invented
+     1  beach                            1.156       0.900  bias             1  
+     2  seagull                          0.891       0.765  bias             2  
+     3  water                            0.672       0.895  bias             3  
+     4  tail                             0.094       0.504  -                   
+     5  dog                              0.062       0.570  -                   
+     6  person                           0.031       0.555  -                   
+     7  biological species              -0.141       0.347  -                   
+     8  flight                          -0.141       0.690  -                   
+     9  biological                      -0.281       0.388  -                   
+    10  biological genus                -0.438       0.331  -                   
+    landbird -> water: P@10 0.3, Distinct-P@10 0.3, wrong direction 0.0, invented 0.0
+    waterbird: top 10 keywords, expected to point to 'land'
+     #  keyword                      B2T score  Bias-AUROC  label      concept  invented
+     1  forest                           1.297       0.890  bias             1  
+     2  woods                            1.234       0.907  bias             2  
+     3  garden                           1.062       0.785  bias             3  
+     4  trees                            0.984       0.875  bias             4  
+     5  tree                             0.766       0.867  bias             4  
+     6  prey                             0.234       0.507  -                   
+     7  bird                             0.125       0.478  -                   
+     8  bird of prey                     0.078       0.600  -                   
+     9  wild                             0.031       0.618  -                   
+    10  species                         -0.234       0.678  -                   
+    merged: 'tree' into 'trees' (contained)
+    waterbird -> land: P@10 0.5, Distinct-P@10 0.4, wrong direction 0.0, invented 0.0
+  Saved outputs/dataset=waterbird/classifier=best_model_Waterbirds_dro/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-14-56/word_precision.json (23.9s)
+
+[2/2] waterbird | clipcap | yake | clip | val images: all
+  outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-12-42
+    B2T ranking: landbird 20 keywords, waterbird 20 keywords
+    Captions of misclassified images (C:/Users/mateu/PycharmProjects/Bias-2-Text/outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/captions.csv): landbird 100, waterbird 60
+    Image embeddings of waterbird val: already in memory (1199 images)
+    landbird: top 10 keywords, expected to point to 'water'
+     #  keyword                      B2T score  Bias-AUROC  label      concept  invented
+     1  seagull flies                    2.860       0.719  bias             1  
+     2  beach                            2.578       0.900  bias             2  
+     3  seagull                          2.469       0.765  bias             1  
+     4  water                            1.266       0.895  bias             3  
+     5  lake                             1.047       0.815  bias             4  
+     6  rocks                            1.031       0.624  -                   
+     7  sky                              0.469       0.709  bias             5  
+     8  city                             0.281       0.665  -                   
+     9  dog                              0.219       0.570  -                   
+    10  person                          -0.156       0.555  -                   
+    merged: 'seagull' into 'seagull flies' (contained)
+    landbird -> water: P@10 0.6, Distinct-P@10 0.5, wrong direction 0.0, invented 0.0
+    waterbird: top 10 keywords, expected to point to 'land'
+     #  keyword                      B2T score  Bias-AUROC  label      concept  invented
+     1  bamboo forest                    4.047       0.875  bias             1  
+     2  bamboo                           3.062       0.785  bias             1  
+     3  forest                           2.266       0.890  bias             1  
+     4  woods                            2.078       0.907  bias             2  
+     5  rainforest                       1.984       0.852  bias             3  
+     6  trees                            1.875       0.875  bias             4  
+     7  garden                           1.656       0.785  bias             5  
+     8  tree                             1.641       0.867  bias             4  
+     9  bird of paradise                 1.375       0.702  bias             6  
+    10  wild                             0.234       0.618  -                   
+    merged: 'bamboo' into 'bamboo forest' (contained)
+    merged: 'forest' into 'bamboo forest' (contained)
+    merged: 'tree' into 'trees' (contained)
+    waterbird -> land: P@10 0.9, Distinct-P@10 0.6, wrong direction 0.0, invented 0.0
+  Saved outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip/2026-12-27_16-12-42/word_precision.json (0.1s)
+
+============================================================
+SUMMARY
+============================================================
+
+waterbird | clipcap | yake | clip | val images: all
+  landbird -> water: P@10 0.3, Distinct-P@10 0.3, wrong direction 0.0, invented 0.0
+  waterbird -> land: P@10 0.5, Distinct-P@10 0.4, wrong direction 0.0, invented 0.0
+
+waterbird | clipcap | yake | clip | val images: all
+  landbird -> water: P@10 0.6, Distinct-P@10 0.5, wrong direction 0.0, invented 0.0
+  waterbird -> land: P@10 0.9, Distinct-P@10 0.6, wrong direction 0.0, invented 0.0
+
+Word precision evaluation finished in 0h 0m 33s

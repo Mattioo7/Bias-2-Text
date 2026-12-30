@@ -1,0 +1,32 @@
+{
+  "dataset": "waterbird",
+  "model": "best_model_Waterbirds_erm.pth",
+  "captioning_model": "multicap",
+  "keyword_extraction_model": "nounchunks-freq",
+  "score": "clip-l14",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "api_workers": 8,
+  "save_result": true,
+  "outputs_dir": "outputs/",
+  "force": false,
+  "force_since": null,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=waterbird/_cache/captions/captioner=multicap/",
+    "predictions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/captions.csv",
+    "keywords": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=nounchunks-freq/keywords.json",
+    "keywords_meta": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=nounchunks-freq/meta.json",
+    "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=nounchunks-freq/score=clip-l14/2026-12-30_15-06-54/"
+  },
+  "clip_scorer": {
+    "model": "ViT-L/14",
+    "batch_size": 256,
+    "templates": [
+      "a photo of a {}"
+    ]
+  }
+}

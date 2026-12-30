@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=gpt-6-luna-contrast/score=clip-ens/2026-12-30_15-21-26",
+  "score": "clip-ens",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 1.0,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.031,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "sea",
+          "score": 2.969,
+          "bias_auroc": 0.9120967137548583,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.672,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "surfing",
+          "score": 2.672,
+          "bias_auroc": 0.8336780480937596,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "surfer",
+          "score": 2.39,
+          "bias_auroc": 0.78816652518644,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "seagull",
+          "score": 2.11,
+          "bias_auroc": 0.7652041437729397,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.031,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "pier",
+          "score": 1.953,
+          "bias_auroc": 0.8805509955546464,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "shore",
+          "score": 1.734,
+          "bias_auroc": 0.9121584555497464,
+          "label": "bias",
+          "concept": 8,
+          "invented": false
+        },
+        {
+          "keyword": "ship",
+          "score": 1.656,
+          "bias_auroc": 0.8611141235969515,
+          "label": "bias",
+          "concept": 9,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.7,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 3.938,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "rainforest",
+          "score": 2.062,
+          "bias_auroc": 0.8524793951488687,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "tree branch",
+          "score": 1.844,
+          "bias_auroc": 0.8812193258838104,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "garden",
+          "score": 1.625,
+          "bias_auroc": 0.7850097270603108,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "jungle",
+          "score": 1.594,
+          "bias_auroc": 0.8716784435450774,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "tree of life",
+          "score": 1.328,
+          "bias_auroc": 0.7353208955390329,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "bird of paradise",
+          "score": 1.281,
+          "bias_auroc": 0.702203381898892,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "bird feeder",
+          "score": 1.266,
+          "bias_auroc": 0.6878016425982711,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "hiking",
+          "score": 0.6406,
+          "bias_auroc": 0.5947732897823503,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "peacock",
+          "score": 0.6094,
+          "bias_auroc": 0.545059373806017,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

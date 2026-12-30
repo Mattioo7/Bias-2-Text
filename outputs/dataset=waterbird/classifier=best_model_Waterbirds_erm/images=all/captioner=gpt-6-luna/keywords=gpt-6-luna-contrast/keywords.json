@@ -1,0 +1,40 @@
+{
+  "landbird": [
+    "ocean",
+    "waves",
+    "surfing",
+    "surfer",
+    "beach",
+    "shore",
+    "coastal",
+    "seaside",
+    "boat",
+    "ship",
+    "watercraft",
+    "sunset",
+    "rocks",
+    "fish",
+    "overlaid",
+    "superimposed"
+  ],
+  "waterbird": [
+    "bamboo",
+    "forest",
+    "woods",
+    "dense vegetation",
+    "green",
+    "branches",
+    "trees",
+    "hillside",
+    "rocks",
+    "path",
+    "flying",
+    "outstretched wings",
+    "brown",
+    "reddish-orange breast",
+    "person",
+    "people",
+    "sculpture",
+    "nest"
+  ]
+}

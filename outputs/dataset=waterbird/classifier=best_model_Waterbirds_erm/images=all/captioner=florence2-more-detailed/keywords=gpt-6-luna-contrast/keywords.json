@@ -1,0 +1,42 @@
+{
+  "landbird": [
+    "ocean",
+    "beach",
+    "surfing",
+    "surfer",
+    "waves",
+    "coastal",
+    "cliff",
+    "rocks",
+    "island",
+    "boat",
+    "ship",
+    "pier",
+    "lighthouse",
+    "seagull",
+    "sea lion",
+    "turquoise",
+    "sunset",
+    "people"
+  ],
+  "waterbird": [
+    "bamboo",
+    "forest",
+    "wooded",
+    "trees",
+    "foliage",
+    "branch",
+    "perched",
+    "grebe",
+    "pigeon",
+    "towhee",
+    "waterfall",
+    "castle",
+    "ruins",
+    "people",
+    "woman",
+    "man",
+    "boardwalk",
+    "digital art"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=logodds/score=clip-ens/2026-12-30_15-23-05",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "many bamboo trees",
+          "spotted flycatcher",
+          "lush green plants",
+          "lush green leaves",
+          "forest"
+        ],
+        "water": [
+          "ocean",
+          "beach",
+          "boat",
+          "wave",
+          "surfboard"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9798487334377408,
+          "balanced_accuracy": 0.8659917468367018,
+          "tpr": 0.7391304347826086,
+          "tnr": 0.9928530588907948,
+          "predicted_positive_share": 0.043726235741444866,
+          "auroc_ci95": [
+            0.969199169711885,
+            0.9886909367464639
+          ],
+          "balanced_accuracy_ci95": [
+            0.8338011472394163,
+            0.8987505282521688
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9635592647655088,
+          "balanced_accuracy": 0.9014309366130557,
+          "tpr": 0.9107142857142857,
+          "tnr": 0.8921475875118259,
+          "predicted_positive_share": 0.14824797843665768,
+          "auroc_ci95": [
+            0.9487907994323558,
+            0.9755389241789431
+          ],
+          "balanced_accuracy_ci95": [
+            0.8596263008514664,
+            0.9343764782403028
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

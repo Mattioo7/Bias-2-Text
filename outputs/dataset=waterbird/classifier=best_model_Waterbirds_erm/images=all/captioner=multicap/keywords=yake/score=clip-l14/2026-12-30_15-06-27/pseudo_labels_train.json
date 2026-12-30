@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=yake/score=clip-l14/2026-12-30_15-06-27",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "bamboo",
+          "forest",
+          "woods",
+          "rainforest"
+        ],
+        "water": [
+          "seagull",
+          "beach",
+          "boat",
+          "water",
+          "lake"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9858055534839784,
+          "balanced_accuracy": 0.9297813036020584,
+          "tpr": 0.875,
+          "tnr": 0.9845626072041166,
+          "predicted_positive_share": 0.058392178164041283,
+          "auroc_ci95": [
+            0.9788835079672857,
+            0.9918084013846421
+          ],
+          "balanced_accuracy_ci95": [
+            0.9061752678549233,
+            0.9530963345514206
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9804365454791188,
+          "balanced_accuracy": 0.8908467360454115,
+          "tpr": 0.8214285714285714,
+          "tnr": 0.9602649006622517,
+          "predicted_positive_share": 0.07906558849955077,
+          "auroc_ci95": [
+            0.9712435802135424,
+            0.9883949689147182
+          ],
+          "balanced_accuracy_ci95": [
+            0.8414853358561969,
+            0.9364356669820246
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

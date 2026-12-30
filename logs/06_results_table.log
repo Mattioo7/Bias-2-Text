@@ -1,0 +1,52 @@
+19 configurations in outputs/, 0 timing runs in outputs_timing/
+
+| Dataset   | Classifier                | Val   | Bias   | Captioner               | Extractor           | Scorer         | AUROC         | Balanced acc.   | P@10      | Distinct-P@10   | Words/caption   | USD/1000   | s/1000   | x base   |
+|-----------|---------------------------|-------|--------|-------------------------|---------------------|----------------|---------------|-----------------|-----------|-----------------|-----------------|------------|----------|----------|
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | yake                | clip           | 0.982 / 0.973 | 0.922 / 0.862   | 0.6 / 0.9 | 0.5 / 0.6       | 6.2             | 0.0000     | 95.6     | 1.00     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | yake                | clip-l14       | 0.985 / 0.977 | 0.934 / 0.874   | 0.6 / 0.9 | 0.5 / 0.6       | 6.2             | 0.0000     | 103.4    | 1.08     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | yake                | clip-ens       | 0.980 / 0.973 | 0.927 / 0.864   | 0.6 / 0.9 | 0.5 / 0.6       | 6.2             | 0.0000     | 95.6     | 1.00     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | yake                | vqa gpt-6-luna | 0.982 / 0.976 | 0.937 / 0.882   | 0.5 / 0.7 | 0.4 / 0.5       | 6.2             | 0.0515     | 151.4    | 1.58     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | nounchunks-freq     | clip           | 0.982 / 0.971 | 0.918 / 0.907   | 0.9 / 0.9 | 0.9 / 0.6       | 6.2             | 0.0000     | 95.3     | 1.00     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | logodds             | clip           | 0.981 / 0.961 | 0.848 / 0.904   | 1.0 / 0.6 | 0.9 / 0.4       | 6.2             | 0.0000     | 96.0     | 1.00     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | gpt-6-luna          | clip           | 0.981 / 0.968 | 0.892 / 0.914   | 1.0 / 0.8 | 1.0 / 0.7       | 6.2             | 0.0002     | 97.5     | 1.02     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | clipcap                 | gpt-6-luna-contrast | clip           | 0.982 / 0.964 | 0.906 / 0.898   | 1.0 / 0.9 | 0.9 / 0.7       | 6.2             | 0.0003     | 97.5     | 1.02     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | multicap                | yake                | clip           | 0.983 / 0.978 | 0.925 / 0.897   | 0.6 / 0.9 | 0.6 / 0.7       | 63.5            | 0.0000     | 671.0    | 7.02     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-caption       | yake                | clip           | 0.974 / 0.981 | 0.854 / 0.937   | 0.3 / 0.7 | 0.2 / 0.6       | 10.5            | 0.0000     | 138.7    | 1.45     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-detailed      | yake                | clip           | 0.973 / 0.964 | 0.897 / 0.909   | 0.4 / 0.5 | 0.4 / 0.2       | 32.3            | 0.0000     | 216.7    | 2.27     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-more-detailed | yake                | clip           | 0.964 / 0.936 | 0.813 / 0.862   | 0.3 / 0.1 | 0.3 / 0.1       | 92.1            | 0.0000     | 357.4    | 3.74     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-more-detailed | nounchunks-freq     | clip           | 0.985 / 0.969 | 0.881 / 0.911   | 0.5 / 0.2 | 0.5 / 0.2       | 92.1            | 0.0000     | 358.5    | 3.75     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-more-detailed | logodds             | clip           | 0.985 / 0.975 | 0.899 / 0.925   | 0.9 / 1.0 | 0.8 / 0.7       | 92.1            | 0.0000     | 367.0    | 3.84     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-more-detailed | gpt-6-luna          | clip           | 0.985 / 0.973 | 0.862 / 0.916   | 0.6 / 0.5 | 0.6 / 0.5       | 92.1            | 0.0015     | 359.7    | 3.76     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | florence2-more-detailed | gpt-6-luna-contrast | clip           | 0.981 / 0.951 | 0.803 / 0.879   | 1.0 / 0.6 | 1.0 / 0.6       | 92.1            | 0.0032     | 359.7    | 3.76     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | gpt-6-luna              | yake                | clip           | 0.970 / 0.926 | 0.744 / 0.848   | 0.2 / 0.2 | 0.1 / 0.2       | 16.1            | 0.0386     | 150.1    | 1.57     |
+| waterbird | best_model_Waterbirds_erm | all   | place  | gpt-6-luna-context      | yake                | clip           | 0.959 / 0.940 | 0.884 / 0.859   | 0.2 / 0.2 | 0.2 / 0.2       | 86.0            | 0.0805     | 239.5    | 2.50     |
+| waterbird | best_model_Waterbirds_dro | all   | place  | clipcap                 | yake                | clip           | 0.976 / 0.958 | 0.920 / 0.851   | 0.3 / 0.5 | 0.3 / 0.4       | 6.2             | 0.0000     | 92.5     | 1.00     |
+
+Two values = class 0 / class 1 (landbird / waterbird, not blond / blond). AUROC, balanced acc.: rule top_k.
+
+Ranking by the rule of plan.md 1.5.1 (ERM, means over classes and datasets):
+| #   | Captioner               | Extractor           | Scorer         | Distinct-P@10   | P@10   | AUROC   | Balanced acc.   | USD/1000   | s/1000   | Status                           |
+|-----|-------------------------|---------------------|----------------|-----------------|--------|---------|-----------------|------------|----------|----------------------------------|
+| 1   | clipcap                 | nounchunks-freq     | clip           | 0.75            | 0.90   | 0.976   | 0.912           | 0.0000     | 95.3     | BEST                             |
+| 2   | florence2-more-detailed | logodds             | clip           | 0.75            | 0.95   | 0.980   | 0.912           | 0.0000     | 367.0    | tie                              |
+| 3   | clipcap                 | gpt-6-luna-contrast | clip           | 0.80            | 0.95   | 0.973   | 0.902           | 0.0003     | 97.5     | tie                              |
+| 4   | clipcap                 | gpt-6-luna          | clip           | 0.85            | 0.90   | 0.975   | 0.903           | 0.0002     | 97.5     | tie                              |
+| 5   | multicap                | yake                | clip           | 0.65            | 0.75   | 0.980   | 0.911           | 0.0000     | 671.0    |                                  |
+| 6   | clipcap                 | yake                | clip           | 0.55            | 0.75   | 0.977   | 0.892           | 0.0000     | 95.6     |                                  |
+| 7   | clipcap                 | yake                | clip-l14       | 0.55            | 0.75   | 0.981   | 0.904           | 0.0000     | 103.4    |                                  |
+| 8   | clipcap                 | yake                | clip-ens       | 0.55            | 0.75   | 0.977   | 0.895           | 0.0000     | 95.6     |                                  |
+| 9   | clipcap                 | yake                | vqa gpt-6-luna | 0.45            | 0.60   | 0.979   | 0.909           | 0.0515     | 151.4    |                                  |
+| 10  | florence2-more-detailed | nounchunks-freq     | clip           | 0.35            | 0.35   | 0.977   | 0.896           | 0.0000     | 358.5    |                                  |
+| 11  | florence2-detailed      | yake                | clip           | 0.30            | 0.45   | 0.969   | 0.903           | 0.0000     | 216.7    |                                  |
+| 12  | gpt-6-luna-context      | yake                | clip           | 0.20            | 0.20   | 0.950   | 0.872           | 0.0805     | 239.5    |                                  |
+| 13  | florence2-more-detailed | gpt-6-luna-contrast | clip           | 0.80            | 0.80   | 0.966   | 0.841           | 0.0032     | 359.7    | rejected: balanced acc. landbird |
+| 14  | clipcap                 | logodds             | clip           | 0.65            | 0.80   | 0.971   | 0.876           | 0.0000     | 96.0     | rejected: balanced acc. landbird |
+| 15  | florence2-more-detailed | gpt-6-luna          | clip           | 0.55            | 0.55   | 0.979   | 0.889           | 0.0015     | 359.7    | rejected: balanced acc. landbird |
+| 16  | florence2-caption       | yake                | clip           | 0.40            | 0.50   | 0.978   | 0.895           | 0.0000     | 138.7    | rejected: balanced acc. landbird |
+| 17  | florence2-more-detailed | yake                | clip           | 0.20            | 0.20   | 0.950   | 0.838           | 0.0000     | 357.4    | rejected: balanced acc. landbird |
+| 18  | gpt-6-luna              | yake                | clip           | 0.15            | 0.20   | 0.948   | 0.796           | 0.0386     | 150.1    | rejected: balanced acc. landbird |
+
+Best configuration: clipcap + nounchunks-freq + clip
+  datasets: waterbird
+
+Saved outputs/results_table.csv and outputs/results_table.md

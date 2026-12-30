@@ -1,0 +1,32 @@
+{
+  "dataset": "waterbird",
+  "model": "best_model_Waterbirds_erm.pth",
+  "captioning_model": "florence2-caption",
+  "keyword_extraction_model": "yake",
+  "score": "clip",
+  "vqa_model": "gpt-4o-mini",
+  "number_val_images": null,
+  "celeba_variant": "align",
+  "api_workers": 8,
+  "save_result": true,
+  "outputs_dir": "outputs/",
+  "force": false,
+  "force_since": null,
+  "yes": true,
+  "device": "cuda:0",
+  "paths": {
+    "caption_pool": "outputs/dataset=waterbird/_cache/captions/captioner=florence2-caption/",
+    "predictions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv",
+    "captions": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/captions.csv",
+    "keywords": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/keywords.json",
+    "keywords_meta": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/meta.json",
+    "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/score=clip/2026-12-27_16-35-18/"
+  },
+  "clip_scorer": {
+    "model": "ViT-B/32",
+    "batch_size": 2000,
+    "templates": [
+      "a photo of a {}"
+    ]
+  }
+}

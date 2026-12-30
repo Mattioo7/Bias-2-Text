@@ -1,0 +1,225 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=logodds/score=clip-l14/2026-12-30_15-16-16",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 0.8,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "wave",
+          "head": "breaking wave"
+        },
+        {
+          "keyword": "small boat",
+          "head": "boat"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "breaking wave",
+          "score": 3.492,
+          "bias_auroc": 0.832378316108107,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "surfer",
+          "score": 2.445,
+          "bias_auroc": 0.78816652518644,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "sandy shore",
+          "score": 2.148,
+          "bias_auroc": 0.8732080223742271,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "wave",
+          "score": 2.078,
+          "bias_auroc": 0.8544406820656887,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "large fish",
+          "score": 1.852,
+          "bias_auroc": 0.7166406408637251,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "sandy beach",
+          "score": 1.766,
+          "bias_auroc": 0.8688708792328512,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "small boat",
+          "score": 1.641,
+          "bias_auroc": 0.8779718632325632,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.508,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "bamboo forest",
+          "head": "dense bamboo forest"
+        },
+        {
+          "keyword": "tall green bamboo stalks",
+          "head": "bamboo stalks"
+        },
+        {
+          "keyword": "forest",
+          "head": "dense bamboo forest"
+        },
+        {
+          "keyword": "branch",
+          "head": "thin branches"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "dense bamboo forest",
+          "score": 4.58,
+          "bias_auroc": 0.9040100703757177,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo forest",
+          "score": 3.61,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo stalks",
+          "score": 3.11,
+          "bias_auroc": 0.7803125499148846,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "tall green bamboo stalks",
+          "score": 3.102,
+          "bias_auroc": 0.8032104493185686,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "rocky, shrub-covered hillside",
+          "score": 1.895,
+          "bias_auroc": 0.7336736884023265,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "grove",
+          "score": 1.891,
+          "bias_auroc": 0.8366147599552058,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "thin branches",
+          "score": 1.8125,
+          "bias_auroc": 0.8774055745743787,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.781,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "branch",
+          "score": 1.477,
+          "bias_auroc": 0.8344141798114535,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

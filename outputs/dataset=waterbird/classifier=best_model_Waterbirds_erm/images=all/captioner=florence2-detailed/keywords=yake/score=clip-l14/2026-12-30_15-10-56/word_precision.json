@@ -1,0 +1,208 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=yake/score=clip-l14/2026-12-30_15-10-56",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.4,
+      "distinct_p_at_k": 0.4,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.508,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "clear blue sky",
+          "score": 0.3906,
+          "bias_auroc": 0.6776935274565787,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.3906,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "blue sky",
+          "score": 0.2266,
+          "bias_auroc": 0.6773325915208575,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "top",
+          "score": 0.03906,
+          "bias_auroc": 0.5296037379335096,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "image shows",
+          "score": -0.1094,
+          "bias_auroc": 0.5964951954092089,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "image",
+          "score": -0.2344,
+          "bias_auroc": 0.6472784013878766,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "atop",
+          "score": -0.25,
+          "bias_auroc": 0.6564103421399914,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.5,
+      "distinct_p_at_k": 0.3,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "trees",
+          "head": "tree branch"
+        },
+        {
+          "keyword": "tree",
+          "head": "tree branch"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "tree branch",
+          "score": 2.234,
+          "bias_auroc": 0.8812193258838104,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "trees",
+          "score": 1.977,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "atop a tree",
+          "score": 1.898,
+          "bias_auroc": 0.8371049296847652,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.781,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "lush green",
+          "score": 1.242,
+          "bias_auroc": 0.7868853435869139,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "lush",
+          "score": 0.961,
+          "bias_auroc": 0.4314038154875799,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "green",
+          "score": 0.75,
+          "bias_auroc": 0.6884895155163313,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "shows",
+          "score": 0.5,
+          "bias_auroc": 0.43518822180585665,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "shows a small",
+          "score": 0.3125,
+          "bias_auroc": 0.4298466263011269,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "black",
+          "score": 0.2656,
+          "bias_auroc": 0.46314228573381444,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

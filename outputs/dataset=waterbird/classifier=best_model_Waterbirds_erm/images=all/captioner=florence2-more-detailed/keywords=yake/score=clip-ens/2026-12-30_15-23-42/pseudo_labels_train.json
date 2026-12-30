@@ -1,0 +1,73 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=yake/score=clip-ens/2026-12-30_15-23-42",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "trees",
+          "small bird",
+          "bird perched"
+        ],
+        "water": [
+          "ocean",
+          "water",
+          "shows",
+          "black",
+          "white"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.942697069132672,
+          "balanced_accuracy": 0.7183949834688145,
+          "tpr": 0.44565217391304346,
+          "tnr": 0.9911377930245855,
+          "predicted_positive_share": 0.03068984247691472,
+          "auroc_ci95": [
+            0.9238089078852513,
+            0.9601100861983245
+          ],
+          "balanced_accuracy_ci95": [
+            0.683354774156661,
+            0.7542963991846272
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9146675226381944,
+          "balanced_accuracy": 0.8424195837275308,
+          "tpr": 0.875,
+          "tnr": 0.8098391674550615,
+          "predicted_positive_share": 0.22461814914645103,
+          "auroc_ci95": [
+            0.8719391978645763,
+            0.9526823726179213
+          ],
+          "balanced_accuracy_ci95": [
+            0.7964019631031221,
+            0.8815042573320719
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

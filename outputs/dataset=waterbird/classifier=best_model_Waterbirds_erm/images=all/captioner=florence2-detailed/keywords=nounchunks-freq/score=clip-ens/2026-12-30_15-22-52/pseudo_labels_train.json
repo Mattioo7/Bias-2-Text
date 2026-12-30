@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=nounchunks-freq/score=clip-ens/2026-12-30_15-22-52",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "lush green plants",
+          "plants",
+          "trees",
+          "forest",
+          "tree branch"
+        ],
+        "water": [
+          "ocean",
+          "beach",
+          "boat",
+          "water",
+          "sunset"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.986754853705223,
+          "balanced_accuracy": 0.9109009496109579,
+          "tpr": 0.8315217391304348,
+          "tnr": 0.9902801600914809,
+          "predicted_positive_share": 0.050787615426398695,
+          "auroc_ci95": [
+            0.9795418033907575,
+            0.9927430969870983
+          ],
+          "balanced_accuracy_ci95": [
+            0.8854244350809158,
+            0.9372172297213315
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9746925260170293,
+          "balanced_accuracy": 0.9202932828760644,
+          "tpr": 0.9285714285714286,
+          "tnr": 0.9120151371807,
+          "predicted_positive_share": 0.1302785265049416,
+          "auroc_ci95": [
+            0.9632348966076496,
+            0.9844598932288147
+          ],
+          "balanced_accuracy_ci95": [
+            0.880794701986755,
+            0.9518093661305582
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

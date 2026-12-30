@@ -1,0 +1,72 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=yake/score=clip-ens/2026-12-30_15-24-43",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo",
+          "forest",
+          "gray bird perches",
+          "gray bird",
+          "green"
+        ],
+        "water": [
+          "shallow water",
+          "water"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9698958411017476,
+          "balanced_accuracy": 0.7437106918238994,
+          "tpr": 0.5,
+          "tnr": 0.9874213836477987,
+          "predicted_positive_share": 0.036936447582835416,
+          "auroc_ci95": [
+            0.9624154796529694,
+            0.9767845601213117
+          ],
+          "balanced_accuracy_ci95": [
+            0.7073768861709797,
+            0.7801854165112984
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9263245033112583,
+          "balanced_accuracy": 0.8484508041627247,
+          "tpr": 0.9107142857142857,
+          "tnr": 0.7861873226111636,
+          "predicted_positive_share": 0.24887690925426775,
+          "auroc_ci95": [
+            0.8735606162995,
+            0.9675843019326935
+          ],
+          "balanced_accuracy_ci95": [
+            0.8075922421948911,
+            0.8818013836329234
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

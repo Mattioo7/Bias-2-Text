@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-detailed/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-12-42",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo",
+          "forest",
+          "woods",
+          "tree",
+          "plants"
+        ],
+        "water": [
+          "sea lions",
+          "ocean",
+          "surfing",
+          "seashore",
+          "waves"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9863726477241654,
+          "balanced_accuracy": 0.8691379546076019,
+          "tpr": 0.7445652173913043,
+          "tnr": 0.9937106918238994,
+          "predicted_positive_share": 0.043183052688756114,
+          "auroc_ci95": [
+            0.9793449129316131,
+            0.992413910433291
+          ],
+          "balanced_accuracy_ci95": [
+            0.8368151365997962,
+            0.9018895890819598
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.962038789025544,
+          "balanced_accuracy": 0.9008396404919583,
+          "tpr": 0.9464285714285714,
+          "tnr": 0.8552507095553453,
+          "predicted_positive_share": 0.18508535489667566,
+          "auroc_ci95": [
+            0.94644546560346,
+            0.9745759562102987
+          ],
+          "balanced_accuracy_ci95": [
+            0.8701883278145695,
+            0.9262062440870388
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

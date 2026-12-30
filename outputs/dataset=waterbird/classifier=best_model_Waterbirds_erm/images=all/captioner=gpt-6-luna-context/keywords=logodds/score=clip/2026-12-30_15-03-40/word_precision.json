@@ -1,0 +1,212 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=logodds/score=clip/2026-12-30_15-03-40",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "surf",
+          "head": "white surf"
+        },
+        {
+          "keyword": "gentle waves",
+          "head": "waves"
+        },
+        {
+          "keyword": "water",
+          "head": "rippling water"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "white surf",
+          "score": 3.14,
+          "bias_auroc": 0.7621621845124649,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.844,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "surf",
+          "score": 2.61,
+          "bias_auroc": 0.8514683716989409,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "surfer",
+          "score": 2.531,
+          "bias_auroc": 0.78816652518644,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "gentle waves",
+          "score": 2.36,
+          "bias_auroc": 0.8642189897339804,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.031,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "rippling water",
+          "score": 1.656,
+          "bias_auroc": 0.8526000622803561,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "calm water",
+          "score": 1.5,
+          "bias_auroc": 0.8835594525476131,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "horizon",
+          "score": 1.234,
+          "bias_auroc": 0.7942244832979579,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.9,
+      "distinct_p_at_k": 0.9,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "dense bamboo grove",
+          "score": 3.773,
+          "bias_auroc": 0.8832252594574395,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "dense green undergrowth",
+          "score": 2.938,
+          "bias_auroc": 0.9233850776659207,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "forest floor",
+          "score": 2.875,
+          "bias_auroc": 0.9120391522262293,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "leafy canopy",
+          "score": 2.812,
+          "bias_auroc": 0.9238681529963049,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "plants",
+          "score": 1.844,
+          "bias_auroc": 0.8265591401202489,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "tall green stalks",
+          "score": 1.781,
+          "bias_auroc": 0.7901162706510094,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.641,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "branches",
+          "score": 1.141,
+          "bias_auroc": 0.8939585493682007,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "small bird",
+          "score": 0.703,
+          "bias_auroc": 0.5723870808681116,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dense tangle",
+          "score": 0.6562,
+          "bias_auroc": 0.8144896029798043,
+          "label": "bias",
+          "concept": 8,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

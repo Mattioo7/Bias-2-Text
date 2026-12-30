@@ -1,0 +1,208 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=gpt-6-luna/score=clip-l14/2026-12-30_15-16-42",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 1.0,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.602,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "shore",
+          "score": 2.586,
+          "bias_auroc": 0.9121584555497464,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "coast",
+          "score": 2.39,
+          "bias_auroc": 0.879542243039819,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.508,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "fish",
+          "score": 1.4375,
+          "bias_auroc": 0.7755431231588752,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "lake",
+          "score": 1.25,
+          "bias_auroc": 0.8145251670651905,
+          "label": "bias",
+          "concept": 8,
+          "invented": false
+        },
+        {
+          "keyword": "sunset",
+          "score": 0.9375,
+          "bias_auroc": 0.7372534788441034,
+          "label": "bias",
+          "concept": 9,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.4,
+      "distinct_p_at_k": 0.2,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.1,
+      "concept_merges": [
+        {
+          "keyword": "bamboo",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "forest",
+          "head": "bamboo forest"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 3.61,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo",
+          "score": 2.844,
+          "bias_auroc": 0.7847684930696934,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "branches",
+          "score": 1.672,
+          "bias_auroc": 0.8939585493682007,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "brown bird",
+          "score": 1.031,
+          "bias_auroc": 0.6016679116120616,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "gray bird",
+          "score": 0.6406,
+          "bias_auroc": 0.5388464716525767,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "reeds",
+          "score": 0.5938,
+          "bias_auroc": 0.6593947424695665,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "orange breast",
+          "score": 0.5625,
+          "bias_auroc": 0.6050261065083349,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dark bird",
+          "score": 0.5156,
+          "bias_auroc": 0.5291930606090046,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "flying",
+          "score": 0.3906,
+          "bias_auroc": 0.3784437081888007,
+          "label": "none",
+          "concept": null,
+          "invented": true
+        }
+      ]
+    }
+  }
+}

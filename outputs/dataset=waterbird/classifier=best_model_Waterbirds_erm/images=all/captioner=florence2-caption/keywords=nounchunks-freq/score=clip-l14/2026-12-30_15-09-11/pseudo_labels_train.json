@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=nounchunks-freq/score=clip-l14/2026-12-30_15-09-11",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "lush green forest",
+          "forest",
+          "tree branch",
+          "woods"
+        ],
+        "water": [
+          "ocean",
+          "beach",
+          "boat",
+          "wave",
+          "surfboard"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.983795087876302,
+          "balanced_accuracy": 0.8910200238645685,
+          "tpr": 0.7880434782608695,
+          "tnr": 0.9939965694682675,
+          "predicted_positive_share": 0.045084193373166756,
+          "auroc_ci95": [
+            0.9735715051457975,
+            0.9913177483406667
+          ],
+          "balanced_accuracy_ci95": [
+            0.8609750602828946,
+            0.9199107564571058
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9737971347479388,
+          "balanced_accuracy": 0.9243732261116366,
+          "tpr": 0.9821428571428571,
+          "tnr": 0.8666035950804163,
+          "predicted_positive_share": 0.1761006289308176,
+          "auroc_ci95": [
+            0.9615944722259764,
+            0.9830555649412084
+          ],
+          "balanced_accuracy_ci95": [
+            0.9027199621570482,
+            0.9399257923368022
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

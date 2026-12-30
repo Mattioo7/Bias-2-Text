@@ -1,0 +1,43 @@
+{
+  "landbird": [
+    "bird",
+    "water",
+    "ocean",
+    "beach",
+    "shore",
+    "sea",
+    "pond",
+    "lake",
+    "river",
+    "rock",
+    "cliff",
+    "boat",
+    "surfboard",
+    "sunset",
+    "sky",
+    "trees",
+    "people",
+    "fish",
+    "watermark",
+    "text"
+  ],
+  "waterbird": [
+    "bamboo",
+    "forest",
+    "trees",
+    "grass",
+    "green",
+    "lush",
+    "flight",
+    "soaring",
+    "wings",
+    "perched",
+    "branch",
+    "small bird",
+    "clear blue sky",
+    "peaceful atmosphere",
+    "watermark",
+    "people",
+    "wooden walkway"
+  ]
+}

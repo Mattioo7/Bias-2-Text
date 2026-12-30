@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "bamboo",
+          "forest",
+          "woods",
+          "trees"
+        ],
+        "water": [
+          "seagull",
+          "seagull flies",
+          "beach",
+          "water",
+          "lake"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9852943918263852,
+          "balanced_accuracy": 0.933929636811097,
+          "tpr": 0.8858695652173914,
+          "tnr": 0.9819897084048027,
+          "predicted_positive_share": 0.06137968495382944,
+          "auroc_ci95": [
+            0.9775674997514108,
+            0.9916506248912422
+          ],
+          "balanced_accuracy_ci95": [
+            0.9106059052377756,
+            0.9561011571829865
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9773955939991891,
+          "balanced_accuracy": 0.8739356669820246,
+          "tpr": 0.7857142857142857,
+          "tnr": 0.9621570482497634,
+          "predicted_positive_share": 0.07547169811320754,
+          "auroc_ci95": [
+            0.9670711413704556,
+            0.9862861535342613
+          ],
+          "balanced_accuracy_ci95": [
+            0.8198912015137181,
+            0.9209673604541154
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

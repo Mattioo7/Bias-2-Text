@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=yake/score=clip/2026-12-27_16-52-59",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.2,
+      "distinct_p_at_k": 0.2,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "beneath",
+          "score": 0.5625,
+          "bias_auroc": 0.5842305150127672,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.4688,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "scene",
+          "score": 0.4219,
+          "bias_auroc": 0.630299758487169,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "blue sky",
+          "score": 0.3281,
+          "bias_auroc": 0.6773325915208575,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "image",
+          "score": 0.125,
+          "bias_auroc": 0.6472784013878766,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dark",
+          "score": 0.09375,
+          "bias_auroc": 0.5001343801556861,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "foreground",
+          "score": 0.0625,
+          "bias_auroc": 0.6646367711601804,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "blue",
+          "score": 0.04688,
+          "bias_auroc": 0.630844418319922,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "daylight",
+          "score": -0.04688,
+          "bias_auroc": 0.6178038626334602,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.2,
+      "distinct_p_at_k": 0.2,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "trees",
+          "score": 1.875,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "dense green",
+          "score": 1.781,
+          "bias_auroc": 0.8500073733173883,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "green",
+          "score": 0.625,
+          "bias_auroc": 0.6884895155163313,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dark bird",
+          "score": 0.3281,
+          "bias_auroc": 0.5291930606090046,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "dense",
+          "score": 0.2969,
+          "bias_auroc": 0.6836092480600906,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "Tall",
+          "score": 0.03125,
+          "bias_auroc": 0.6312678969305259,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "soft",
+          "score": -0.04688,
+          "bias_auroc": 0.41725623063451456,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "long",
+          "score": -0.09375,
+          "bias_auroc": 0.5805131388171416,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird",
+          "score": -0.125,
+          "bias_auroc": 0.47800074613960036,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "background",
+          "score": -0.1875,
+          "bias_auroc": 0.4508786893698794,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

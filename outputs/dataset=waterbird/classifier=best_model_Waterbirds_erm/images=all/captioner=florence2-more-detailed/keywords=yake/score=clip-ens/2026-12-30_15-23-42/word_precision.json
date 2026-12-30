@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=yake/score=clip-ens/2026-12-30_15-23-42",
+  "score": "clip-ens",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.3,
+      "distinct_p_at_k": 0.3,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.031,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.3125,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "shows",
+          "score": 0.4219,
+          "bias_auroc": 0.5648117781941433,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "black",
+          "score": 0.3281,
+          "bias_auroc": 0.5368577142661857,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "white",
+          "score": 0.2812,
+          "bias_auroc": 0.5464882851630755,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "image shows",
+          "score": 0.2188,
+          "bias_auroc": 0.5964951954092089,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "image",
+          "score": 0.1875,
+          "bias_auroc": 0.6472784013878766,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.1875,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "blue",
+          "score": 0.1562,
+          "bias_auroc": 0.630844418319922,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "wings spread",
+          "score": 0.1094,
+          "bias_auroc": 0.46467201925775414,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.1,
+      "distinct_p_at_k": 0.1,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "trees",
+          "score": 2.016,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "small bird",
+          "score": 0.8906,
+          "bias_auroc": 0.5723870808681116,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird perched",
+          "score": 0.2812,
+          "bias_auroc": 0.6239778343038976,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "side",
+          "score": -0.03125,
+          "bias_auroc": 0.5402413840562532,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "black",
+          "score": -0.0781,
+          "bias_auroc": 0.46314228573381444,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird",
+          "score": -0.1562,
+          "bias_auroc": 0.47800074613960036,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "facing",
+          "score": -0.1562,
+          "bias_auroc": 0.4748626571208678,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird is facing",
+          "score": -0.1719,
+          "bias_auroc": 0.4302590105287217,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "background",
+          "score": -0.2031,
+          "bias_auroc": 0.4508786893698794,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "body",
+          "score": -0.2344,
+          "bias_auroc": 0.4162413200720983,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

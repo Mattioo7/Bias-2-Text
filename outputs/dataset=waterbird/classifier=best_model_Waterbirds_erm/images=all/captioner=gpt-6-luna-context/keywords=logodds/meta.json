@@ -1,0 +1,15 @@
+{
+  "keyword_extraction_model": "logodds",
+  "params": {
+    "spacy": "3.8.21",
+    "spacy_model": "en_core_web_sm 3.8.0",
+    "num_keywords": 20,
+    "prior": "size = phrases in the wrong captions, split by the share in wrong + correct"
+  },
+  "captions_sha256": {
+    "wrong_0": "e342699588d4361bce20033bb53b2e2768c9bdda0818f3441a29313e86d5d67c",
+    "wrong_1": "f5821cd1c911da839921e038fb64449e3c3ca4ac57f603a82c5fe7ac1cb739b6",
+    "correct_0": "b2212b2f151c1e78f8ab4f9c3e2867daafceadab9ff757f562d38bdd561970d5",
+    "correct_1": "54658f58830ad7e7086fd606a801782baa7caa5a9d1d6caa0fac2e9a1b406941"
+  }
+}

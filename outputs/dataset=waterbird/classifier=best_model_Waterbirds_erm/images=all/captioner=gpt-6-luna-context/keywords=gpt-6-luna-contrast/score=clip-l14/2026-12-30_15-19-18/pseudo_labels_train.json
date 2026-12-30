@@ -1,0 +1,71 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna-context/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-19-18",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "dense bamboo",
+          "bamboo grove",
+          "tall bamboo stalks",
+          "forest floor",
+          "woodland"
+        ],
+        "water": [
+          "surreal"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9525614015462252,
+          "balanced_accuracy": 0.8746022571904443,
+          "tpr": 0.8586956521739131,
+          "tnr": 0.8905088622069754,
+          "predicted_positive_share": 0.14693101575230852,
+          "auroc_ci95": [
+            0.9382860858378702,
+            0.9662075145424716
+          ],
+          "balanced_accuracy_ci95": [
+            0.848142494468889,
+            0.9000787717204862
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9409041762400324,
+          "balanced_accuracy": 0.8399361400189215,
+          "tpr": 0.7678571428571429,
+          "tnr": 0.9120151371807,
+          "predicted_positive_share": 0.12219227313566937,
+          "auroc_ci95": [
+            0.917495607514529,
+            0.9617629916204892
+          ],
+          "balanced_accuracy_ci95": [
+            0.785868022705771,
+            0.8911660359508041
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

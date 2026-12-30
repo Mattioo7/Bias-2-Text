@@ -1,0 +1,364 @@
+  done      waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/clip            [scoring]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/clip-l14        [scoring]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/clip-ens        [scoring]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/vqa/gpt-6-luna  [scoring]
+
+  done: 1, pending: 3
+
+######################################################################
+# [1/3] waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/clip-l14
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           clipcap
+keyword_extraction_model   yake
+score                      clip-l14
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP-L14 score, yake keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=clipcap/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=clipcap/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Keywords "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/keywords.json" loaded
+
+============================================================
+STEP 5/5: Calculate CLIP-L14 score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/"
+Loading the scorer model (CLIP ViT-L/14)...
+Loaded in 5.0 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 23%|██▎       | 23/100 [00:00<00:00, 219.02img/s] 71%|███████   | 71/100 [00:00<00:00, 314.94img/s]100%|██████████| 100/100 [00:00<00:00, 206.17img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  5%|▌         | 43/833 [00:00<00:01, 417.20img/s] 10%|█         | 85/833 [00:00<00:01, 395.77img/s] 16%|█▌        | 134/833 [00:00<00:01, 416.99img/s] 23%|██▎       | 194/833 [00:00<00:01, 480.10img/s] 29%|██▉       | 243/833 [00:00<00:01, 472.87img/s] 35%|███▍      | 291/833 [00:02<00:09, 56.61img/s]  42%|████▏     | 347/833 [00:03<00:05, 82.87img/s] 47%|████▋     | 388/833 [00:03<00:04, 105.40img/s] 52%|█████▏    | 436/833 [00:03<00:02, 139.17img/s] 58%|█████▊    | 484/833 [00:03<00:01, 175.00img/s] 63%|██████▎   | 526/833 [00:03<00:01, 208.00img/s] 70%|███████   | 584/833 [00:03<00:00, 266.70img/s] 77%|███████▋  | 638/833 [00:03<00:00, 317.97img/s] 82%|████████▏ | 687/833 [00:03<00:00, 333.91img/s] 88%|████████▊ | 733/833 [00:03<00:00, 361.59img/s] 94%|█████████▎| 779/833 [00:05<00:00, 73.88img/s] 100%|██████████| 833/833 [00:07<00:00, 106.32img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 60%|██████    | 36/60 [00:00<00:00, 287.59img/s]100%|██████████| 60/60 [00:00<00:00, 387.86img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s] 17%|█▋        | 34/206 [00:00<00:00, 250.60img/s] 44%|████▍     | 91/206 [00:00<00:00, 322.53img/s] 72%|███████▏  | 149/206 [00:00<00:00, 383.30img/s]100%|██████████| 206/206 [00:00<00:00, 436.69img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword                  Score     AUROC      Acc.  Bias
+------------------  ----------  --------  --------  ------
+seagull              3.09375    0.773481  0.5625    S
+seagull flies        3.08594    0.744694  0.666667  S
+beach                2.44531    0.719562  0.736842  S
+water                1.50781    0.67539   0.682927  S
+lake                 1.25       0.640858  0.777778  S
+rocks                0.9375     0.602599  0.769231  S
+sky                  0.390625   0.564706  0.733333  S
+city                 0.226562   0.544436  0.571429  S
+dog                  0.117188   0.523649  0.333333  S
+pond                 0.0234375  0.497863  0.9       S
+person              -0.273438   0.463061  0.802817
+species in flight   -0.453125   0.473193  0.75
+tail                -0.460938   0.428217  0
+bird flies          -0.46875    0.482527  0.714286
+biological species  -0.5        0.412689  0.939271
+biological          -0.523438   0.40967   0.939516
+species             -0.59375    0.398349  0.939394
+flies               -0.671875   0.440006  0.545455
+bird                -0.859375   0.424376  0.932624
+bird sits           -0.875      0.418559  0
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Keyword                  Score     AUROC      Acc.  Bias
+------------------  ----------  --------  --------  ------
+bamboo forest        3.60938    0.733576  0.2       S
+bamboo               2.84375    0.713471  0.2       S
+forest               2.26562    0.752306  0.333333  S
+woods                2.23438    0.740736  0.636364  S
+trees                1.97656    0.72318   0.333333  S
+rainforest           1.96875    0.70801   0         S
+tree                 1.78125    0.715089  0.52381   S
+garden               1.74219    0.711893  0.125     S
+bird of paradise     1.15625    0.629207  0         S
+wild                 0.53125    0.581917  0.785714  S
+bird of prey         0.359375   0.552589  0.75      S
+biological           0.171875   0.520348  0.738462  S
+species of bird      0.15625    0.533819  0.5       S
+biological species   0.03125    0.49195   0.736434  S
+prey                 0.015625   0.510963  0.764706  S
+paradise             0.0078125  0.493892  0         S
+bird                -0.09375    0.498261  0.676923
+species             -0.171875   0.458495  0.736434
+person              -0.234375   0.459506  0.684211
+rocks               -0.953125   0.380987  0.714286
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/similarities_waterbird.csv.gz
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          1m 44s  (1199 images, 1m 26s / 1000; cache)
+  keywords             0.0 s  (160 images, 0.2 s / 1000; cache)
+  scoring             13.2 s  (1199 images, 11.0 s / 1000; this run)
+  method total         2m 4s  (1m 43s / 1000 val images)
+  startup              7.0 s  (library imports; not in the method total)
+  model loading        5.0 s  (scorer 5.0 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-l14/2026-12-27_16-16-56/timing.json"
+
+B2T finished in 0h 0m 26s (without the time at the config prompt)
+
+######################################################################
+# [2/3] waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/clip-ens
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           clipcap
+keyword_extraction_model   yake
+score                      clip-ens
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP-ENS score, yake keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=clipcap/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=clipcap/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Keywords "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/keywords.json" loaded
+
+============================================================
+STEP 5/5: Calculate CLIP-ENS score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/"
+Loading the scorer model (CLIP ViT-B/32)...
+Loaded in 1.8 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 39%|███▉      | 39/100 [00:00<00:00, 386.75img/s]100%|██████████| 100/100 [00:00<00:00, 324.38img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  3%|▎         | 25/833 [00:00<00:03, 219.20img/s] 11%|█         | 93/833 [00:00<00:01, 463.73img/s] 19%|█▊        | 155/833 [00:00<00:01, 515.05img/s] 25%|██▍       | 208/833 [00:00<00:01, 498.17img/s] 33%|███▎      | 275/833 [00:00<00:01, 506.61img/s] 41%|████      | 340/833 [00:00<00:00, 531.02img/s] 48%|████▊     | 400/833 [00:00<00:00, 551.50img/s] 55%|█████▍    | 456/833 [00:00<00:00, 519.97img/s] 63%|██████▎   | 528/833 [00:01<00:00, 565.31img/s] 70%|███████   | 587/833 [00:01<00:00, 572.35img/s] 77%|███████▋  | 645/833 [00:01<00:00, 566.33img/s] 84%|████████▍ | 702/833 [00:01<00:00, 540.53img/s] 91%|█████████ | 758/833 [00:01<00:00, 523.10img/s] 98%|█████████▊| 816/833 [00:01<00:00, 533.10img/s]100%|██████████| 833/833 [00:01<00:00, 501.49img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 67%|██████▋   | 40/60 [00:00<00:00, 398.91img/s]100%|██████████| 60/60 [00:00<00:00, 386.41img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s]  9%|▊         | 18/206 [00:00<00:01, 153.77img/s] 33%|███▎      | 68/206 [00:00<00:00, 316.45img/s] 51%|█████     | 105/206 [00:00<00:00, 317.54img/s] 72%|███████▏  | 148/206 [00:00<00:00, 351.20img/s] 94%|█████████▎| 193/206 [00:00<00:00, 367.65img/s]100%|██████████| 206/206 [00:00<00:00, 337.78img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword                 Score     AUROC      Acc.  Bias
+------------------  ---------  --------  --------  ------
+seagull flies        2.70312   0.714262  0.666667  S
+beach                2.67188   0.738481  0.736842  S
+seagull              2.10938   0.692191  0.5625    S
+water                1.3125    0.700216  0.682927  S
+lake                 1.15625   0.656549  0.777778  S
+rocks                1.03125   0.649148  0.769231  S
+dog                  0.375     0.542185  0.333333  S
+city                 0.21875   0.545564  0.571429  S
+sky                  0.1875    0.537683  0.733333  S
+person               0.046875  0.497185  0.802817  S
+flies               -0.078125  0.486783  0.545455
+tail                -0.140625  0.468553  0
+species in flight   -0.25      0.475576  0.75
+biological          -0.40625   0.423517  0.939516
+pond                -0.515625  0.434928  0.9
+biological species  -0.578125  0.396537  0.939271
+bird flies          -0.671875  0.45383   0.714286
+species             -0.75      0.362239  0.939394
+bird                -1.35938   0.362251  0.932624
+bird sits           -1.5625    0.322491  0
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Keyword                 Score     AUROC      Acc.  Bias
+------------------  ---------  --------  --------  ------
+bamboo forest        3.9375    0.753155  0.2       S
+bamboo               2.59375   0.713592  0.2       S
+rainforest           2.0625    0.720752  0         S
+trees                2.01562   0.733091  0.333333  S
+forest               1.96875   0.730583  0.333333  S
+tree                 1.67188   0.702913  0.52381   S
+garden               1.625     0.73216   0.125     S
+woods                1.625     0.702306  0.636364  S
+bird of paradise     1.28125   0.642476  0         S
+species              0.28125   0.562783  0.736434  S
+wild                 0.21875   0.559992  0.785714  S
+biological species   0.203125  0.534102  0.736434  S
+prey                 0.1875    0.536044  0.764706  S
+bird of prey         0.140625  0.520348  0.75      S
+species of bird      0.09375   0.523261  0.5       S
+biological          -0.109375  0.46428   0.738462
+bird                -0.15625   0.48034   0.676923
+paradise            -0.421875  0.427144  0
+person              -0.46875   0.40805   0.684211
+rocks               -0.484375  0.436084  0.714286
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/similarities_waterbird.csv.gz
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          1m 44s  (1199 images, 1m 26s / 1000; cache)
+  keywords             0.0 s  (160 images, 0.2 s / 1000; cache)
+  scoring              3.9 s  (1199 images, 3.2 s / 1000; this run)
+  method total        1m 55s  (1m 36s / 1000 val images)
+  startup              8.4 s  (library imports; not in the method total)
+  model loading        1.8 s  (scorer 1.8 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=clip-ens/2026-12-27_16-17-25/timing.json"
+
+B2T finished in 0h 0m 15s (without the time at the config prompt)
+
+######################################################################
+# [3/3] waterbird/best_model_Waterbirds_erm/n=all/clipcap/yake/vqa/gpt-6-luna
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           clipcap
+keyword_extraction_model   yake
+score                      vqa
+vqa_model                  gpt-6-luna
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 160 of 1199 images (VQA score, yake keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=clipcap/meta.json"
+160 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=clipcap/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Keywords "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/keywords.json" loaded
+
+============================================================
+STEP 5/5: Calculate VQA score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=vqa/vqa=gpt-6-luna/2026-12-27_16-17-39/"
+
+Calculate VQA score for class 0
+Processing images:   0%|          | 0/833 [00:00<?, ?it/s]Processing images:   0%|          | 1/833 [00:02<39:27,  2.85s/it]Processing images:   0%|          | 2/833 [00:03<17:55,  1.29s/it]Processing images:   0%|          | 4/833 [00:03<07:25,  1.86it/s]Processing images:   1%|          | 9/833 [00:03<03:05,  4.45it/s]Processing images:   1%|▏         | 11/833 [00:04<03:01,  4.53it/s]Processing images:   2%|▏         | 14/833 [00:04<02:28,  5.51it/s]Processing images:   2%|▏         | 18/833 [00:04<01:40,  8.10it/s]Processing images:   2%|▏         | 20/833 [00:04<01:46,  7.61it/s]Processing images:   3%|▎         | 22/833 [00:05<01:42,  7.90it/s]Processing images:   3%|▎         | 24/833 [00:05<01:37,  8.28it/s]Processing images:   3%|▎         | 26/833 [00:05<01:27,  9.26it/s]Processing images:   3%|▎         | 28/833 [00:05<01:48,  7.42it/s]Processing images:   4%|▎         | 30/833 [00:06<01:31,  8.82it/s]Processing images:   4%|▍         | 32/833 [00:06<02:22,  5.62it/s]Processing images:   4%|▍         | 36/833 [00:06<01:31,  8.72it/s]Processing images:   5%|▍         | 38/833 [00:07<01:27,  9.04it/s]Processing images:   5%|▍         | 41/833 [00:07<01:21,  9.74it/s]Processing images:   5%|▌         | 43/833 [00:07<01:56,  6.80it/s]Processing images:   6%|▌         | 47/833 [00:08<01:51,  7.03it/s]Processing images:   6%|▌         | 51/833 [00:08<01:25,  9.17it/s]Processing images:   6%|▋         | 53/833 [00:09<02:19,  5.58it/s]Processing images:   7%|▋         | 59/833 [00:10<01:48,  7.12it/s]Processing images:   8%|▊         | 64/833 [00:10<01:37,  7.86it/s]Processing images:   8%|▊         | 70/833 [00:10<01:17,  9.87it/s]Processing images:   9%|▊         | 72/833 [00:11<01:29,  8.54it/s]Processing images:   9%|▉         | 73/833 [00:11<01:32,  8.20it/s]Processing images:   9%|▉         | 76/833 [00:13<03:25,  3.69it/s]Processing images:  11%|█         | 92/833 [00:13<01:10, 10.54it/s]Processing images:  11%|█▏        | 95/833 [00:14<01:15,  9.76it/s]Processing images:  12%|█▏        | 97/833 [00:14<01:10, 10.45it/s]Processing images:  12%|█▏        | 99/833 [00:14<01:13,  9.92it/s]Processing images:  12%|█▏        | 101/833 [00:14<01:29,  8.18it/s]Processing images:  12%|█▏        | 103/833 [00:15<01:33,  7.80it/s]Processing images:  13%|█▎        | 108/833 [00:15<01:38,  7.33it/s]Processing images:  13%|█▎        | 111/833 [00:16<01:22,  8.72it/s]Processing images:  14%|█▍        | 116/833 [00:16<01:04, 11.07it/s]Processing images:  14%|█▍        | 118/833 [00:16<01:31,  7.79it/s]Processing images:  14%|█▍        | 120/833 [00:17<01:33,  7.63it/s]Processing images:  15%|█▌        | 125/833 [00:17<01:25,  8.28it/s]Processing images:  15%|█▌        | 127/833 [00:18<01:39,  7.08it/s]Processing images:  16%|█▌        | 130/833 [00:18<01:18,  9.01it/s]Processing images:  16%|█▌        | 132/833 [00:19<02:12,  5.30it/s]Processing images:  16%|█▋        | 137/833 [00:19<01:27,  7.93it/s]Processing images:  17%|█▋        | 140/833 [00:19<01:22,  8.42it/s]Processing images:  17%|█▋        | 142/833 [00:20<01:18,  8.79it/s]Processing images:  17%|█▋        | 145/833 [00:20<01:06, 10.30it/s]Processing images:  18%|█▊        | 147/833 [00:20<01:10,  9.77it/s]Processing images:  18%|█▊        | 149/833 [00:20<01:29,  7.67it/s]Processing images:  18%|█▊        | 152/833 [00:21<01:37,  7.00it/s]Processing images:  19%|█▊        | 156/833 [00:21<01:24,  8.03it/s]Processing images:  19%|█▉        | 157/833 [00:21<01:23,  8.06it/s]Processing images:  19%|█▉        | 160/833 [00:22<01:12,  9.34it/s]Processing images:  19%|█▉        | 162/833 [00:22<01:29,  7.49it/s]Processing images:  20%|█▉        | 164/833 [00:23<01:57,  5.67it/s]Processing images:  20%|██        | 168/833 [00:24<03:16,  3.38it/s]Processing images:  22%|██▏       | 181/833 [00:25<01:34,  6.90it/s]Processing images:  23%|██▎       | 188/833 [00:26<01:08,  9.47it/s]Processing images:  23%|██▎       | 190/833 [00:26<01:15,  8.51it/s]Processing images:  23%|██▎       | 194/833 [00:28<02:34,  4.14it/s]Processing images:  25%|██▌       | 210/833 [00:29<01:07,  9.21it/s]Processing images:  26%|██▌       | 214/833 [00:29<01:07,  9.16it/s]Processing images:  26%|██▌       | 216/833 [00:31<02:06,  4.87it/s]Processing images:  28%|██▊       | 231/833 [00:31<01:01,  9.75it/s]Processing images:  28%|██▊       | 234/833 [00:32<01:03,  9.45it/s]Processing images:  28%|██▊       | 237/833 [00:34<02:19,  4.28it/s]Processing images:  31%|███       | 255/833 [00:35<01:06,  8.66it/s]Processing images:  31%|███       | 259/833 [00:35<01:01,  9.40it/s]Processing images:  31%|███▏      | 261/833 [00:36<01:09,  8.25it/s]Processing images:  32%|███▏      | 264/833 [00:36<01:02,  9.12it/s]Processing images:  32%|███▏      | 266/833 [00:36<00:58,  9.65it/s]Processing images:  32%|███▏      | 268/833 [00:36<01:09,  8.09it/s]Processing images:  32%|███▏      | 270/833 [00:37<01:12,  7.74it/s]Processing images:  33%|███▎      | 272/833 [00:38<01:53,  4.95it/s]Processing images:  33%|███▎      | 278/833 [00:38<01:13,  7.59it/s]Processing images:  34%|███▍      | 282/833 [00:38<01:05,  8.38it/s]Processing images:  34%|███▍      | 284/833 [00:39<01:10,  7.78it/s]Processing images:  35%|███▍      | 288/833 [00:39<00:55,  9.75it/s]Processing images:  35%|███▍      | 290/833 [00:39<01:11,  7.59it/s]Processing images:  35%|███▌      | 293/833 [00:40<00:59,  9.07it/s]Processing images:  35%|███▌      | 295/833 [00:40<01:06,  8.09it/s]Processing images:  36%|███▌      | 298/833 [00:40<00:54,  9.79it/s]Processing images:  36%|███▌      | 300/833 [00:42<02:49,  3.14it/s]Processing images:  37%|███▋      | 308/833 [00:43<01:42,  5.13it/s]Processing images:  38%|███▊      | 320/833 [00:44<01:00,  8.48it/s]Processing images:  39%|███▉      | 326/833 [00:44<00:51,  9.81it/s]Processing images:  39%|███▉      | 328/833 [00:44<00:55,  9.02it/s]Processing images:  40%|███▉      | 330/833 [00:45<00:56,  8.90it/s]Processing images:  40%|███▉      | 332/833 [00:45<00:52,  9.59it/s]Processing images:  40%|████      | 334/833 [00:45<00:49, 10.18it/s]Processing images:  40%|████      | 336/833 [00:45<01:01,  8.07it/s]Processing images:  40%|████      | 337/833 [00:45<01:06,  7.46it/s]Processing images:  41%|████      | 340/833 [00:46<00:54,  9.09it/s]Processing images:  41%|████      | 342/833 [00:46<00:51,  9.57it/s]Processing images:  41%|████▏     | 344/833 [00:47<01:31,  5.35it/s]Processing images:  42%|████▏     | 349/833 [00:48<02:13,  3.62it/s]Processing images:  42%|████▏     | 351/833 [00:49<01:55,  4.16it/s]Processing images:  44%|████▎     | 363/833 [00:49<00:44, 10.51it/s]Processing images:  44%|████▍     | 366/833 [00:51<01:37,  4.79it/s]Processing images:  46%|████▌     | 381/833 [00:51<00:44, 10.19it/s]Processing images:  46%|████▌     | 384/833 [00:52<00:44, 10.07it/s]Processing images:  46%|████▋     | 387/833 [00:54<01:24,  5.25it/s]Processing images:  48%|████▊     | 400/833 [00:56<01:17,  5.57it/s]Processing images:  50%|████▉     | 416/833 [00:56<00:44,  9.44it/s]Processing images:  50%|█████     | 419/833 [00:56<00:43,  9.45it/s]Processing images:  51%|█████     | 421/833 [00:57<00:45,  9.10it/s]Processing images:  51%|█████     | 424/833 [00:57<00:42,  9.54it/s]Processing images:  51%|█████     | 426/833 [00:57<00:47,  8.57it/s]Processing images:  52%|█████▏    | 429/833 [00:57<00:40,  9.87it/s]Processing images:  52%|█████▏    | 431/833 [00:58<00:38, 10.33it/s]Processing images:  52%|█████▏    | 433/833 [00:59<01:12,  5.50it/s]Processing images:  53%|█████▎    | 438/833 [01:05<04:07,  1.60it/s]Processing images:  57%|█████▋    | 475/833 [01:05<00:45,  7.92it/s]Processing images:  58%|█████▊    | 485/833 [01:05<00:34, 10.10it/s]Processing images:  59%|█████▉    | 490/833 [01:08<00:53,  6.41it/s]Processing images:  61%|██████    | 507/833 [01:08<00:31, 10.27it/s]Processing images:  61%|██████▏   | 512/833 [01:09<00:32, 10.02it/s]Processing images:  62%|██████▏   | 516/833 [01:10<00:38,  8.31it/s]Processing images:  63%|██████▎   | 522/833 [01:10<00:36,  8.62it/s]Processing images:  63%|██████▎   | 526/833 [01:11<00:32,  9.48it/s]Processing images:  63%|██████▎   | 528/833 [01:11<00:30,  9.90it/s]Processing images:  64%|██████▎   | 530/833 [01:11<00:32,  9.31it/s]Processing images:  64%|██████▍   | 533/833 [01:11<00:28, 10.40it/s]Processing images:  64%|██████▍   | 535/833 [01:12<00:38,  7.73it/s]Processing images:  65%|██████▍   | 538/833 [01:12<00:34,  8.63it/s]Processing images:  65%|██████▍   | 540/833 [01:12<00:32,  9.02it/s]Processing images:  65%|██████▌   | 542/833 [01:12<00:36,  7.95it/s]Processing images:  65%|██████▌   | 545/833 [01:13<00:29,  9.87it/s]Processing images:  66%|██████▌   | 547/833 [01:13<00:40,  7.14it/s]Processing images:  66%|██████▌   | 550/833 [01:14<00:42,  6.66it/s]Processing images:  67%|██████▋   | 555/833 [01:14<00:27, 10.02it/s]Processing images:  67%|██████▋   | 557/833 [01:16<01:15,  3.65it/s]Processing images:  68%|██████▊   | 570/833 [01:16<00:26,  9.94it/s]Processing images:  69%|██████▉   | 575/833 [01:17<00:28,  8.94it/s]Processing images:  70%|██████▉   | 579/833 [01:17<00:26,  9.48it/s]Processing images:  70%|██████▉   | 582/833 [01:17<00:26,  9.51it/s]Processing images:  70%|███████   | 585/833 [01:18<00:29,  8.35it/s]Processing images:  70%|███████   | 587/833 [01:18<00:29,  8.41it/s]Processing images:  71%|███████   | 589/833 [01:19<00:48,  5.06it/s]Processing images:  71%|███████▏  | 594/833 [01:19<00:33,  7.03it/s]Processing images:  72%|███████▏  | 600/833 [01:20<00:24,  9.51it/s]Processing images:  72%|███████▏  | 602/833 [01:20<00:24,  9.32it/s]Processing images:  73%|███████▎  | 604/833 [01:20<00:32,  7.12it/s]Processing images:  73%|███████▎  | 608/833 [01:21<00:25,  8.69it/s]Processing images:  73%|███████▎  | 610/833 [01:21<00:25,  8.66it/s]Processing images:  73%|███████▎  | 612/833 [01:21<00:27,  8.05it/s]Processing images:  74%|███████▎  | 614/833 [01:24<01:20,  2.73it/s]Processing images:  75%|███████▍  | 623/833 [01:28<01:28,  2.38it/s]Processing images:  79%|███████▉  | 657/833 [01:28<00:17,  9.96it/s]Processing images:  80%|████████  | 667/833 [01:29<00:17,  9.24it/s]Processing images:  81%|████████  | 674/833 [01:30<00:17,  8.89it/s]Processing images:  82%|████████▏ | 680/833 [01:31<00:18,  8.34it/s]Processing images:  82%|████████▏ | 684/833 [01:31<00:18,  8.09it/s]Processing images:  82%|████████▏ | 687/833 [01:38<01:01,  2.37it/s]Processing images:  88%|████████▊ | 731/833 [01:38<00:11,  9.23it/s]Processing images:  89%|████████▉ | 741/833 [01:39<00:10,  9.06it/s]Processing images:  90%|████████▉ | 748/833 [01:40<00:09,  8.88it/s]Processing images:  91%|█████████ | 754/833 [01:43<00:13,  6.00it/s]Processing images:  92%|█████████▏| 768/833 [01:43<00:07,  9.08it/s]Processing images:  93%|█████████▎| 775/833 [01:44<00:06,  9.09it/s]Processing images:  94%|█████████▎| 780/833 [01:44<00:06,  8.80it/s]Processing images:  94%|█████████▍| 784/833 [01:45<00:05,  8.99it/s]Processing images:  94%|█████████▍| 787/833 [01:46<00:05,  7.77it/s]Processing images:  95%|█████████▍| 790/833 [01:46<00:04,  8.84it/s]Processing images:  95%|█████████▌| 793/833 [01:46<00:05,  7.24it/s]Processing images:  96%|█████████▌| 796/833 [01:46<00:04,  8.55it/s]Processing images:  96%|█████████▌| 798/833 [01:47<00:03,  9.17it/s]Processing images:  96%|█████████▌| 800/833 [01:47<00:04,  7.61it/s]Processing images:  96%|█████████▋| 802/833 [01:47<00:03,  8.69it/s]Processing images:  97%|█████████▋| 804/833 [01:47<00:03,  8.51it/s]Processing images:  97%|█████████▋| 806/833 [01:50<00:10,  2.65it/s]Processing images:  99%|█████████▊| 822/833 [01:50<00:01,  8.46it/s]Processing images:  99%|█████████▉| 827/833 [01:51<00:00,  8.95it/s]Processing images: 100%|█████████▉| 829/833 [01:51<00:00,  8.58it/s]Processing images: 100%|█████████▉| 831/833 [01:51<00:00,  9.13it/s]Processing images: 100%|██████████| 833/833 [01:51<00:00, 10.10it/s]Processing images: 100%|██████████| 833/833 [01:51<00:00,  7.46it/s]
+Processing images:   0%|          | 0/100 [00:00<?, ?it/s]Processing images:   1%|          | 1/100 [00:01<01:42,  1.04s/it]Processing images:   4%|▍         | 4/100 [00:01<00:22,  4.30it/s]Processing images:   9%|▉         | 9/100 [00:01<00:14,  6.26it/s]Processing images:  11%|█         | 11/100 [00:02<00:14,  6.02it/s]Processing images:  15%|█▌        | 15/100 [00:03<00:16,  5.12it/s]Processing images:  24%|██▍       | 24/100 [00:03<00:09,  8.13it/s]Processing images:  26%|██▌       | 26/100 [00:03<00:08,  8.57it/s]Processing images:  28%|██▊       | 28/100 [00:04<00:08,  8.11it/s]Processing images:  32%|███▏      | 32/100 [00:04<00:08,  8.22it/s]Processing images:  34%|███▍      | 34/100 [00:04<00:08,  7.84it/s]Processing images:  35%|███▌      | 35/100 [00:05<00:09,  7.00it/s]Processing images:  40%|████      | 40/100 [00:05<00:06,  9.03it/s]Processing images:  41%|████      | 41/100 [00:05<00:06,  8.84it/s]Processing images:  43%|████▎     | 43/100 [00:05<00:05,  9.64it/s]Processing images:  44%|████▍     | 44/100 [00:06<00:06,  8.85it/s]Processing images:  46%|████▌     | 46/100 [00:06<00:06,  8.72it/s]Processing images:  48%|████▊     | 48/100 [00:06<00:06,  8.47it/s]Processing images:  49%|████▉     | 49/100 [00:07<00:11,  4.50it/s]Processing images:  56%|█████▌    | 56/100 [00:07<00:04,  9.74it/s]Processing images:  58%|█████▊    | 58/100 [00:09<00:12,  3.36it/s]Processing images:  68%|██████▊   | 68/100 [00:10<00:06,  4.89it/s]Processing images:  82%|████████▏ | 82/100 [00:11<00:01,  9.62it/s]Processing images:  85%|████████▌ | 85/100 [00:11<00:01, 10.33it/s]Processing images:  88%|████████▊ | 88/100 [00:12<00:01,  8.23it/s]Processing images:  91%|█████████ | 91/100 [00:12<00:01,  8.40it/s]Processing images:  94%|█████████▍| 94/100 [00:12<00:00,  9.30it/s]Processing images:  96%|█████████▌| 96/100 [00:12<00:00,  9.97it/s]Processing images:  98%|█████████▊| 98/100 [00:13<00:00,  8.73it/s]Processing images: 100%|██████████| 100/100 [00:13<00:00,  9.29it/s]Processing images: 100%|██████████| 100/100 [00:13<00:00,  7.51it/s]
+
+Calculate VQA score for class 1
+Processing images:   0%|          | 0/206 [00:00<?, ?it/s]Processing images:   0%|          | 1/206 [00:00<02:56,  1.16it/s]Processing images:   2%|▏         | 4/206 [00:01<00:42,  4.74it/s]Processing images:   4%|▍         | 9/206 [00:01<00:30,  6.46it/s]Processing images:   6%|▌         | 12/206 [00:02<00:28,  6.89it/s]Processing images:   6%|▋         | 13/206 [00:02<00:30,  6.32it/s]Processing images:   9%|▊         | 18/206 [00:02<00:21,  8.61it/s]Processing images:  11%|█         | 22/206 [00:02<00:15, 11.89it/s]Processing images:  12%|█▏        | 24/206 [00:03<00:17, 10.55it/s]Processing images:  13%|█▎        | 26/206 [00:03<00:23,  7.59it/s]Processing images:  14%|█▎        | 28/206 [00:03<00:20,  8.62it/s]Processing images:  15%|█▍        | 30/206 [00:03<00:17,  9.88it/s]Processing images:  16%|█▌        | 32/206 [00:04<00:22,  7.67it/s]Processing images:  17%|█▋        | 34/206 [00:04<00:23,  7.41it/s]Processing images:  17%|█▋        | 36/206 [00:04<00:19,  8.92it/s]Processing images:  18%|█▊        | 38/206 [00:04<00:17,  9.72it/s]Processing images:  19%|█▉        | 40/206 [00:05<00:20,  8.29it/s]Processing images:  20%|██        | 42/206 [00:05<00:21,  7.73it/s]Processing images:  21%|██▏       | 44/206 [00:05<00:22,  7.32it/s]Processing images:  22%|██▏       | 46/206 [00:06<00:25,  6.30it/s]Processing images:  24%|██▍       | 50/206 [00:06<00:16,  9.64it/s]Processing images:  25%|██▌       | 52/206 [00:06<00:15,  9.82it/s]Processing images:  26%|██▌       | 54/206 [00:07<00:26,  5.73it/s]Processing images:  29%|██▊       | 59/206 [00:07<00:19,  7.73it/s]Processing images:  30%|██▉       | 61/206 [00:08<00:28,  5.11it/s]Processing images:  33%|███▎      | 69/206 [00:09<00:17,  7.86it/s]Processing images:  35%|███▍      | 72/206 [00:09<00:18,  7.24it/s]Processing images:  36%|███▌      | 74/206 [00:09<00:16,  7.96it/s]Processing images:  38%|███▊      | 78/206 [00:10<00:13,  9.76it/s]Processing images:  39%|███▉      | 80/206 [00:10<00:12, 10.03it/s]Processing images:  40%|███▉      | 82/206 [00:10<00:14,  8.39it/s]Processing images:  41%|████      | 84/206 [00:10<00:14,  8.15it/s]Processing images:  42%|████▏     | 87/206 [00:11<00:12,  9.61it/s]Processing images:  43%|████▎     | 89/206 [00:11<00:14,  7.94it/s]Processing images:  44%|████▍     | 91/206 [00:11<00:13,  8.33it/s]Processing images:  45%|████▍     | 92/206 [00:11<00:16,  7.11it/s]Processing images:  46%|████▌     | 95/206 [00:12<00:12,  9.05it/s]Processing images:  47%|████▋     | 97/206 [00:12<00:12,  8.42it/s]Processing images:  48%|████▊     | 99/206 [00:12<00:11,  9.53it/s]Processing images:  49%|████▉     | 101/206 [00:13<00:18,  5.63it/s]Processing images:  51%|█████▏    | 106/206 [00:13<00:11,  8.74it/s]Processing images:  52%|█████▏    | 108/206 [00:13<00:11,  8.63it/s]Processing images:  53%|█████▎    | 110/206 [00:14<00:16,  5.90it/s]Processing images:  54%|█████▍    | 112/206 [00:16<00:31,  2.99it/s]Processing images:  60%|█████▉    | 123/206 [00:16<00:12,  6.46it/s]Processing images:  60%|██████    | 124/206 [00:17<00:15,  5.25it/s]Processing images:  61%|██████    | 126/206 [00:18<00:19,  4.16it/s]Processing images:  68%|██████▊   | 140/206 [00:18<00:07,  9.39it/s]Processing images:  69%|██████▉   | 142/206 [00:19<00:07,  8.86it/s]Processing images:  70%|██████▉   | 144/206 [00:19<00:06,  9.04it/s]Processing images:  72%|███████▏  | 148/206 [00:19<00:05, 10.20it/s]Processing images:  73%|███████▎  | 150/206 [00:20<00:07,  7.19it/s]Processing images:  75%|███████▍  | 154/206 [00:20<00:06,  7.91it/s]Processing images:  76%|███████▌  | 157/206 [00:21<00:06,  7.31it/s]Processing images:  78%|███████▊  | 161/206 [00:21<00:05,  8.35it/s]Processing images:  80%|███████▉  | 164/206 [00:21<00:04, 10.13it/s]Processing images:  81%|████████  | 166/206 [00:21<00:04,  8.31it/s]Processing images:  82%|████████▏ | 168/206 [00:22<00:04,  8.10it/s]Processing images:  83%|████████▎ | 170/206 [00:22<00:04,  8.85it/s]Processing images:  84%|████████▍ | 173/206 [00:22<00:04,  7.63it/s]Processing images:  85%|████████▌ | 176/206 [00:23<00:03,  8.25it/s]Processing images:  86%|████████▌ | 177/206 [00:23<00:04,  7.13it/s]Processing images:  88%|████████▊ | 181/206 [00:23<00:02,  8.78it/s]Processing images:  89%|████████▉ | 183/206 [00:24<00:02,  8.07it/s]Processing images:  90%|████████▉ | 185/206 [00:24<00:02,  8.76it/s]Processing images:  90%|█████████ | 186/206 [00:24<00:03,  6.37it/s]Processing images:  92%|█████████▏| 189/206 [00:24<00:02,  8.22it/s]Processing images:  93%|█████████▎| 191/206 [00:25<00:02,  5.51it/s]Processing images:  95%|█████████▍| 195/206 [00:25<00:01,  7.17it/s]Processing images:  97%|█████████▋| 199/206 [00:26<00:00,  9.95it/s]Processing images:  98%|█████████▊| 201/206 [00:26<00:00,  7.06it/s]Processing images:  99%|█████████▉| 204/206 [00:26<00:00,  8.22it/s]Processing images: 100%|██████████| 206/206 [00:26<00:00,  7.67it/s]
+Processing images:   0%|          | 0/60 [00:00<?, ?it/s]Processing images:   2%|▏         | 1/60 [00:00<00:57,  1.03it/s]Processing images:   3%|▎         | 2/60 [00:01<00:36,  1.58it/s]Processing images:  15%|█▌        | 9/60 [00:01<00:07,  6.83it/s]Processing images:  17%|█▋        | 10/60 [00:02<00:08,  5.81it/s]Processing images:  23%|██▎       | 14/60 [00:02<00:04,  9.43it/s]Processing images:  27%|██▋       | 16/60 [00:02<00:04,  9.67it/s]Processing images:  30%|███       | 18/60 [00:02<00:06,  6.86it/s]Processing images:  33%|███▎      | 20/60 [00:03<00:06,  6.63it/s]Processing images:  38%|███▊      | 23/60 [00:03<00:04,  9.12it/s]Processing images:  42%|████▏     | 25/60 [00:04<00:06,  5.72it/s]Processing images:  50%|█████     | 30/60 [00:06<00:08,  3.51it/s]Processing images:  70%|███████   | 42/60 [00:06<00:02,  8.86it/s]Processing images:  78%|███████▊  | 47/60 [00:07<00:01,  8.00it/s]Processing images:  85%|████████▌ | 51/60 [00:07<00:01,  7.02it/s]Processing images:  92%|█████████▏| 55/60 [00:08<00:00,  8.41it/s]Processing images:  97%|█████████▋| 58/60 [00:08<00:00,  7.93it/s]Processing images: 100%|██████████| 60/60 [00:08<00:00,  8.23it/s]Processing images: 100%|██████████| 60/60 [00:08<00:00,  6.90it/s]
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=vqa/vqa=gpt-6-luna/2026-12-27_16-17-39/vqa_scores.csv
+
+OpenAI API usage in this run (new calls only, cached steps cost nothing):
+  vqa         gpt-6-luna      1199 requests, input 435,754 (cached 0), output 36,336 (reasoning 0), $0.0617 ($0.0515 / 1000 requests)
+              per request: input 363, output 30 tokens
+  total: $0.0617
+API usage stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=vqa/vqa=gpt-6-luna/2026-12-27_16-17-39/usage.json"
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          13.8 s  (160 images, 1m 26s / 1000; cache)
+  keywords             0.0 s  (160 images, 0.2 s / 1000; cache)
+  scoring             2m 41s  (1199 images, 2m 14s / 1000; this run)
+  method total         3m 2s  (2m 31s / 1000 val images)
+  startup              6.2 s  (library imports; not in the method total)
+  model loading        0.0 s  (none loaded; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=clipcap/keywords=yake/score=vqa/vqa=gpt-6-luna/2026-12-27_16-17-39/timing.json"
+
+B2T finished in 0h 2m 47s (without the time at the config prompt)
+
+======================================================================
+Finished 3, failed 0, not started 0 in 0h 3m 32s

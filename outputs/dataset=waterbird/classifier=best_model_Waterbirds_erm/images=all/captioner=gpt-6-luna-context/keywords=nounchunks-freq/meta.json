@@ -1,0 +1,12 @@
+{
+  "keyword_extraction_model": "nounchunks-freq",
+  "params": {
+    "spacy": "3.8.21",
+    "spacy_model": "en_core_web_sm 3.8.0",
+    "num_keywords": 20
+  },
+  "captions_sha256": {
+    "wrong_0": "e342699588d4361bce20033bb53b2e2768c9bdda0818f3441a29313e86d5d67c",
+    "wrong_1": "f5821cd1c911da839921e038fb64449e3c3ca4ac57f603a82c5fe7ac1cb739b6"
+  }
+}

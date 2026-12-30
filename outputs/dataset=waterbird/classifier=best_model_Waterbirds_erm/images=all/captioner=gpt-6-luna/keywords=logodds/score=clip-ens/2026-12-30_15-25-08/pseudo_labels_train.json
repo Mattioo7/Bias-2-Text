@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=logodds/score=clip-ens/2026-12-30_15-25-08",
+  "score": "clip-ens",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "dense bamboo forest",
+          "tall green bamboo stalks",
+          "bamboo stalks",
+          "forest"
+        ],
+        "water": [
+          "ocean",
+          "breaking wave",
+          "surfer",
+          "sandy beach",
+          "boat"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9801361647649589,
+          "balanced_accuracy": 0.9233552713351729,
+          "tpr": 0.8967391304347826,
+          "tnr": 0.9499714122355631,
+          "predicted_positive_share": 0.09234111895708853,
+          "auroc_ci95": [
+            0.9703179767320457,
+            0.9880472459417805
+          ],
+          "balanced_accuracy_ci95": [
+            0.9013302244139508,
+            0.9446691587739577
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9692357075280443,
+          "balanced_accuracy": 0.8574385052034059,
+          "tpr": 0.7678571428571429,
+          "tnr": 0.9470198675496688,
+          "predicted_positive_share": 0.0889487870619946,
+          "auroc_ci95": [
+            0.9562267705095283,
+            0.9796429416137317
+          ],
+          "balanced_accuracy_ci95": [
+            0.7972918637653736,
+            0.9067777317880794
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}

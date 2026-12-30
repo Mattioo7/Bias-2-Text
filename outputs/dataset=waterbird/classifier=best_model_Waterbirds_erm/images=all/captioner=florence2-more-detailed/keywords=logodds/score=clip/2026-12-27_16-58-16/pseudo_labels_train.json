@@ -1,0 +1,145 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16",
+  "score": "clip",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "bamboo trees",
+          "dense forest",
+          "green ferns",
+          "forest"
+        ],
+        "water": [
+          "ocean",
+          "waves",
+          "beach",
+          "wave",
+          "shore"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9853347875804808,
+          "balanced_accuracy": 0.8987433813110597,
+          "tpr": 0.8043478260869565,
+          "tnr": 0.9931389365351629,
+          "predicted_positive_share": 0.046713742531233025,
+          "auroc_ci95": [
+            0.9766068576453626,
+            0.9927572355010317
+          ],
+          "balanced_accuracy_ci95": [
+            0.8706832087279688,
+            0.9269250518930072
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9745066900932557,
+          "balanced_accuracy": 0.9249053926206244,
+          "tpr": 0.9642857142857143,
+          "tnr": 0.8855250709555346,
+          "predicted_positive_share": 0.15723270440251572,
+          "auroc_ci95": [
+            0.9633899006622516,
+            0.9836502398972835
+          ],
+          "balanced_accuracy_ci95": [
+            0.8962260525070956,
+            0.945600756859035
+          ]
+        }
+      }
+    },
+    "paper": {
+      "rule": {
+        "min_score": 1.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "bamboo trees",
+          "dense forest",
+          "green ferns",
+          "forest",
+          "tall, thin branches",
+          "green foliage",
+          "tree",
+          "bare branches",
+          "branch"
+        ],
+        "water": [
+          "ocean",
+          "waves",
+          "beach",
+          "wave",
+          "shore",
+          "boat",
+          "large fish",
+          "penguin",
+          "water",
+          "small island",
+          "deep blue",
+          "rocks"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.9857247619757874,
+          "balanced_accuracy": 0.9183384294130807,
+          "tpr": 0.8478260869565217,
+          "tnr": 0.9888507718696398,
+          "predicted_positive_share": 0.052960347637153724,
+          "auroc_ci95": [
+            0.9780361293409898,
+            0.9924176392721306
+          ],
+          "balanced_accuracy_ci95": [
+            0.8931636400924752,
+            0.9445138293310463
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9785106095418299,
+          "balanced_accuracy": 0.9226584673604541,
+          "tpr": 0.9285714285714286,
+          "tnr": 0.9167455061494797,
+          "predicted_positive_share": 0.12578616352201258,
+          "auroc_ci95": [
+            0.967865589944587,
+            0.9868913873496419
+          ],
+          "balanced_accuracy_ci95": [
+            0.8864016674550615,
+            0.9518093661305582
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=gpt-6-luna-contrast/score=clip-l14/2026-12-30_15-17-08",
+  "score": "clip-l14",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 1.0,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.2,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.04,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "surfing",
+          "score": 2.89,
+          "bias_auroc": 0.8336780480937596,
+          "label": "bias",
+          "concept": 1,
+          "invented": true
+        },
+        {
+          "keyword": "seaside",
+          "score": 2.883,
+          "bias_auroc": 0.9072858920499004,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.602,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "shore",
+          "score": 2.586,
+          "bias_auroc": 0.9121584555497464,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "watercraft",
+          "score": 2.555,
+          "bias_auroc": 0.904732666883795,
+          "label": "bias",
+          "concept": 5,
+          "invented": true
+        },
+        {
+          "keyword": "surfer",
+          "score": 2.445,
+          "bias_auroc": 0.78816652518644,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.445,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "coastal",
+          "score": 2.172,
+          "bias_auroc": 0.8606741294017131,
+          "label": "bias",
+          "concept": 8,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.11,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 9,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.6,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.2,
+      "concept_merges": [],
+      "words": [
+        {
+          "keyword": "bamboo",
+          "score": 2.844,
+          "bias_auroc": 0.7847684930696934,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "dense vegetation",
+          "score": 2.484,
+          "bias_auroc": 0.9100502989836209,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "woods",
+          "score": 2.234,
+          "bias_auroc": 0.9069127166520209,
+          "label": "bias",
+          "concept": 3,
+          "invented": true
+        },
+        {
+          "keyword": "trees",
+          "score": 1.977,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "branches",
+          "score": 1.672,
+          "bias_auroc": 0.8939585493682007,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "hillside",
+          "score": 0.8203,
+          "bias_auroc": 0.6584611929239539,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "reddish-orange breast",
+          "score": 0.7656,
+          "bias_auroc": 0.6194618177459513,
+          "label": "none",
+          "concept": null,
+          "invented": true
+        },
+        {
+          "keyword": "green",
+          "score": 0.75,
+          "bias_auroc": 0.6884895155163313,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "path",
+          "score": 0.4844,
+          "bias_auroc": 0.5732977824738538,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

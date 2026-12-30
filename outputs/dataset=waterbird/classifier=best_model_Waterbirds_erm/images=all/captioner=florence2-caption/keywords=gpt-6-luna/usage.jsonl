@@ -1,0 +1,2 @@
+{"step": "keywords", "run": "2026-12-30 15:00:50", "model": "gpt-6-luna", "input_tokens": 1153, "cached_input_tokens": 0, "output_tokens": 70, "reasoning_tokens": 0, "cost_usd": 0.00015030000000000002}
+{"step": "keywords", "run": "2026-12-30 15:00:50", "model": "gpt-6-luna", "input_tokens": 663, "cached_input_tokens": 0, "output_tokens": 67, "reasoning_tokens": 0, "cost_usd": 9.98e-05}

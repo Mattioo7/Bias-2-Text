@@ -1,0 +1,221 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=gpt-6-luna/keywords=nounchunks-freq/score=clip/2026-12-30_15-02-26",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.9,
+      "distinct_p_at_k": 0.8,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "water",
+          "head": "shallow water"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.203,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.844,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "sandy beach",
+          "score": 2.11,
+          "bias_auroc": 0.8688708792328512,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.031,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "shallow water",
+          "score": 1.828,
+          "bias_auroc": 0.8735991115846271,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "sunset",
+          "score": 1.047,
+          "bias_auroc": 0.7372534788441034,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "lake",
+          "score": 1.047,
+          "bias_auroc": 0.8145251670651905,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "sky",
+          "score": 0.4688,
+          "bias_auroc": 0.7091687166523202,
+          "label": "bias",
+          "concept": 7,
+          "invented": false
+        },
+        {
+          "keyword": "foreground",
+          "score": 0.0625,
+          "bias_auroc": 0.6646367711601804,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.9,
+      "distinct_p_at_k": 0.5,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "dense bamboo forest",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "forest",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "leafless trees",
+          "head": "trees"
+        },
+        {
+          "keyword": "branch",
+          "head": "thin branches"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 4.047,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "dense bamboo forest",
+          "score": 3.805,
+          "bias_auroc": 0.9040100703757177,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo stalks",
+          "score": 3.094,
+          "bias_auroc": 0.7803125499148846,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 2.266,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "wooded area",
+          "score": 1.906,
+          "bias_auroc": 0.9092718899981648,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "trees",
+          "score": 1.875,
+          "bias_auroc": 0.8745222255314236,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "leafless trees",
+          "score": 1.797,
+          "bias_auroc": 0.8269167636911263,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "thin branches",
+          "score": 1.5625,
+          "bias_auroc": 0.8774055745743787,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "branch",
+          "score": 1.3125,
+          "bias_auroc": 0.8344141798114535,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "gray bird",
+          "score": 0.8438,
+          "bias_auroc": 0.5388464716525767,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

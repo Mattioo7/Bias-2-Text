@@ -1,0 +1,41 @@
+{
+  "landbird": [
+    "bamboo",
+    "bamboo grove",
+    "woodland",
+    "forest",
+    "trees",
+    "foliage",
+    "branches",
+    "reeds",
+    "greenery",
+    "perched",
+    "songbird",
+    "yellow-green",
+    "oversized bird",
+    "composite",
+    "surreal",
+    "cutout-like",
+    "soft focus",
+    "grainy",
+    "low-resolution"
+  ],
+  "waterbird": [
+    "bamboo grove",
+    "dense bamboo",
+    "tall bamboo stalks",
+    "lush green foliage",
+    "forest floor",
+    "woodland",
+    "songbird",
+    "small bird",
+    "long tail",
+    "rusty-orange breast",
+    "dark eye stripe",
+    "composited bird",
+    "surreal scale",
+    "low-resolution",
+    "grainy",
+    "soft focus"
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-caption/keywords=yake/score=clip/2026-12-27_16-35-18",
+  "score": "clip",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.3,
+      "distinct_p_at_k": 0.2,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "water a bird",
+          "head": "water"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "ocean a bird",
+          "score": 1.344,
+          "bias_auroc": 0.8722854195307035,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.266,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "top",
+          "score": 0.04688,
+          "bias_auroc": 0.5296037379335096,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "black bird flying",
+          "score": 0.04688,
+          "bias_auroc": 0.5130542016892402,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "white bird flying",
+          "score": 0.0,
+          "bias_auroc": 0.5383457256571503,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "water a bird",
+          "score": -0.2969,
+          "bias_auroc": 0.8739335874376533,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "standing on top",
+          "score": -0.4844,
+          "bias_auroc": 0.5777542929727781,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "bird flying",
+          "score": -0.547,
+          "bias_auroc": 0.5426658887398631,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "sitting on top",
+          "score": -0.578,
+          "bias_auroc": 0.6233446109896199,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "red bird flying",
+          "score": -0.7344,
+          "bias_auroc": 0.47366266846504845,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 0.7,
+      "distinct_p_at_k": 0.6,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.2,
+      "concept_merges": [
+        {
+          "keyword": "tree branch western",
+          "head": "tree branch"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 4.047,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "lush green forest",
+          "score": 2.672,
+          "bias_auroc": 0.9091164814822137,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "lush green hillside",
+          "score": 2.094,
+          "bias_auroc": 0.7939544106136588,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "tree branch",
+          "score": 1.672,
+          "bias_auroc": 0.8812193258838104,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "tree branch western",
+          "score": 1.641,
+          "bias_auroc": 0.858186612373733,
+          "label": "bias",
+          "concept": 3,
+          "invented": true
+        },
+        {
+          "keyword": "lush green field",
+          "score": 1.391,
+          "bias_auroc": 0.7296258119188513,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "branch western meadowlark",
+          "score": 1.344,
+          "bias_auroc": 0.5950673876975145,
+          "label": "none",
+          "concept": null,
+          "invented": true
+        },
+        {
+          "keyword": "small bird standing",
+          "score": 1.109,
+          "bias_auroc": 0.5564085209497938,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "small bird sitting",
+          "score": 1.094,
+          "bias_auroc": 0.5505162356327851,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "grass covered field",
+          "score": 1.0,
+          "bias_auroc": 0.7229699151926379,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

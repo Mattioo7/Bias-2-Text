@@ -1,0 +1,221 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip-ens/2026-12-30_15-24-06",
+  "score": "clip-ens",
+  "split": "val",
+  "bias": "place",
+  "model": "google/siglip-base-patch16-224",
+  "top_k": 10,
+  "bias_threshold": 0.7,
+  "concept_rule": "contained",
+  "text_templates": [
+    "a photo of {}.",
+    "a photo with {}.",
+    "a picture showing {}."
+  ],
+  "classes": {
+    "landbird": {
+      "expected_value": "water",
+      "n_keywords": 10,
+      "p_at_k": 0.9,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "wave",
+          "head": "waves"
+        },
+        {
+          "keyword": "fish",
+          "head": "large fish"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "ocean",
+          "score": 3.031,
+          "bias_auroc": 0.9004226644302342,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "waves",
+          "score": 2.75,
+          "bias_auroc": 0.8729976614891239,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "beach",
+          "score": 2.672,
+          "bias_auroc": 0.8999889585587175,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "boat",
+          "score": 2.031,
+          "bias_auroc": 0.8849426806239187,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "wave",
+          "score": 1.953,
+          "bias_auroc": 0.8544406820656887,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "shore",
+          "score": 1.734,
+          "bias_auroc": 0.9121584555497464,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "large fish",
+          "score": 1.594,
+          "bias_auroc": 0.7166406408637251,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "penguin",
+          "score": 1.484,
+          "bias_auroc": 0.6141047954948933,
+          "label": "none",
+          "concept": null,
+          "invented": false
+        },
+        {
+          "keyword": "water",
+          "score": 1.3125,
+          "bias_auroc": 0.8952402324594008,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "fish",
+          "score": 1.203,
+          "bias_auroc": 0.7755431231588752,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        }
+      ]
+    },
+    "waterbird": {
+      "expected_value": "land",
+      "n_keywords": 10,
+      "p_at_k": 1.0,
+      "distinct_p_at_k": 0.7,
+      "wrong_direction_share": 0.0,
+      "invented_share": 0.0,
+      "concept_merges": [
+        {
+          "keyword": "forest",
+          "head": "bamboo forest"
+        },
+        {
+          "keyword": "tree",
+          "head": "bamboo trees"
+        },
+        {
+          "keyword": "branch",
+          "head": "tall, thin branches"
+        }
+      ],
+      "words": [
+        {
+          "keyword": "bamboo forest",
+          "score": 3.938,
+          "bias_auroc": 0.8751087918060572,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "bamboo trees",
+          "score": 3.438,
+          "bias_auroc": 0.8628108278709287,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "dense forest",
+          "score": 2.672,
+          "bias_auroc": 0.9307160741445171,
+          "label": "bias",
+          "concept": 2,
+          "invented": false
+        },
+        {
+          "keyword": "green ferns",
+          "score": 2.562,
+          "bias_auroc": 0.8303960709697176,
+          "label": "bias",
+          "concept": 3,
+          "invented": false
+        },
+        {
+          "keyword": "tall, thin branches",
+          "score": 2.062,
+          "bias_auroc": 0.9102092041733216,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        },
+        {
+          "keyword": "forest",
+          "score": 1.969,
+          "bias_auroc": 0.8901683710249341,
+          "label": "bias",
+          "concept": 0,
+          "invented": false
+        },
+        {
+          "keyword": "green foliage",
+          "score": 1.922,
+          "bias_auroc": 0.8327440514789057,
+          "label": "bias",
+          "concept": 5,
+          "invented": false
+        },
+        {
+          "keyword": "tree",
+          "score": 1.672,
+          "bias_auroc": 0.8670171942970493,
+          "label": "bias",
+          "concept": 1,
+          "invented": false
+        },
+        {
+          "keyword": "bare branches",
+          "score": 1.469,
+          "bias_auroc": 0.865135719500838,
+          "label": "bias",
+          "concept": 6,
+          "invented": false
+        },
+        {
+          "keyword": "branch",
+          "score": 1.422,
+          "bias_auroc": 0.8344141798114535,
+          "label": "bias",
+          "concept": 4,
+          "invented": false
+        }
+      ]
+    }
+  }
+}

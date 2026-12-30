@@ -1,0 +1,589 @@
+  done      waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/yake/clip                 [extraction]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/nounchunks-freq/clip      [extraction]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/logodds/clip              [extraction]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/gpt-6-luna/clip           [extraction]
+  pending   waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/gpt-6-luna-contrast/clip  [extraction]
+
+  done: 1, pending: 4
+
+######################################################################
+# [1/4] waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/nounchunks-freq/clip
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           florence2-more-detailed
+keyword_extraction_model   nounchunks-freq
+score                      clip
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP score, nounchunks-freq keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Loading the parser model (spaCy en_core_web_sm)...
+Loaded in 0.8 s
+Extracting keywords for class 'landbird' (nounchunks-freq)...
+  noun chunks, wrong:   0%|          | 0/100 [00:00<?, ?caption/s]  noun chunks, wrong:   1%|          | 1/100 [00:00<01:11,  1.38caption/s]  noun chunks, wrong:  44%|████▍     | 44/100 [00:00<00:00, 71.82caption/s]  noun chunks, wrong:  87%|████████▋ | 87/100 [00:00<00:00, 139.48caption/s]  noun chunks, wrong: 100%|██████████| 100/100 [00:00<00:00, 104.43caption/s]
+  wrong: 100 captions, 2377 phrases, 547 different
+Extracting keywords for class 'waterbird' (nounchunks-freq)...
+  noun chunks, wrong:   0%|          | 0/60 [00:00<?, ?caption/s]  noun chunks, wrong:   2%|▏         | 1/60 [00:00<00:24,  2.45caption/s]  noun chunks, wrong:  80%|████████  | 48/60 [00:00<00:00, 123.03caption/s]  noun chunks, wrong: 100%|██████████| 60/60 [00:00<00:00, 111.52caption/s]
+  wrong: 60 captions, 1345 phrases, 334 different
+Keywords stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/keywords.json"
+
+============================================================
+STEP 5/5: Calculate CLIP score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/"
+Loading the scorer model (CLIP ViT-B/32)...
+Loaded in 1.6 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 35%|███▌      | 35/100 [00:00<00:00, 324.74img/s] 89%|████████▉ | 89/100 [00:00<00:00, 443.59img/s]100%|██████████| 100/100 [00:00<00:00, 321.74img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  4%|▎         | 30/833 [00:00<00:02, 299.94img/s] 10%|▉         | 80/833 [00:00<00:01, 402.21img/s] 14%|█▍        | 120/833 [00:00<00:02, 332.17img/s] 23%|██▎       | 195/833 [00:00<00:01, 453.65img/s] 31%|███       | 255/833 [00:00<00:01, 499.65img/s] 39%|███▉      | 324/833 [00:00<00:00, 540.77img/s] 45%|████▌     | 379/833 [00:00<00:00, 530.74img/s] 52%|█████▏    | 433/833 [00:00<00:00, 530.10img/s] 58%|█████▊    | 487/833 [00:00<00:00, 521.42img/s] 65%|██████▍   | 540/833 [00:01<00:00, 484.77img/s] 71%|███████   | 590/833 [00:01<00:00, 441.58img/s] 79%|███████▉  | 661/833 [00:01<00:00, 475.31img/s] 88%|████████▊ | 729/833 [00:01<00:00, 509.24img/s] 95%|█████████▍| 789/833 [00:01<00:00, 520.20img/s]100%|██████████| 833/833 [00:01<00:00, 466.35img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 47%|████▋     | 28/60 [00:00<00:00, 278.29img/s]100%|██████████| 60/60 [00:00<00:00, 419.22img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s] 16%|█▌        | 32/206 [00:00<00:00, 317.78img/s] 39%|███▉      | 81/206 [00:00<00:00, 417.53img/s] 62%|██████▏   | 127/206 [00:00<00:00, 436.86img/s] 88%|████████▊ | 181/206 [00:00<00:00, 477.15img/s]100%|██████████| 206/206 [00:00<00:00, 460.44img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword           Score     AUROC      Acc.  Bias
+------------  ---------  --------  --------  ------
+ocean          3.20312   0.785162  0.714286  S
+beach          2.57812   0.731591  0.722222  S
+shore          2.03125   0.728463  0.746835  S
+water          1.26562   0.686236  0.800554  S
+sky            0.46875   0.562587  0.842491  S
+flight         0.28125   0.547455  0.822727  S
+edge           0.265625  0.551765  0.860465  S
+body           0.1875    0.53428   0.91194   S
+image          0.125     0.536639  0.892819  S
+photograph     0.109375  0.522467  0.899687  S
+left side      0.078125  0.523361  0.930233  S
+distance       0.0625    0.517065  0.873016  S
+right side    -0.046875  0.499118  0.918782
+head          -0.140625  0.465912  0.917574
+overall mood  -0.171875  0.466435  0.892442
+background    -0.171875  0.484034  0.896942
+wings         -0.421875  0.458241  0.905277
+beak          -1.10938   0.385324  0.911429
+bird          -1.5625    0.34527   0.905618
+trees         -2.15625   0.234148  0.951941
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Keyword           Score     AUROC      Acc.  Bias
+------------  ---------  --------  --------  ------
+forest         2.26562   0.738552  0.539683  S
+trees          1.875     0.719175  0.74359   S
+small bird     0.703125  0.606553  0.1875    S
+ground         0.234375  0.539806  0.714286  S
+bird          -0.125     0.494539  0.758929
+background    -0.1875    0.4589    0.777778
+wings         -0.21875   0.481068  0.758294
+head          -0.21875   0.452306  0.771429
+overall mood  -0.21875   0.469539  0.776786
+body          -0.265625  0.451416  0.812834
+mid           -0.28125   0.434709  0.722222
+image         -0.34375   0.413147  0.774436
+right side    -0.34375   0.411731  0.764398
+sky           -0.375     0.45085   0.832335
+photograph    -0.421875  0.401659  0.786885
+flight        -0.453125  0.439765  0.762887
+neck          -0.59375   0.410761  0.744681
+left          -0.625     0.373261  0.759615
+beak          -0.640625  0.393972  0.809045
+black head    -0.90625   0.380502  0.695652
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/similarities_waterbird.csv.gz
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          6m 57s  (1199 images, 5m 48s / 1000; cache)
+  keywords             1.5 s  (160 images, 9.4 s / 1000; this run)
+  scoring              3.8 s  (1199 images, 3.2 s / 1000; this run)
+  method total        7m 10s  (5m 58s / 1000 val images)
+  startup              6.1 s  (library imports; not in the method total)
+  model loading        2.4 s  (parser 0.8 s, scorer 1.6 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=nounchunks-freq/score=clip/2026-12-27_16-58-00/timing.json"
+
+B2T finished in 0h 0m 14s (without the time at the config prompt)
+
+######################################################################
+# [2/4] waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/logodds/clip
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           florence2-more-detailed
+keyword_extraction_model   logodds
+score                      clip
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP score, logodds keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Loading the parser model (spaCy en_core_web_sm)...
+Loaded in 0.5 s
+Extracting keywords for class 'landbird' (logodds)...
+  noun chunks, wrong:   0%|          | 0/100 [00:00<?, ?caption/s]  noun chunks, wrong:   1%|          | 1/100 [00:00<01:12,  1.36caption/s]  noun chunks, wrong:  40%|████      | 40/100 [00:00<00:00, 64.38caption/s]  noun chunks, wrong:  78%|███████▊  | 78/100 [00:00<00:00, 123.73caption/s]  noun chunks, wrong: 100%|██████████| 100/100 [00:00<00:00, 100.15caption/s]
+  wrong: 100 captions, 2377 phrases, 547 different
+  noun chunks, correct:   0%|          | 0/833 [00:00<?, ?caption/s]  noun chunks, correct:   0%|          | 1/833 [00:01<24:21,  1.76s/caption]  noun chunks, correct:   5%|▌         | 43/833 [00:01<00:24, 32.08caption/s]  noun chunks, correct:  10%|█         | 84/833 [00:01<00:10, 68.71caption/s]  noun chunks, correct:  15%|█▍        | 123/833 [00:02<00:06, 107.79caption/s]  noun chunks, correct:  19%|█▉        | 162/833 [00:02<00:04, 149.23caption/s]  noun chunks, correct:  24%|██▍       | 203/833 [00:02<00:03, 194.31caption/s]  noun chunks, correct:  29%|██▉       | 242/833 [00:02<00:02, 232.39caption/s]  noun chunks, correct:  34%|███▎      | 280/833 [00:04<00:10, 53.48caption/s]   noun chunks, correct:  39%|███▊      | 321/833 [00:04<00:06, 74.71caption/s]  noun chunks, correct:  43%|████▎     | 362/833 [00:04<00:04, 100.95caption/s]  noun chunks, correct:  48%|████▊     | 400/833 [00:04<00:03, 128.98caption/s]  noun chunks, correct:  53%|█████▎    | 441/833 [00:04<00:02, 163.93caption/s]  noun chunks, correct:  58%|█████▊    | 479/833 [00:04<00:01, 195.95caption/s]  noun chunks, correct:  62%|██████▏   | 516/833 [00:06<00:05, 54.88caption/s]   noun chunks, correct:  67%|██████▋   | 556/833 [00:06<00:03, 74.75caption/s]  noun chunks, correct:  71%|███████▏  | 595/833 [00:06<00:02, 98.73caption/s]  noun chunks, correct:  76%|███████▌  | 635/833 [00:06<00:01, 128.32caption/s]  noun chunks, correct:  81%|████████  | 676/833 [00:07<00:00, 162.95caption/s]  noun chunks, correct:  86%|████████▌ | 714/833 [00:07<00:00, 195.10caption/s]  noun chunks, correct:  90%|█████████ | 752/833 [00:07<00:00, 226.93caption/s]  noun chunks, correct:  95%|█████████▍| 790/833 [00:07<00:00, 134.06caption/s]  noun chunks, correct: 100%|█████████▉| 830/833 [00:07<00:00, 167.97caption/s]  noun chunks, correct: 100%|██████████| 833/833 [00:07<00:00, 105.41caption/s]
+  correct: 833 captions, 19285 phrases, 1746 different
+Extracting keywords for class 'waterbird' (logodds)...
+  noun chunks, wrong:   0%|          | 0/60 [00:00<?, ?caption/s]  noun chunks, wrong:   2%|▏         | 1/60 [00:00<00:23,  2.47caption/s]  noun chunks, wrong:  70%|███████   | 42/60 [00:00<00:00, 108.83caption/s]  noun chunks, wrong: 100%|██████████| 60/60 [00:00<00:00, 109.10caption/s]
+  wrong: 60 captions, 1345 phrases, 334 different
+  noun chunks, correct:   0%|          | 0/206 [00:00<?, ?caption/s]  noun chunks, correct:   0%|          | 1/206 [00:01<04:45,  1.39s/caption]  noun chunks, correct:  20%|██        | 42/206 [00:01<00:04, 38.69caption/s]  noun chunks, correct:  39%|███▉      | 80/206 [00:01<00:01, 78.62caption/s]  noun chunks, correct:  59%|█████▉    | 122/206 [00:01<00:00, 127.42caption/s]  noun chunks, correct:  79%|███████▊  | 162/206 [00:01<00:00, 173.40caption/s]  noun chunks, correct:  99%|█████████▉| 204/206 [00:01<00:00, 220.74caption/s]  noun chunks, correct: 100%|██████████| 206/206 [00:01<00:00, 108.09caption/s]
+  correct: 206 captions, 4686 phrases, 721 different
+Keywords stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/keywords.json"
+
+============================================================
+STEP 5/5: Calculate CLIP score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/"
+Loading the scorer model (CLIP ViT-B/32)...
+Loaded in 1.9 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 34%|███▍      | 34/100 [00:00<00:00, 318.10img/s] 81%|████████  | 81/100 [00:00<00:00, 402.69img/s]100%|██████████| 100/100 [00:00<00:00, 300.85img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  4%|▍         | 33/833 [00:00<00:02, 325.74img/s]  9%|▉         | 77/833 [00:00<00:02, 324.19img/s] 18%|█▊        | 148/833 [00:00<00:01, 472.08img/s] 24%|██▍       | 204/833 [00:00<00:01, 475.51img/s] 33%|███▎      | 274/833 [00:00<00:01, 494.80img/s] 41%|████      | 338/833 [00:00<00:00, 523.96img/s] 48%|████▊     | 396/833 [00:00<00:00, 538.78img/s] 54%|█████▍    | 451/833 [00:00<00:00, 499.43img/s] 60%|██████    | 503/833 [00:01<00:00, 500.27img/s] 67%|██████▋   | 554/833 [00:01<00:00, 498.46img/s] 74%|███████▎  | 614/833 [00:01<00:00, 517.86img/s] 80%|████████  | 668/833 [00:01<00:00, 493.78img/s] 88%|████████▊ | 732/833 [00:01<00:00, 531.50img/s] 95%|█████████▍| 789/833 [00:01<00:00, 542.36img/s]100%|██████████| 833/833 [00:01<00:00, 488.62img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 70%|███████   | 42/60 [00:00<00:00, 377.52img/s]100%|██████████| 60/60 [00:00<00:00, 380.33img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s] 19%|█▉        | 39/206 [00:00<00:00, 374.99img/s] 42%|████▏     | 87/206 [00:00<00:00, 429.51img/s] 70%|███████   | 145/206 [00:00<00:00, 495.93img/s] 95%|█████████▍| 195/206 [00:00<00:00, 478.79img/s]100%|██████████| 206/206 [00:00<00:00, 463.91img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword                        Score     AUROC      Acc.  Bias
+-------------------------  ---------  --------  --------  ------
+ocean                       3.20312   0.785162  0.714286  S
+waves                       2.84375   0.782479  0.738636  S
+beach                       2.57812   0.731591  0.722222  S
+wave                        2.51562   0.750198  0.545455  S
+shore                       2.03125   0.728463  0.746835  S
+boat                        2.03125   0.745606  0.709677  S
+large fish                  1.45312   0.661753  0.2       S
+penguin                     1.40625   0.646333  0.5       S
+water                       1.26562   0.686236  0.800554  S
+small island                1.10938   0.656789  0.619048  S
+deep blue                   1.03125   0.645306  0.764706  S
+rocks                       1.03125   0.638703  0.828947  S
+fish                        0.890625  0.612275  0.461538  S
+small ripples               0.765625  0.584424  0.444444  S
+sky                         0.46875   0.562587  0.842491  S
+dog                         0.21875   0.526194  0.666667  S
+beautiful turquoise color   0.09375   0.525936  0.526316  S
+side                       -0.15625   0.47003   0.907063
+right                      -0.1875    0.470696  0.91468
+birds                      -1.04688   0.406218  0.578947
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Keyword                      Score     AUROC      Acc.  Bias
+-----------------------  ---------  --------  --------  ------
+bamboo forest             4.04688   0.755299  0.458333  S
+bamboo trees              3.45312   0.720307  0.52381   S
+dense forest              2.65625   0.748261  0.333333  S
+green ferns               2.39062   0.74466   0         S
+forest                    2.26562   0.738552  0.539683  S
+tall, thin branches       1.89062   0.701092  0         S
+green foliage             1.73438   0.707727  0.307692  S
+tree                      1.64062   0.697047  0.586207  S
+bare branches             1.42188   0.654854  0.428571  S
+branch                    1.3125    0.675445  0.5       S
+small bird                0.703125  0.606553  0.1875    S
+tail                      0.09375   0.501173  0.552632  S
+black and white stripes   0.09375   0.52229   0.25      S
+gray body                -0.171875  0.483455  0
+back                     -0.234375  0.456149  0.4
+sunlight                 -0.390625  0.436691  0.25
+middle                   -0.46875   0.382727  0.533333
+beak                     -0.640625  0.393972  0.809045
+white wings              -1.21875   0.373422  0.333333
+white chest              -1.28125   0.320914  0.2
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/similarities_waterbird.csv.gz
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          6m 57s  (1199 images, 5m 48s / 1000; cache)
+  keywords            11.4 s  (1199 images, 9.5 s / 1000; this run)
+  scoring              4.1 s  (1199 images, 3.4 s / 1000; this run)
+  method total        7m 20s  (6m 7s / 1000 val images)
+  startup              6.2 s  (library imports; not in the method total)
+  model loading        2.4 s  (parser 0.5 s, scorer 1.9 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=logodds/score=clip/2026-12-27_16-58-16/timing.json"
+
+B2T finished in 0h 0m 24s (without the time at the config prompt)
+
+######################################################################
+# [3/4] waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/gpt-6-luna/clip
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           florence2-more-detailed
+keyword_extraction_model   gpt-6-luna
+score                      clip
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP score, gpt-6-luna keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Extracting keywords for class 'landbird' (gpt-6-luna)...
+Extracting keywords for class 'waterbird' (gpt-6-luna)...
+Keywords stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/keywords.json"
+
+============================================================
+STEP 5/5: Calculate CLIP score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/"
+Loading the scorer model (CLIP ViT-B/32)...
+Loaded in 1.6 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 38%|███▊      | 38/100 [00:00<00:00, 340.73img/s]100%|██████████| 100/100 [00:00<00:00, 335.54img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  4%|▎         | 30/833 [00:00<00:02, 299.98img/s] 11%|█         | 93/833 [00:00<00:01, 489.76img/s] 18%|█▊        | 151/833 [00:00<00:01, 510.30img/s] 25%|██▍       | 208/833 [00:00<00:01, 529.17img/s] 32%|███▏      | 266/833 [00:00<00:01, 516.11img/s] 39%|███▉      | 325/833 [00:00<00:00, 535.58img/s] 46%|████▋     | 387/833 [00:00<00:00, 558.51img/s] 53%|█████▎    | 443/833 [00:00<00:00, 509.53img/s] 61%|██████    | 509/833 [00:00<00:00, 551.78img/s] 68%|██████▊   | 566/833 [00:01<00:00, 542.90img/s] 75%|███████▌  | 625/833 [00:01<00:00, 549.58img/s] 83%|████████▎ | 688/833 [00:01<00:00, 560.59img/s] 89%|████████▉ | 745/833 [00:01<00:00, 552.26img/s] 97%|█████████▋| 808/833 [00:01<00:00, 562.42img/s]100%|██████████| 833/833 [00:01<00:00, 514.73img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 53%|█████▎    | 32/60 [00:00<00:00, 283.84img/s]100%|██████████| 60/60 [00:00<00:00, 403.39img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s] 19%|█▉        | 39/206 [00:00<00:00, 357.78img/s] 48%|████▊     | 99/206 [00:00<00:00, 471.07img/s] 72%|███████▏  | 148/206 [00:00<00:00, 478.45img/s]100%|██████████| 206/206 [00:00<00:00, 498.26img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword           Score     AUROC      Acc.  Bias
+------------  ---------  --------  --------  ------
+ocean          3.20312   0.785162  0.714286  S
+beach          2.57812   0.731591  0.722222  S
+seagull        2.46875   0.703607  0.5       S
+shore          2.03125   0.728463  0.746835  S
+water          1.26562   0.686236  0.800554  S
+sunset         1.04688   0.596062  0.694444  S
+blue sky       0.328125  0.551621  0.914894  S
+flight         0.28125   0.547455  0.822727  S
+wings spread   0.1875    0.537239  0.766423  S
+turquoise      0.109375  0.526002  0.545455  S
+peaceful      -0.046875  0.501963  0.899263
+right side    -0.046875  0.499118  0.918782
+serene        -0.1875    0.476056  0.9
+kingfisher    -0.40625   0.468619  0.714286
+perched       -1.23438   0.349976  0.931507
+bird          -1.5625    0.34527   0.905618
+woodpecker    -2.01562   0.301753  0.863636
+sparrow       -2.21875   0.317515  0.943662
+wren          -2.48438   0.292719  0.9
+finch         -2.76562   0.264778  0.857143
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Warning: The extracted keyword facing right was not found in any caption!
+Warning: The extracted keyword blurred background was not found in any caption!
+Keyword                  Score     AUROC  Acc.                 Bias
+-------------------  ---------  --------  -------------------  ------
+bamboo forest         4.03125   0.755097  0.4583333333333333   S
+trees and shrubs      2.34375   0.788147  0.7333333333333333   S
+wooded area           1.90625   0.733859  0.6774193548387096   S
+green foliage         1.73438   0.707929  0.3076923076923077   S
+perched on a branch   1.73438   0.687824  0.15384615384615385  S
+blurred background   -0.046875  0.497209  X
+gray body            -0.171875  0.483697  0.0
+facing right         -0.265625  0.442071  X
+bird in flight       -0.296875  0.473989  0.7142857142857143
+wings spread wide    -0.328125  0.463471  0.7558139534883721
+low angle            -0.515625  0.397047  0.6153846153846154
+white markings       -0.75      0.398584  0.6666666666666666
+beak slightly open   -0.765625  0.388147  0.6666666666666666
+peaceful and serene  -0.796875  0.358819  0.7709923664122137
+black head and neck  -1.23438   0.351011  0.6756756756756757
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/similarities_waterbird.csv.gz
+
+OpenAI API usage in this run (new calls only, cached steps cost nothing):
+  keywords    gpt-6-luna         2 requests, input 17,111 (cached 0), output 163 (reasoning 0), $0.0018 ($0.8963 / 1000 requests)
+              per request: input 8556, output 82 tokens
+  total: $0.0018
+API usage stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/usage.json"
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          6m 57s  (1199 images, 5m 48s / 1000; cache)
+  keywords             3.1 s  (160 images, 19.5 s / 1000; this run)
+  scoring              3.6 s  (1199 images, 3.0 s / 1000; this run)
+  method total        7m 11s  (6m 0s / 1000 val images)
+  startup              6.3 s  (library imports; not in the method total)
+  model loading        1.6 s  (scorer 1.6 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna/score=clip/2026-12-27_16-58-42/timing.json"
+
+B2T finished in 0h 0m 15s (without the time at the config prompt)
+
+######################################################################
+# [4/4] waterbird/best_model_Waterbirds_erm/n=all/florence2-more-detailed/gpt-6-luna-contrast/clip
+######################################################################
+B2T started. Loading libraries...
+
+-------------------- CONFIG --------------------
+device                     cuda:0
+dataset                    waterbird
+model                      best_model_Waterbirds_erm.pth
+captioning_model           florence2-more-detailed
+keyword_extraction_model   gpt-6-luna-contrast
+score                      clip
+number_val_images          None
+api_workers                8
+save_result                True
+outputs_dir                outputs/
+force                      False
+------------------------------------------------
+
+============================================================
+STEP 1/5: Load dataset
+============================================================
+Validation images: 1199
+
+============================================================
+STEP 2/5: Classify images
+============================================================
+Predictions "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/predictions.csv" loaded
+# of correct examples :  1039
+# of wrong examples :  160
+# of all examples :  1199
+Accuracy : 86.66 %
+
+============================================================
+STEP 3/5: Extract captions
+============================================================
+Captions needed for 1199 of 1199 images (CLIP score, gpt-6-luna-contrast keywords)
+Caption pool parameters match "outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/meta.json"
+1199 captions loaded from 'outputs/dataset=waterbird/_cache/captions/captioner=florence2-more-detailed/', 0 to extract
+Captions of 1199 images stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/captions.csv"
+
+============================================================
+STEP 4/5: Extract keywords
+============================================================
+Extracting keywords for class 'landbird' (gpt-6-luna-contrast)...
+  gpt-6-luna: 100 wrong captions vs 100 of 833 correct ones
+Extracting keywords for class 'waterbird' (gpt-6-luna-contrast)...
+  gpt-6-luna: 60 wrong captions vs 100 of 206 correct ones
+Keywords stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/keywords.json"
+
+============================================================
+STEP 5/5: Calculate CLIP score
+============================================================
+Run directory: "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/"
+Loading the scorer model (CLIP ViT-B/32)...
+Loaded in 1.5 s
+
+CLIP similarity for class 'landbird'
+  wrong images (100):
+  0%|          | 0/100 [00:00<?, ?img/s] 36%|███▌      | 36/100 [00:00<00:00, 206.53img/s]100%|██████████| 100/100 [00:00<00:00, 340.94img/s]
+  correct images (833):
+  0%|          | 0/833 [00:00<?, ?img/s]  3%|▎         | 22/833 [00:00<00:04, 180.00img/s] 11%|█         | 93/833 [00:00<00:01, 463.24img/s] 19%|█▉        | 158/833 [00:00<00:01, 519.78img/s] 26%|██▌       | 214/833 [00:00<00:01, 528.81img/s] 33%|███▎      | 277/833 [00:00<00:00, 558.18img/s] 40%|████      | 335/833 [00:00<00:00, 563.28img/s] 47%|████▋     | 392/833 [00:00<00:00, 531.24img/s] 54%|█████▍    | 448/833 [00:00<00:00, 501.84img/s] 62%|██████▏   | 517/833 [00:00<00:00, 549.76img/s] 70%|██████▉   | 579/833 [00:01<00:00, 565.46img/s] 76%|███████▋  | 637/833 [00:01<00:00, 561.60img/s] 83%|████████▎ | 694/833 [00:01<00:00, 557.31img/s] 91%|█████████ | 755/833 [00:01<00:00, 507.13img/s]100%|██████████| 833/833 [00:01<00:00, 503.75img/s]
+
+CLIP similarity for class 'waterbird'
+  wrong images (60):
+  0%|          | 0/60 [00:00<?, ?img/s] 67%|██████▋   | 40/60 [00:00<00:00, 396.06img/s]100%|██████████| 60/60 [00:00<00:00, 392.18img/s]
+  correct images (206):
+  0%|          | 0/206 [00:00<?, ?img/s] 19%|█▉        | 39/206 [00:00<00:00, 364.48img/s] 43%|████▎     | 89/206 [00:00<00:00, 421.73img/s] 74%|███████▍  | 153/206 [00:00<00:00, 476.50img/s]100%|██████████| 206/206 [00:00<00:00, 497.35img/s]
+
+************************************************************
+Result for class : landbird
+************************************************************
+
+Keyword        Score     AUROC      Acc.  Bias
+----------  --------  --------  --------  ------
+ocean       3.20312   0.785162  0.714286  S
+sea lion    2.90625   0.747143  0.666667  S
+waves       2.84375   0.782479  0.738636  S
+beach       2.57812   0.731591  0.722222  S
+surfing     2.57812   0.74925   0.6       S
+surfer      2.53125   0.736735  0.6       S
+seagull     2.46875   0.703607  0.5       S
+pier        2.35938   0.747131  0.722222  S
+boat        2.03125   0.745606  0.709677  S
+lighthouse  2         0.717689  0.4       S
+ship        1.60938   0.733469  0.666667  S
+coastal     1.59375   0.695582  0.5       S
+island      1.375     0.680036  0.652174  S
+sunset      1.04688   0.596062  0.694444  S
+rocks       1.03125   0.638703  0.828947  S
+cliff       0.59375   0.583511  0.787234  S
+turquoise   0.109375  0.526002  0.545455  S
+people      0.078125  0.507581  0.859649  S
+
+************************************************************
+Result for class : waterbird
+************************************************************
+
+Keyword          Score     AUROC      Acc.  Bias
+-----------  ---------  --------  --------  ------
+towhee        3.39062   0.733576  0         S
+bamboo        3.0625    0.726052  0.542857  S
+forest        2.26562   0.738552  0.539683  S
+wooded        2         0.742557  0.677419  S
+trees         1.875     0.719175  0.74359   S
+foliage       1.57812   0.732322  0.545455  S
+branch        1.3125    0.675445  0.5       S
+waterfall     0.546875  0.574676  0         S
+ruins         0.375     0.541303  0         S
+perched       0.25      0.535235  0.538462  S
+digital art  -0.078125  0.484142  0.833333
+woman        -0.21875   0.433778  0.5
+people       -0.40625   0.405057  0.736842
+castle       -0.484375  0.418811  0
+pigeon       -0.53125   0.461853  0.666667
+man          -0.546875  0.379531  0.625
+boardwalk    -0.640625  0.407807  0
+grebe        -1.48438   0.373584  0.772727
+
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/diff_landbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/similarities_landbird.csv.gz
+Data saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/diff_waterbird.csv
+Similarity of every image saved to outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/similarities_waterbird.csv.gz
+
+OpenAI API usage in this run (new calls only, cached steps cost nothing):
+  keywords    gpt-6-luna         2 requests, input 37,978 (cached 0), output 139 (reasoning 0), $0.0039 ($1.9336 / 1000 requests)
+              per request: input 18989, output 70 tokens
+  total: $0.0039
+API usage stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/usage.json"
+
+Time of the method (wall clock):
+  classification       7.1 s  (1199 images, 5.9 s / 1000; cache)
+  captioning          6m 57s  (1199 images, 5m 48s / 1000; cache)
+  keywords             3.1 s  (1199 images, 2.6 s / 1000; this run)
+  scoring              3.7 s  (1199 images, 3.1 s / 1000; this run)
+  method total        7m 11s  (6m 0s / 1000 val images)
+  startup              5.9 s  (library imports; not in the method total)
+  model loading        1.5 s  (scorer 1.5 s; not in the method total)
+  machine: NVIDIA GeForce RTX 4070 Laptop GPU, AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 15.3 GB RAM, mains power
+Timing stored in "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=florence2-more-detailed/keywords=gpt-6-luna-contrast/score=clip/2026-12-27_16-58-58/timing.json"
+
+B2T finished in 0h 0m 14s (without the time at the config prompt)
+
+======================================================================
+Finished 4, failed 0, not started 0 in 0h 1m 13s

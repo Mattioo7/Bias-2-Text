@@ -1,0 +1,62 @@
+{
+  "steps": {
+    "classification": {
+      "seconds": 7.098,
+      "images": 1199,
+      "source": "cache",
+      "seconds_per_1000_images": 5.919933277731443
+    },
+    "captioning": {
+      "seconds": 103.61000000000209,
+      "images": 1199,
+      "source": "cache",
+      "note": null,
+      "workers": [
+        1
+      ],
+      "machines": [
+        "NVIDIA GeForce RTX 4070 Laptop GPU | AMD Ryzen 7 8845HS w/ Radeon 780M Graphics"
+      ],
+      "seconds_per_1000_images": 86.41367806505596
+    },
+    "keywords": {
+      "seconds": 0.034,
+      "images": 160,
+      "source": "cache",
+      "seconds_per_1000_images": 0.21250000000000002
+    },
+    "scoring": {
+      "seconds": 13.222386899986304,
+      "images": 1199,
+      "source": "this run",
+      "workers": null,
+      "seconds_per_1000_images": 11.027845621339702
+    }
+  },
+  "method_seconds": 123.9643868999884,
+  "method_seconds_per_1000_val_images": 103.38981392826388,
+  "steps_without_time": [],
+  "val_images": 1199,
+  "startup_seconds": 6.9768086999538355,
+  "model_loading": {
+    "scorer": 4.955981499981135
+  },
+  "model_loading_seconds": 4.955981499981135,
+  "run_seconds": 26.2757773999474,
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "gpu_memory_gb": 8.0,
+    "nvidia_driver": "621.40",
+    "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+    "cpu_logical_cores": 16,
+    "ram_gb_visible": 15.3,
+    "on_ac_power": true,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.11.15",
+    "torch": "2.14.0+cu126",
+    "cuda": "12.6",
+    "cudnn": 91002,
+    "transformers": "4.48.3",
+    "openai": "3.7.0"
+  }
+}

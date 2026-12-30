@@ -1,0 +1,75 @@
+{
+  "run": "outputs/dataset=waterbird/classifier=best_model_Waterbirds_erm/images=all/captioner=multicap/keywords=gpt-6-luna/score=clip-l14/2026-12-30_15-07-50",
+  "score": "clip-l14",
+  "split": "train",
+  "bias": "place",
+  "clip_model": "RN50",
+  "dropped_class_words": [],
+  "rules": {
+    "top_k": {
+      "rule": {
+        "top_k": 5,
+        "min_score": 0.0
+      },
+      "words": {
+        "land": [
+          "bamboo forest",
+          "forest",
+          "rainforest",
+          "jungle",
+          "tree"
+        ],
+        "water": [
+          "pelican",
+          "seagull",
+          "ocean",
+          "sea",
+          "gull"
+        ]
+      },
+      "classes": {
+        "landbird": {
+          "positive_group": "landbird / water",
+          "minority": true,
+          "n_positive": 184,
+          "n_negative": 3498,
+          "auroc": 0.97499968926343,
+          "balanced_accuracy": 0.8917378253411887,
+          "tpr": 0.7989130434782609,
+          "tnr": 0.9845626072041166,
+          "predicted_positive_share": 0.054589896795219986,
+          "auroc_ci95": [
+            0.9629024815422478,
+            0.9854795908220847
+          ],
+          "balanced_accuracy_ci95": [
+            0.861842947522808,
+            0.921060947870833
+          ]
+        },
+        "waterbird": {
+          "positive_group": "waterbird / land",
+          "minority": true,
+          "n_positive": 56,
+          "n_negative": 1057,
+          "auroc": 0.9632044870928504,
+          "balanced_accuracy": 0.8700922421948912,
+          "tpr": 0.8035714285714286,
+          "tnr": 0.9366130558183539,
+          "predicted_positive_share": 0.10062893081761007,
+          "auroc_ci95": [
+            0.9478105149344506,
+            0.9766873057169887
+          ],
+          "balanced_accuracy_ci95": [
+            0.8132095553453169,
+            0.9203538907284768
+          ]
+        }
+      }
+    },
+    "paper": {
+      "error": "the paper's rule (CLIP score > 1.0) needs a run with --score clip (ViT-B/32)"
+    }
+  }
+}
